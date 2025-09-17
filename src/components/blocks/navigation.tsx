@@ -27,10 +27,12 @@ import {
     SheetTrigger,
 } from "@/components/ui/sheet";
 import { features } from "@/data/blocks/navbar";
+import { useSession, signOut } from "next-auth/react";
 import Link from "next/link";
 
 export default function Navigation() {
     const [hasScrolled, setHasScrolled] = useState(false);
+    const { data: session } = useSession();
 
     useEffect(() => {
         const handleScroll = () => {
@@ -114,18 +116,16 @@ export default function Navigation() {
                                 ))}
                             </NavigationMenuList>
                         </NavigationMenu>
-                        {/* {session ? (
+                        {session ? (
                             <div className="hidden items-center gap-4 lg:flex">
                                 <span className="text-sm text-muted-foreground">
                                     {session.user?.name}
                                 </span>
-                                <Link href="/api/auth/signout">
-                                    <Button variant="outline">
-                                        Log out
-                                    </Button>
-                                </Link>
+                                <Button variant="outline" onClick={() => signOut()}>
+                                    Log out
+                                </Button>
                             </div>
-                        ) : ( */}
+                        ) : (
                             <div className="hidden items-center gap-4 lg:flex">
                                 <Link href="/auth/login">
                                     <Button variant="ghost" className="rounded-full">
@@ -137,7 +137,7 @@ export default function Navigation() {
                                         Start for free</Button>
                                 </Link>
                             </div>
-                        {/* )} */}
+                        )}
                         <Sheet>
                             <SheetTrigger asChild className="lg:hidden">
                                 <Button variant="outline" size="icon">

@@ -9,6 +9,7 @@ import Image from 'next/image';
 import Navbar from '@/components/blocks/navigation';
 import { Button } from '@/components/ui/button';
 import { Footer } from '@/components/blocks/footer';
+import SessionInfo from '@/components/auth/session-info';
 
 const Home = () => {
   const heading = "Platform performance insights";
@@ -238,6 +239,11 @@ const Home = () => {
                       <p className="text-lg text-neutral-600 dark:text-neutral-400">Founder</p>
                     </div>
                   </div>
+                </div>
+
+                {/* Composant de test pour l'authentification */}
+                <div className="mb-8 flex justify-center">
+                  <SessionInfo />
                 </div>
 
                 <div className="flex justify-center gap-8 relative mx-auto">

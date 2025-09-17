@@ -15,11 +15,37 @@ const Login = () => {
   const passwordInput = useRef<HTMLInputElement>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState("");
 
   const togglePasswordVisibility = () => {
     setIsPasswordShown((prev) => !prev);
     if (passwordInput.current) {
       passwordInput.current.type = isPasswordShown ? "password" : "text";
+    }
+  };
+
+  const handleCredentialsLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsLoading(true);
+    setError("");
+
+    try {
+      const result = await signIn("credentials", {
+        email,
+        password,
+        redirect: false,
+      });
+
+      if (result?.error) {
+        setError("Email ou mot de passe incorrect");
+      } else if (result?.ok) {
+        window.location.href = "/";
+      }
+    } catch (error) {
+      setError("Une erreur est survenue lors de la connexion");
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -41,51 +67,67 @@ const Login = () => {
               </span>
             </a>
 
-            <div className="w-80 space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input
-                id="email"
-                placeholder="Enter your email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
+            <form onSubmit={handleCredentialsLogin} className="w-80 space-y-4">
+              {error && (
+                <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded">
+                  {error}
+                </div>
+              )}
+              
+              <div className="space-y-2">
+                <Label htmlFor="email">Email</Label>
+                <Input
+                  id="email"
+                  placeholder="Enter your email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
               />
             </div>
 
-            <div className="w-80 space-y-2">
-              <Label htmlFor="password">Password</Label>
-              <div className="relative">
-                <Input
-                  id="password"
-                  placeholder="Enter your password"
-                  type={isPasswordShown ? "text" : "password"}
-                  ref={passwordInput}
-                  onChange={(e) => setPassword(e.target.value)}
-                  value={password}
-                  className="pr-10"
-                />
-                <button
-                  type="button"
-                  onClick={togglePasswordVisibility}
-                  className="absolute right-3 top-1/2 transform -translate-y-1/2 text-neutral-400 hover:text-neutral-600 text-violet-500"
-                >
-                  {isPasswordShown ? (
-                    <EyeSlashIcon className="w-5 h-5" />
-                  ) : (
-                    <EyeIcon className="w-5 h-5" />
-                  )}
-                </button>
+              <div className="space-y-2">
+                <Label htmlFor="password">Password</Label>
+                <div className="relative">
+                  <Input
+                    id="password"
+                    placeholder="Enter your password"
+                    type={isPasswordShown ? "text" : "password"}
+                    ref={passwordInput}
+                    onChange={(e) => setPassword(e.target.value)}
+                    value={password}
+                    className="pr-10"
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={togglePasswordVisibility}
+                    className="absolute right-3 top-1/2 transform -translate-y-1/2 text-neutral-400 hover:text-neutral-600 text-violet-500"
+                  >
+                    {isPasswordShown ? (
+                      <EyeSlashIcon className="w-5 h-5" />
+                    ) : (
+                      <EyeIcon className="w-5 h-5" />
+                    )}
+                  </button>
+                </div>
               </div>
-            </div>
 
-            <div className="text-neutral-700 text-sm items-center flex gap-2 mt-2 w-80">
-              <Checkbox />
-              <span>Remember me</span>
-            </div>
+              <div className="text-neutral-700 text-sm items-center flex gap-2 mt-2">
+                <Checkbox />
+                <span>Remember me</span>
+              </div>
 
-            <Button className="w-80 mt-1">
-              <span className="text-sm font-semibold">{"Login"}</span>
-            </Button>
+              <Button 
+                type="submit" 
+                className="w-full mt-1"
+                disabled={isLoading}
+              >
+                <span className="text-sm font-semibold">
+                  {isLoading ? "Connexion..." : "Se connecter"}
+                </span>
+              </Button>
+            </form>
 
             <Separator className="w-80 max-w-80 my-2" />
 
