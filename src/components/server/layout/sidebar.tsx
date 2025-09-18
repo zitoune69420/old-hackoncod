@@ -33,8 +33,6 @@ export async function AppSidebar({
         !!session?.user
     ]);
     
-    console.log('Permissions:', { userIsAdmin, userIsVip, userIsPartner, userIsMember });
-
     const data = {
         navMain: [
             { 
