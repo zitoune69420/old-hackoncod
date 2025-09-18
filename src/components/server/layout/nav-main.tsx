@@ -63,6 +63,7 @@ export function NavMain({
   items,
   title,
   className,
+  permissions,
 }: {
   items: {
     title: string
@@ -71,10 +72,16 @@ export function NavMain({
     items?: {
       title: string
       section: string
+      requiredRole?: string
     }[]
   }[]
   className?: string
   title?: string
+  permissions?: {
+    VIP?: boolean
+    PARTNER?: boolean
+    ADMIN?: boolean
+  }
 }) {
   const searchParams = useSearchParams();
   const currentSection = searchParams.get('section') || '';
@@ -107,26 +114,37 @@ export function NavMain({
                       <ChevronRight className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
                     </SidebarMenuButton>
                   </CollapsibleTrigger>
-                  <CollapsibleContent>
-                    <SidebarMenuSub>
-                      {item.items.map((subItem) => {
-                        const isSubActive = currentSection === subItem.section;
-                        return (
-                          <SidebarMenuSubItem key={subItem.title}>
-                            <SidebarMenuSubButton 
-                              asChild
-                              className="cursor-pointer"
-                              isActive={isSubActive}
-                            >
-                              <Link href={`/dashboard?section=${subItem.section}`}>
-                                <span>{subItem.title}</span>
-                              </Link>
-                            </SidebarMenuSubButton>
-                          </SidebarMenuSubItem>
-                        );
-                      })}
-                    </SidebarMenuSub>
-                  </CollapsibleContent>
+                        <CollapsibleContent>
+                          <SidebarMenuSub>
+                            {item.items
+                              .filter((subItem) => {
+                                // Si pas de rôle requis, afficher l'item
+                                if (!subItem.requiredRole) return true;
+                                // Si permissions fournies, vérifier le rôle
+                                if (permissions) {
+                                  return permissions[subItem.requiredRole as keyof typeof permissions] || false;
+                                }
+                                // Par défaut, afficher l'item
+                                return true;
+                              })
+                              .map((subItem) => {
+                                const isSubActive = currentSection === subItem.section;
+                                return (
+                                  <SidebarMenuSubItem key={subItem.title}>
+                                    <SidebarMenuSubButton
+                                      asChild
+                                      className="cursor-pointer"
+                                      isActive={isSubActive}
+                                    >
+                                      <Link href={`/dashboard?section=${subItem.section}`}>
+                                        <span>{subItem.title}</span>
+                                      </Link>
+                                    </SidebarMenuSubButton>
+                                  </SidebarMenuSubItem>
+                                );
+                              })}
+                          </SidebarMenuSub>
+                        </CollapsibleContent>
                 </SidebarMenuItem>
               </Collapsible>
             );

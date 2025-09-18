@@ -1,9 +1,6 @@
 import {
-  ChatBubbleBottomCenterTextIcon,
   ArrowRightOnRectangleIcon,
   EllipsisVerticalIcon,
-  UserIcon,
-  PlusIcon,
 } from "@heroicons/react/24/outline";
 
 import { Avatar } from "@/components/ui/avatar";
@@ -21,10 +18,11 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
-import { auth, signOut } from "@/auth";
+import { auth, signOut, signIn } from "@/auth";
+import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import Image from "next/image";
-import { Button } from "@/components/ui/button";
+import { MessageCircleDashed, User } from "lucide-react";
 
 export async function NavUser() {
   const session = await auth();
@@ -33,12 +31,35 @@ export async function NavUser() {
     return (
       <SidebarMenu>
         <SidebarMenuItem>
-          <SidebarMenuButton asChild>
-            <Link href="/api/auth/signin/discord">
-              <UserIcon className="h-4 w-4" />
-              <span>Se connecter</span>
-            </Link>
-          </SidebarMenuButton>
+          <form action={async () => {
+            "use server";
+            await signIn("discord");
+          }}>
+            <SidebarMenuButton
+              size="lg"
+              className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground cursor-pointer"
+            >
+              <Avatar className="h-8 w-8 rounded-lg">
+                <Image
+                  src="/avatars/default.jpg"
+                  alt="User"
+                  width={32}
+                  height={32}
+                  className="rounded-lg"
+                  unoptimized
+                />
+              </Avatar>
+              <div className="grid flex-1 text-left text-sm leading-tight">
+                <span className="truncate font-semibold">
+                  Log in with Discord
+                </span>
+                <span className="truncate text-xs">
+                  Connect to Hack on COD to access your account
+                </span>
+              </div>
+              <EllipsisVerticalIcon className="ml-auto size-4" />
+            </SidebarMenuButton>
+          </form>
         </SidebarMenuItem>
       </SidebarMenu>
     );
@@ -76,9 +97,9 @@ export async function NavUser() {
           </DropdownMenuTrigger>
           <DropdownMenuContent
             className="w-[--radix-dropdown-menu-trigger-width] min-w-56 rounded-lg"
-            side="bottom"
+            side="right"
             align="end"
-            sideOffset={4}
+            sideOffset={8}
           >
             <DropdownMenuLabel className="p-0 font-normal">
               <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
@@ -106,14 +127,14 @@ export async function NavUser() {
             <DropdownMenuGroup>
               <DropdownMenuItem asChild>
                 <Link href="/dashboard?section=account">
-                  <UserIcon className="mr-2 h-4 w-4" />
-                  <span>Mon compte</span>
+                  <User className="ml-1 mr-1 h-4 w-4" />
+                  <span>My Account</span>
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuItem asChild>
                 <Link href="/dashboard?section=help">
-                  <ChatBubbleBottomCenterTextIcon className="mr-2 h-4 w-4" />
-                  <span>Aide</span>
+                  <MessageCircleDashed className="ml-1 mr-1 h-4 w-4" />
+                  <span>Help</span>
                 </Link>
               </DropdownMenuItem>
             </DropdownMenuGroup>
@@ -123,9 +144,9 @@ export async function NavUser() {
                 "use server";
                 await signOut();
               }}>
-                <Button variant="ghost" className="w-full justify-start p-0 h-auto">
-                  <ArrowRightOnRectangleIcon className="mr-2 h-4 w-4" />
-                  <span>Se déconnecter</span>
+                <Button variant="ghost" className="justify-start p-0 h-auto w-full">
+                  <ArrowRightOnRectangleIcon className="-ml-2 mr-1 h-4 w-4" />
+                  <span className="font-normal">Disconnect</span>
                 </Button>
               </form>
             </DropdownMenuItem>
