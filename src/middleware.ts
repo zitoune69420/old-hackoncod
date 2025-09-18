@@ -1,7 +1,14 @@
 import { auth } from "@/auth"
+import { NextResponse } from "next/server"
 
 export default auth((req) => {
   // Add any middleware logic here if needed
+  const response = NextResponse.next()
+  
+  // Pass the URL to the headers so components can access search params
+  response.headers.set('x-url', req.url)
+  
+  return response
 })
 
 export const config = {

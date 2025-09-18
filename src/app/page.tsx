@@ -44,7 +44,7 @@ const Home = () => {
   return (
     <>
       <Navigation />
-      <div className="grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-0 gap-16 sm:p-20 sm:pb-0 font-[family-name:var(--font-geist-sans)]">
+      <div className="grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-0 gap-8 sm:p-20 sm:pb-0 font-[family-name:var(--font-geist-sans)]">
         <main className="flex flex-col gap-8 row-start-2 items-center sm:items-start">
           <section className="pt-[10em] pb-[26em]">
             <div className="border rounded-lg mx-auto flex justify-center items-center text-center px-4 w-[14em] cursor-default z-50 bg-transparent">
@@ -92,7 +92,7 @@ const Home = () => {
             <div className="mt-14 lg:mt-20">
               <div className="grid gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3 w-full">
                 <div className="rounded-3xl bg-accent dark:bg-neutral-900 p-8">
-                  <span className="mb-8 flex size-12 items-center justify-center rounded-full bg-background">
+                  <span className="mb-8 flex size-12 items-center justify-center rounded-full bg-neutral-150 dark:bg-neutral-850">
                     <LockClosedIcon className="size-6 text-violet-500" />
                   </span>
                   <h3 className="mb-2 text-xl font-medium">Security</h3>
@@ -104,7 +104,7 @@ const Home = () => {
                   </p>
                 </div>
                 <div className="rounded-3xl bg-accent dark:bg-neutral-900 p-8">
-                  <span className="mb-8 flex size-12 items-center justify-center rounded-full bg-background">
+                  <span className="mb-8 flex size-12 items-center justify-center rounded-full bg-neutral-150 dark:bg-neutral-850">
                     <StarIcon className="size-6 text-violet-500" />
                   </span>
                   <h3 className="mb-2 text-xl font-medium">Quality</h3>
@@ -116,7 +116,7 @@ const Home = () => {
                   </p>
                 </div>
                 <div className="rounded-3xl bg-accent dark:bg-neutral-900 p-8">
-                  <span className="mb-8 flex size-12 items-center justify-center rounded-full bg-background">
+                  <span className="mb-8 flex size-12 items-center justify-center rounded-full bg-neutral-150 dark:bg-neutral-850">
                     <BoltIcon className="size-6 text-violet-500" />
                   </span>
                   <h3 className="mb-2 text-xl font-medium">Fast</h3>

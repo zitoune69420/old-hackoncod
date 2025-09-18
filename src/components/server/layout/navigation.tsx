@@ -32,7 +32,7 @@ export default async function Navigation() {
     const session = await auth();
     return (
         <>
-            <section className="fixed w-full justify-center mx-auto flex p-4 bg-white/50 dark:bg-neutral-950/60 backdrop-blur-md z-50 transition-all duration-200 border-b">
+            <section className="fixed w-full justify-center mx-auto flex p-4 bg-white/50 dark:bg-neutral-950/70 backdrop-blur-xl z-50 transition-all duration-200 border-b">
                 <div className="container">
                     <nav className="flex items-center justify-between">
                         <a href="https://www.hackoncod.com" className="flex items-center gap-2">

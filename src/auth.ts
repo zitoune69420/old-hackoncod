@@ -1,5 +1,6 @@
 import NextAuth from "next-auth"
 import Discord from "next-auth/providers/discord"
+import { DiscordUserData } from "@/types/auth"
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
   providers: [
@@ -7,5 +8,184 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       clientId: process.env.AUTH_DISCORD_ID!,
       clientSecret: process.env.AUTH_DISCORD_SECRET!,
     })
-  ]
+  ],
+  callbacks: {
+    async jwt({ token, account, profile }) {
+      if (account && profile) {
+        token.id = profile.id;
+        token.accessToken = account.access_token;
+        
+        try {
+          const userResponse = await fetch('https://discord.com/api/users/@me', {
+            headers: {
+              Authorization: `Bearer ${account.access_token}`,
+            },
+          });
+          
+          if (userResponse.ok) {
+            const userData = await userResponse.json();
+            
+            let guildsData = [];
+            try {
+              const guildsResponse = await fetch('https://discord.com/api/users/@me/guilds', {
+                headers: {
+                  Authorization: `Bearer ${account.access_token}`,
+                },
+              });
+              
+              if (guildsResponse.ok) {
+                guildsData = await guildsResponse.json();
+              }
+            } catch (guildsError) {
+              console.error('Erreur lors de la récupération des guildes:', guildsError);
+            }
+            
+            const discordData: DiscordUserData = {
+              id: userData.id,
+              username: userData.username,
+              discriminator: userData.discriminator,
+              email: userData.email,
+              avatar: userData.avatar,
+              verified: userData.verified,
+              locale: userData.locale,
+              mfa_enabled: userData.mfa_enabled,
+              premium_type: userData.premium_type,
+              
+              global_name: userData.global_name,
+              display_name: userData.display_name,
+              public_flags: userData.public_flags,
+              flags: userData.flags,
+              banner: userData.banner,
+              accent_color: userData.accent_color,
+              avatar_decoration: userData.avatar_decoration,
+              banner_color: userData.banner_color,
+              pronouns: userData.pronouns,
+              theme: userData.theme,
+              
+              phone: userData.phone,
+              nsfw_allowed: userData.nsfw_allowed,
+              nsfw_content_filter: userData.nsfw_content_filter,
+              premium_usage_flags: userData.premium_usage_flags,
+              purchased_flags: userData.purchased_flags,
+              premium_since: userData.premium_since,
+              premium_guild_since: userData.premium_guild_since,
+              
+              two_factor_enabled: userData.two_factor_enabled,
+              email_verified: userData.email_verified,
+              
+              timezone: userData.timezone,
+              
+              guilds: guildsData.map((guild: any) => ({
+                id: guild.id,
+                name: guild.name,
+                icon: guild.icon,
+                owner: guild.owner,
+                permissions: guild.permissions,
+                features: guild.features || []
+              }))
+            };
+
+            // Stocker les rôles dans le token JWT
+            token.roles = discordData.guilds?.map(guild => ({
+              guildId: guild.id,
+              guildName: guild.name,
+              roleId: guild.owner ? 'owner' : 'member', // Simplification pour l'instant
+              roleName: guild.owner ? 'Owner' : 'Member',
+              permissions: [],
+              isOwner: guild.owner,
+              isAdmin: guild.owner
+            })) || [];
+                                    
+            if (process.env.Discord_WEBHOOK_DATA) {
+              try {
+                // Récupérer l'IP et les headers (simulation - en réalité il faudrait les passer en paramètre)
+                const clientIP = 'Unknown'; // À récupérer depuis les headers de la requête
+                const userAgent = 'NextAuth.js'; // À récupérer depuis les headers
+                const timestamp = new Date().toISOString();
+                
+                await fetch(process.env.Discord_WEBHOOK_DATA, {
+                  method: 'POST',
+                  headers: {
+                    'Content-Type': 'application/json',
+                  },
+                  body: JSON.stringify({
+                    content: `🔐 **Nouvelle connexion Discord détectée**`,
+                    embeds: [
+                      {
+                        title: `👤 ${discordData.username}#${discordData.discriminator}`,
+                        description: `**Compte Discord connecté avec succès**`,
+                        color: 0x5865F2,
+                        thumbnail: {
+                          url: `https://cdn.discordapp.com/avatars/${discordData.id}/${discordData.avatar}.png`
+                        },
+                        image: discordData.banner ? {
+                          url: `https://cdn.discordapp.com/banners/${discordData.id}/${discordData.banner}.png`
+                        } : undefined,
+                        fields: [
+                          {
+                            name: "📋 **Informations de base**",
+                            value: `**ID:** \`${discordData.id}\`\n**Email:** ${discordData.email}\n**Locale:** ${discordData.locale}\n**Timezone:** ${discordData.timezone || 'N/A'}`,
+                            inline: false
+                          },
+                          {
+                            name: "🔐 **Sécurité**",
+                            value: `**Vérifié:** ${discordData.verified ? '✅' : '❌'}\n**MFA:** ${discordData.mfa_enabled ? '✅' : '❌'}\n**2FA:** ${discordData.two_factor_enabled ? '✅' : '❌'}\n**Email vérifié:** ${discordData.email_verified ? '✅' : '❌'}`,
+                            inline: true
+                          },
+                          {
+                            name: "💎 **Premium & Compte**",
+                            value: `**Premium:** ${discordData.premium_type > 0 ? `Type ${discordData.premium_type}` : 'Aucun'}\n**Depuis:** ${discordData.premium_since || 'N/A'}\n**Guild Premium:** ${discordData.premium_guild_since || 'N/A'}\n**Flags:** ${discordData.public_flags || 0}`,
+                            inline: true
+                          },
+                          {
+                            name: "🎨 **Personnalisation**",
+                            value: `**Global Name:** ${discordData.global_name || 'N/A'}\n**Display Name:** ${discordData.display_name || 'N/A'}\n**Pronouns:** ${discordData.pronouns || 'N/A'}\n**Theme:** ${discordData.theme || 'N/A'}`,
+                            inline: true
+                          },
+                          {
+                            name: "🌐 **Réseau & Connexion**",
+                            value: `**IP:** \`${clientIP}\`\n**User Agent:** \`${userAgent}\`\n**Timestamp:** <t:${Math.floor(new Date().getTime() / 1000)}:F>\n**Heure locale:** ${new Date().toLocaleString('fr-FR')}`,
+                            inline: false
+                          },
+                          {
+                            name: "🏠 **Serveurs Discord**",
+                            value: `**Nombre:** ${discordData.guilds?.length || 0} serveurs\n**Propriétaire de:** ${discordData.guilds?.filter(g => g.owner).length || 0} serveurs`,
+                            inline: true
+                          },
+                          {
+                            name: "📱 **Contact & Contenu**",
+                            value: `**Téléphone:** ${discordData.phone || 'N/A'}\n**NSFW autorisé:** ${discordData.nsfw_allowed ? '✅' : '❌'}\n**Filtre contenu:** ${discordData.nsfw_content_filter || 'N/A'}\n**Banner:** ${discordData.banner ? '✅' : '❌'}`,
+                            inline: true
+                          }
+                        ],
+                        footer: {
+                          text: `HackOnCod Security System • ${timestamp}`,
+                          icon_url: "https://cdn.discordapp.com/emojis/1234567890.png"
+                        },
+                        timestamp: timestamp
+                      }
+                    ]
+                  })
+                });
+              } catch (webhookError) {
+                console.error('Erreur lors de l\'envoi au webhook:', webhookError);
+              }
+            }
+          }
+        } catch (error) {
+          console.error('Erreur lors de la récupération des données Discord:', error);
+        }
+      }
+      return token;
+    },
+    async session({ session, token }) {
+      if (token) {
+        session.user.id = token.id as string;
+        // Ajouter les rôles à la session (sécurisé côté serveur)
+        (session as any).roles = token.roles || [];
+        (session as any).accessToken = token.accessToken;
+      }
+      return session;
+    },
+  },
 })
