@@ -1,8 +1,4 @@
-"use client"
-
 import { Bars3Icon } from "@heroicons/react/24/solid";
-import { useEffect, useState } from "react";
-
 import {
     Accordion,
     AccordionContent,
@@ -27,26 +23,16 @@ import {
     SheetTrigger,
 } from "@/components/ui/sheet";
 import { features } from "@/data/blocks/navbar";
-import { useSession, signOut } from "next-auth/react";
-import Link from "next/link";
+import { auth } from "@/auth";
+import Theme from "../../client/blocks/theme";
+import Login from "../../client/forms/login";
+import Logout from "../../client/forms/logout";
 
-export default function Navigation() {
-    const [hasScrolled, setHasScrolled] = useState(false);
-    const { data: session } = useSession();
-
-    useEffect(() => {
-        const handleScroll = () => {
-            const scrollPosition = window.scrollY;
-            setHasScrolled(scrollPosition > 0);
-        };
-
-        window.addEventListener('scroll', handleScroll);
-        return () => window.removeEventListener('scroll', handleScroll);
-    }, []);
-
+export default async function Navigation() {
+    const session = await auth();
     return (
         <>
-            <section className={`fixed w-full justify-center mx-auto flex p-4 bg-white/80 dark:bg-neutral-950/80 backdrop-blur-xl z-50 transition-all duration-200 ${hasScrolled ? 'border-b' : ''}`}>
+            <section className="fixed w-full justify-center mx-auto flex p-4 bg-white/50 dark:bg-neutral-950/60 backdrop-blur-md z-50 transition-all duration-200 border-b">
                 <div className="container">
                     <nav className="flex items-center justify-between">
                         <a href="https://www.hackoncod.com" className="flex items-center gap-2">
@@ -117,25 +103,16 @@ export default function Navigation() {
                             </NavigationMenuList>
                         </NavigationMenu>
                         {session ? (
-                            <div className="hidden items-center gap-4 lg:flex">
+                            <div className="items-center gap-4 flex">
                                 <span className="text-sm text-muted-foreground">
                                     {session.user?.name}
                                 </span>
-                                <Button variant="outline" onClick={() => signOut()}>
-                                    Log out
-                                </Button>
+                                <Logout />
                             </div>
                         ) : (
-                            <div className="hidden items-center gap-4 lg:flex">
-                                <Link href="/auth/login">
-                                    <Button variant="ghost" className="rounded-full">
-                                        Log in
-                                    </Button>
-                                </Link>
-                                <Link href="/auth/signup">
-                                    <Button className="rounded-full">
-                                        Start for free</Button>
-                                </Link>
+                            <div className="items-center gap-4 flex">
+                                <Theme />
+                                <Login />
                             </div>
                         )}
                         <Sheet>
