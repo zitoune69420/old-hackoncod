@@ -1,8 +1,13 @@
 import mysql from 'mysql2/promise';
+import { readdir, stat, unlink } from 'fs/promises';
+import { join } from 'path';
 import { Cheat } from '@/types/cheat';
 import { Game } from '@/types/game';
 import { Video } from '@/types/video';
 import { Review } from '@/types/review';
+import { File } from '@/types/file';
+import { SecurityLog } from '@/types/security-log';
+import { SpecialUser } from '@/types/special-user';
 
 const dbConfig = {
   host: process.env.DB_HOST,
@@ -135,6 +140,60 @@ export async function getDiscussions(): Promise<any[]> {
   return Array.isArray(rows) ? rows : [];
 }
 
+// ===== FONCTIONS D'ADMINISTRATION DES CHEATS =====
+
+// Fonction pour récupérer tous les cheats (admin)
+export async function getAllCheats(): Promise<Cheat[]> {
+  const sql = 'SELECT * FROM cheats ORDER BY id DESC';
+  const [rows] = await pool.execute(sql);
+  return Array.isArray(rows) ? rows as Cheat[] : [];
+}
+
+// Fonction pour ajouter un cheat (admin)
+export async function addCheat(cheat: Omit<Cheat, 'id'>): Promise<void> {
+  const sql = `INSERT INTO cheats (name, mode, extension, platform, call_of_duty, crack, client, vip, link, statut) 
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
+  await pool.execute(sql, [
+    cheat.name,
+    cheat.mode,
+    cheat.extension,
+    cheat.platform,
+    cheat.call_of_duty,
+    cheat.crack,
+    cheat.client,
+    cheat.vip,
+    cheat.link,
+    cheat.statut
+  ]);
+}
+
+// Fonction pour mettre à jour un cheat (admin)
+export async function updateCheat(id: number, cheat: Omit<Cheat, 'id'>): Promise<void> {
+  const sql = `UPDATE cheats SET 
+               name = ?, mode = ?, extension = ?, platform = ?, call_of_duty = ?, 
+               crack = ?, client = ?, vip = ?, link = ?, statut = ?
+               WHERE id = ?`;
+  await pool.execute(sql, [
+    cheat.name,
+    cheat.mode,
+    cheat.extension,
+    cheat.platform,
+    cheat.call_of_duty,
+    cheat.crack,
+    cheat.client,
+    cheat.vip,
+    cheat.link,
+    cheat.statut,
+    id
+  ]);
+}
+
+// Fonction pour supprimer un cheat (admin)
+export async function deleteCheat(id: number): Promise<void> {
+  const sql = 'DELETE FROM cheats WHERE id = ?';
+  await pool.execute(sql, [id]);
+}
+
 // Fonction pour récupérer un utilisateur de la blacklist
 export async function getUserFromBlacklist(userId: string): Promise<boolean> {
   const sql = 'SELECT * FROM `users_specials` WHERE discord_id = ? AND status = "black"';
@@ -159,4 +218,334 @@ export async function getUserSpecialStatus(userId: string): Promise<{ status: st
   const sql = 'SELECT status, reason, added_by, created_at FROM `users_specials` WHERE discord_id = ?';
   const [rows] = await pool.execute(sql, [userId]);
   return Array.isArray(rows) && rows.length > 0 ? rows[0] as any : null;
+}
+
+// ===== FONCTIONS D'ADMINISTRATION DES GAMES =====
+
+// Fonction pour récupérer tous les games (admin)
+export async function getAllGames(): Promise<Game[]> {
+  const sql = 'SELECT * FROM games ORDER BY id DESC';
+  const [rows] = await pool.execute(sql);
+  return Array.isArray(rows) ? rows as Game[] : [];
+}
+
+// Fonction pour ajouter un game (admin)
+export async function addGame(game: Omit<Game, 'id' | 'created_at' | 'updated_at'>): Promise<void> {
+  const sql = `INSERT INTO games (title, description, img, steam_link, download_link, client_link)
+               VALUES (?, ?, ?, ?, ?, ?)`;
+  await pool.execute(sql, [
+    game.title,
+    game.description,
+    game.img,
+    game.steam_link,
+    game.download_link,
+    game.client_link
+  ]);
+}
+
+// Fonction pour mettre à jour un game (admin)
+export async function updateGame(id: number, game: Omit<Game, 'id' | 'created_at' | 'updated_at'>): Promise<void> {
+  const sql = `UPDATE games SET
+               title = ?, description = ?, img = ?, steam_link = ?,
+               download_link = ?, client_link = ?
+               WHERE id = ?`;
+  await pool.execute(sql, [
+    game.title,
+    game.description,
+    game.img,
+    game.steam_link,
+    game.download_link,
+    game.client_link,
+    id
+  ]);
+}
+
+// Fonction pour supprimer un game (admin)
+export async function deleteGame(id: number): Promise<void> {
+  const sql = 'DELETE FROM games WHERE id = ?';
+  await pool.execute(sql, [id]);
+}
+
+// ===== FONCTIONS D'ADMINISTRATION DES VIDEOS =====
+
+// Fonction pour ajouter un video (admin)
+export async function addVideo(video: Omit<Video, 'id' | 'created_at' | 'updated_at'>): Promise<void> {
+  const sql = `INSERT INTO videos (title, description, link, img)
+               VALUES (?, ?, ?, ?)`;
+  await pool.execute(sql, [
+    video.title,
+    video.description,
+    video.link,
+    video.img
+  ]);
+}
+
+// Fonction pour mettre à jour un video (admin)
+export async function updateVideo(id: number, video: Omit<Video, 'id' | 'created_at' | 'updated_at'>): Promise<void> {
+  const sql = `UPDATE videos SET
+               title = ?, description = ?, link = ?, img = ?
+               WHERE id = ?`;
+  await pool.execute(sql, [
+    video.title,
+    video.description,
+    video.link,
+    video.img,
+    id
+  ]);
+}
+
+// Fonction pour supprimer un video (admin)
+export async function deleteVideo(id: number): Promise<void> {
+  const sql = 'DELETE FROM videos WHERE id = ?';
+  await pool.execute(sql, [id]);
+}
+
+// ===== FONCTIONS D'ADMINISTRATION DES REVIEWS =====
+
+// Fonction pour récupérer tous les reviews (admin)
+export async function getAllReviews(): Promise<Review[]> {
+  const sql = 'SELECT * FROM avis ORDER BY id DESC';
+  const [rows] = await pool.execute(sql);
+  return Array.isArray(rows) ? rows as Review[] : [];
+}
+
+// Fonction pour mettre à jour un review (admin)
+export async function updateReview(id: number, review: Omit<Review, 'id' | 'date_created'>): Promise<void> {
+  const sql = `UPDATE avis SET
+               user_name = ?, message = ?, note = ?
+               WHERE id = ?`;
+  await pool.execute(sql, [
+    review.user_name,
+    review.message,
+    review.note,
+    id
+  ]);
+}
+
+// Fonction pour supprimer un review (admin)
+export async function deleteReview(id: number): Promise<void> {
+  const sql = 'DELETE FROM avis WHERE id = ?';
+  await pool.execute(sql, [id]);
+}
+
+// ===== FONCTIONS D'ADMINISTRATION DES FILES =====
+
+// Fonction pour récupérer tous les files (admin) - depuis le système de fichiers
+export async function getAllFiles(): Promise<File[]> {
+  try {
+    const uploadsDir = join(process.cwd(), 'public', 'uploads');
+    const files = await readdir(uploadsDir);
+    
+    const fileList: File[] = [];
+    
+    for (const fileName of files) {
+      const filePath = join(uploadsDir, fileName);
+      const stats = await stat(filePath);
+      
+      if (stats.isFile()) {
+        // Extraire le nom original du fichier (enlever le timestamp)
+        const originalName = fileName.replace(/^\d+-/, '');
+        
+        // Déterminer le type MIME basé sur l'extension
+        const extension = originalName.split('.').pop()?.toLowerCase() || '';
+        const mimeTypes: { [key: string]: string } = {
+          'jpg': 'image/jpeg',
+          'jpeg': 'image/jpeg',
+          'png': 'image/png',
+          'gif': 'image/gif',
+          'pdf': 'application/pdf',
+          'txt': 'text/plain',
+          'doc': 'application/msword',
+          'docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+          'zip': 'application/zip',
+          'rar': 'application/x-rar-compressed'
+        };
+        
+        const type = mimeTypes[extension] || 'application/octet-stream';
+        
+        fileList.push({
+          id: fileName, // Utiliser le nom de fichier comme ID
+          name: originalName,
+          size: stats.size,
+          type: type,
+          path: `/uploads/${fileName}`,
+          createdAt: stats.birthtime.toISOString()
+        });
+      }
+    }
+    
+    // Trier par date de création (plus récent en premier)
+    return fileList.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  } catch (error) {
+    console.error('Error reading files directory:', error);
+    return [];
+  }
+}
+
+// Fonction pour supprimer un file (admin) - depuis le système de fichiers
+export async function deleteFile(id: string): Promise<void> {
+  try {
+    const uploadsDir = join(process.cwd(), 'public', 'uploads');
+    const filePath = join(uploadsDir, id);
+    await unlink(filePath);
+  } catch (error) {
+    console.error('Error deleting file:', error);
+    throw error;
+  }
+}
+
+// Fonction pour récupérer un file par ID (admin) - depuis le système de fichiers
+export async function getFileById(id: string): Promise<File | null> {
+  try {
+    const uploadsDir = join(process.cwd(), 'public', 'uploads');
+    const filePath = join(uploadsDir, id);
+    const stats = await stat(filePath);
+    
+    if (stats.isFile()) {
+      const originalName = id.replace(/^\d+-/, '');
+      const extension = originalName.split('.').pop()?.toLowerCase() || '';
+      const mimeTypes: { [key: string]: string } = {
+        'jpg': 'image/jpeg',
+        'jpeg': 'image/jpeg',
+        'png': 'image/png',
+        'gif': 'image/gif',
+        'pdf': 'application/pdf',
+        'txt': 'text/plain',
+        'doc': 'application/msword',
+        'docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'zip': 'application/zip',
+        'rar': 'application/x-rar-compressed'
+      };
+      
+      const type = mimeTypes[extension] || 'application/octet-stream';
+      
+      return {
+        id: id,
+        name: originalName,
+        size: stats.size,
+        type: type,
+        path: `/uploads/${id}`,
+        createdAt: stats.birthtime.toISOString()
+      };
+    }
+    
+    return null;
+  } catch (error) {
+    console.error('Error getting file by ID:', error);
+    return null;
+  }
+}
+
+// ===== FONCTIONS D'ADMINISTRATION DES LOGS =====
+
+// Fonction pour récupérer les logs de sécurité (admin)
+export async function getSecurityLogs(page: number = 1, pageSize: number = 20, filters?: {
+  discord_id?: string;
+  action_type?: string;
+}): Promise<{ logs: SecurityLog[]; total: number }> {
+  try {
+    let sql = 'SELECT * FROM security_logs';
+    const params: any[] = [];
+    const conditions: string[] = [];
+
+    if (filters?.discord_id) {
+      conditions.push('discord_id = ?');
+      params.push(filters.discord_id);
+    }
+
+    if (filters?.action_type) {
+      conditions.push('action_type = ?');
+      params.push(filters.action_type);
+    }
+
+    if (conditions.length > 0) {
+      sql += ' WHERE ' + conditions.join(' AND ');
+    }
+
+    // Compter le total
+    const countSql = sql.replace('SELECT *', 'SELECT COUNT(*) as total');
+    const [countRows] = await pool.execute(countSql, params);
+    const total = Array.isArray(countRows) && countRows.length > 0 ? (countRows[0] as any).total : 0;
+
+    // Ajouter la pagination et le tri
+    sql += ' ORDER BY created_at DESC LIMIT ? OFFSET ?';
+    params.push(pageSize, (page - 1) * pageSize);
+
+    const [rows] = await pool.execute(sql, params);
+    const logs = Array.isArray(rows) ? rows as SecurityLog[] : [];
+
+    return { logs, total };
+  } catch (error) {
+    console.error('Error fetching security logs:', error);
+    return { logs: [], total: 0 };
+  }
+}
+
+// Fonction pour ajouter un log de sécurité
+export async function addSecurityLog(log: Omit<SecurityLog, 'id' | 'created_at'>): Promise<void> {
+  try {
+    const sql = `INSERT INTO security_logs (action_type, action_id, discord_id, ip, user_agent, browser_id, path, referrer, extra)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`;
+    await pool.execute(sql, [
+      log.action_type,
+      log.action_id || null,
+      log.discord_id || null,
+      log.ip || null,
+      log.user_agent || null,
+      log.browser_id || null,
+      log.path || null,
+      log.referrer || null,
+      log.extra ? JSON.stringify(log.extra) : null
+    ]);
+  } catch (error) {
+    console.error('Error adding security log:', error);
+    // Ne pas throw l'erreur pour éviter de casser l'application
+  }
+}
+
+// ===== FONCTIONS D'ADMINISTRATION DE LA BLACKLIST =====
+
+// Fonction pour récupérer tous les utilisateurs spéciaux (blacklist/whitelist)
+export async function getSpecialUsers(): Promise<SpecialUser[]> {
+  try {
+    const sql = 'SELECT * FROM users_specials ORDER BY created_at DESC';
+    const [rows] = await pool.execute(sql);
+    return Array.isArray(rows) ? rows as SpecialUser[] : [];
+  } catch (error) {
+    console.error('Error fetching special users:', error);
+    return [];
+  }
+}
+
+// Fonction pour ajouter ou mettre à jour un utilisateur spécial
+export async function addOrUpdateSpecialUser(user: Omit<SpecialUser, 'created_at' | 'updated_at' | 'discord_info'>): Promise<void> {
+  try {
+    const sql = `INSERT INTO users_specials (discord_id, status, reason, added_by) 
+                 VALUES (?, ?, ?, ?)
+                 ON DUPLICATE KEY UPDATE 
+                 status = VALUES(status), 
+                 reason = VALUES(reason), 
+                 added_by = VALUES(added_by),
+                 updated_at = CURRENT_TIMESTAMP`;
+    await pool.execute(sql, [
+      user.discord_id,
+      user.status,
+      user.reason || null,
+      user.added_by || null
+    ]);
+  } catch (error) {
+    console.error('Error adding/updating special user:', error);
+    throw error;
+  }
+}
+
+// Fonction pour supprimer un utilisateur spécial
+export async function removeSpecialUser(discordId: string): Promise<void> {
+  try {
+    const sql = 'DELETE FROM users_specials WHERE discord_id = ?';
+    await pool.execute(sql, [discordId]);
+  } catch (error) {
+    console.error('Error removing special user:', error);
+    throw error;
+  }
 }

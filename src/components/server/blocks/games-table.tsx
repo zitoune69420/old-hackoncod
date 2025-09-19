@@ -1,0 +1,112 @@
+import { Game } from "@/types/game";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHeader,
+  TableRow,
+  TableHead,
+} from "@/components/ui/table";
+import {
+  ArrowsUpDownIcon,
+  PencilIcon,
+  TrashIcon,
+} from "@heroicons/react/24/outline";
+import React from "react";
+
+interface GamesTableProps {
+  games: Game[];
+  onSort: (field: keyof Game) => void;
+  sortField: keyof Game;
+  sortDirection: "asc" | "desc";
+  onEdit: (game: Game) => void;
+  onDelete: (id: number) => void;
+}
+
+export function GamesTable({
+  games,
+  onSort,
+  sortField,
+  sortDirection,
+  onEdit,
+  onDelete
+}: GamesTableProps) {
+  const truncateText = (text: string | undefined, maxLength: number = 20) => {
+    if (!text) return "";
+    return text.length > maxLength
+      ? text.substring(0, maxLength) + "..."
+      : text;
+  };
+
+  return (
+    <Table className="mt-4">
+      <TableHeader>
+        <TableRow>
+          <TableHead
+            className="cursor-pointer"
+            onClick={() => onSort("id")}
+          >
+            <div className="flex items-center gap-1">
+              #
+              <ArrowsUpDownIcon className="h-4 w-4" />
+            </div>
+          </TableHead>
+          <TableHead
+            className="cursor-pointer"
+            onClick={() => onSort("title")}
+          >
+            <div className="flex items-center gap-1">
+              Title
+              <ArrowsUpDownIcon className="h-4 w-4" />
+            </div>
+          </TableHead>
+          <TableHead>Description</TableHead>
+          <TableHead>Image</TableHead>
+          <TableHead>Steam Link</TableHead>
+          <TableHead>Download Link</TableHead>
+          <TableHead>Client Link</TableHead>
+          <TableHead>Actions</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {games.map((game) => (
+          <TableRow key={game.id}>
+            <TableCell>{game.id}</TableCell>
+            <TableCell>{game.title}</TableCell>
+            <TableCell title={game.description}>
+              {truncateText(game.description)}
+            </TableCell>
+            <TableCell title={game.img}>
+              {truncateText(game.img)}
+            </TableCell>
+            <TableCell title={game.steam_link}>
+              {truncateText(game.steam_link)}
+            </TableCell>
+            <TableCell title={game.download_link}>
+              {truncateText(game.download_link)}
+            </TableCell>
+            <TableCell title={game.client_link}>
+              {truncateText(game.client_link)}
+            </TableCell>
+            <TableCell>
+              <div className="flex gap-2">
+                <button
+                  className="p-1 hover:bg-accent rounded"
+                  onClick={() => onEdit(game)}
+                >
+                  <PencilIcon className="h-4 w-4" />
+                </button>
+                <button
+                  className="p-1 hover:bg-accent rounded"
+                  onClick={() => onDelete(Number(game.id))}
+                >
+                  <TrashIcon className="h-4 w-4" />
+                </button>
+              </div>
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  );
+}

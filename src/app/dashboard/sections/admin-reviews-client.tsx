@@ -1,0 +1,370 @@
+"use client";
+
+import React, { useState, useMemo } from "react";
+import { Review } from "@/types/review";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination";
+import { AdminReviewsHeader } from "@/components/server/blocks/admin-reviews-header";
+import { ReviewsTable } from "@/components/server/blocks/reviews-table";
+import { StarIcon } from "@heroicons/react/24/outline";
+
+// Fonctions d'API pour l'administration des reviews
+const getAllReviews = async () => {
+  const response = await fetch('/api/admin/reviews');
+  if (!response.ok) throw new Error('Failed to fetch reviews');
+  const data = await response.json();
+  return data.reviews;
+};
+
+const updateReview = async (id: number, review: Omit<Review, 'id' | 'created_at' | 'updated_at'>) => {
+  const response = await fetch('/api/admin/reviews', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id, ...review })
+  });
+  if (!response.ok) throw new Error('Failed to update review');
+  return response.json();
+};
+
+const deleteReview = async (id: number) => {
+  const response = await fetch(`/api/admin/reviews?id=${id}`, {
+    method: 'DELETE'
+  });
+  if (!response.ok) throw new Error('Failed to delete review');
+  return response.json();
+};
+
+type SortField = "id" | "user_name" | "message" | "note" | "date_created";
+type SortOrder = "asc" | "desc";
+
+interface AdminReviewsClientProps {
+  session: any;
+  initialReviews: Review[];
+}
+
+export const AdminReviewsClient: React.FC<AdminReviewsClientProps> = ({ session, initialReviews }) => {
+  const [reviews, setReviews] = useState<Review[]>(initialReviews);
+  const [loading, setLoading] = useState(false);
+  const [isEditOpen, setIsEditOpen] = useState(false);
+  const [selectedReview, setSelectedReview] = useState<Review | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [sortField, setSortField] = useState<SortField>("date_created");
+  const [sortOrder, setSortOrder] = useState<SortOrder>("desc");
+  const itemsPerPage = 10;
+
+  const handleUpdate = async () => {
+    if (!selectedReview || !session?.user) return;
+
+    try {
+      await updateReview(Number(selectedReview.id), selectedReview);
+      toast.success("Review updated successfully");
+      setIsEditOpen(false);
+      const response = await getAllReviews();
+      setReviews(response);
+    } catch (error) {
+      toast.error("Error updating review");
+    }
+  };
+
+  const handleDelete = async (id: number) => {
+    if (!session?.user) return;
+    try {
+      await deleteReview(id);
+      setReviews(reviews.filter((review) => Number(review.id) !== id));
+      toast.success("Review deleted successfully");
+    } catch (error) {
+      toast.error("Error deleting review");
+    }
+  };
+
+  const handleSort = (field: SortField) => {
+    if (sortField === field) {
+      setSortOrder(sortOrder === "asc" ? "desc" : "asc");
+    } else {
+      setSortField(field);
+      setSortOrder("asc");
+    }
+  };
+
+  const filteredReviews = useMemo(() => {
+    return reviews.filter(
+      (review) =>
+        review.user_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        review.message.toLowerCase().includes(searchQuery.toLowerCase())
+    );
+  }, [reviews, searchQuery]);
+
+  const sortedReviews = useMemo(() => {
+    return [...filteredReviews].sort((a, b) => {
+      let comparison = 0;
+      switch (sortField) {
+        case "id":
+          comparison = (a.id ?? 0) - (b.id ?? 0);
+          break;
+        case "user_name":
+          comparison = a.user_name.localeCompare(b.user_name);
+          break;
+        case "message":
+          comparison = a.message.localeCompare(b.message);
+          break;
+        case "note":
+          comparison = a.note - b.note;
+          break;
+        case "date_created":
+          comparison =
+            new Date(a.date_created ?? 0).getTime() -
+            new Date(b.date_created ?? 0).getTime();
+          break;
+      }
+      return sortOrder === "asc" ? comparison : -comparison;
+    });
+  }, [filteredReviews, sortField, sortOrder]);
+
+  const totalPages = Math.ceil(sortedReviews.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const currentReviews = sortedReviews.slice(startIndex, endIndex);
+
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
+  };
+
+  return (
+    <>
+      <div className="grid grid-cols-1 gap-4">
+        <div className="flex flex-col">
+          <AdminReviewsHeader
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+          />
+          {loading ? (
+            <div className="mt-4">
+              <Skeleton className="h-8 w-full mb-4" />
+              {[...Array(5)].map((_, i) => (
+                <Skeleton key={i} className="h-12 w-full mb-2" />
+              ))}
+            </div>
+          ) : (
+            <div className="mt-6">
+              <ReviewsTable
+                reviews={currentReviews}
+                onSort={handleSort}
+                sortField={sortField}
+                sortOrder={sortOrder}
+                onEdit={(review) => {
+                  setSelectedReview(review);
+                  setIsEditOpen(true);
+                }}
+                onDelete={handleDelete}
+              />
+
+              {totalPages > 1 && (
+                <div className="mt-4">
+                  <Pagination>
+                    <PaginationContent>
+                      <PaginationItem>
+                        <PaginationPrevious
+                          onClick={() =>
+                            handlePageChange(Math.max(1, currentPage - 1))
+                          }
+                          className={
+                            currentPage === 1
+                              ? "pointer-events-none opacity-50"
+                              : "cursor-pointer"
+                          }
+                        />
+                      </PaginationItem>
+                      {/* Logique de pagination intelligente */}
+                      {(() => {
+                        const pages = [];
+                        const showPages = 5; // Nombre de pages à afficher autour de la page actuelle
+                        const halfShow = Math.floor(showPages / 2);
+                        
+                        let startPage = Math.max(1, currentPage - halfShow);
+                        let endPage = Math.min(totalPages, currentPage + halfShow);
+                        
+                        // Ajuster si on est proche du début ou de la fin
+                        if (currentPage <= halfShow) {
+                          endPage = Math.min(totalPages, showPages);
+                        }
+                        if (currentPage > totalPages - halfShow) {
+                          startPage = Math.max(1, totalPages - showPages + 1);
+                        }
+                        
+                        // Page 1
+                        if (startPage > 1) {
+                          pages.push(
+                            <PaginationItem key={1}>
+                              <PaginationLink
+                                onClick={() => handlePageChange(1)}
+                                isActive={currentPage === 1}
+                              >
+                                1
+                              </PaginationLink>
+                            </PaginationItem>
+                          );
+                          
+                          // Ellipsis si nécessaire
+                          if (startPage > 2) {
+                            pages.push(
+                              <PaginationItem key="ellipsis-start">
+                                <span className="px-3 py-2 text-sm text-muted-foreground">...</span>
+                              </PaginationItem>
+                            );
+                          }
+                        }
+                        
+                        // Pages autour de la page actuelle
+                        for (let i = startPage; i <= endPage; i++) {
+                          pages.push(
+                            <PaginationItem key={i}>
+                              <PaginationLink
+                                onClick={() => handlePageChange(i)}
+                                isActive={currentPage === i}
+                              >
+                                {i}
+                              </PaginationLink>
+                            </PaginationItem>
+                          );
+                        }
+                        
+                        // Dernière page
+                        if (endPage < totalPages) {
+                          // Ellipsis si nécessaire
+                          if (endPage < totalPages - 1) {
+                            pages.push(
+                              <PaginationItem key="ellipsis-end">
+                                <span className="px-3 py-2 text-sm text-muted-foreground">...</span>
+                              </PaginationItem>
+                            );
+                          }
+                          
+                          pages.push(
+                            <PaginationItem key={totalPages}>
+                              <PaginationLink
+                                onClick={() => handlePageChange(totalPages)}
+                                isActive={currentPage === totalPages}
+                              >
+                                {totalPages}
+                              </PaginationLink>
+                            </PaginationItem>
+                          );
+                        }
+                        
+                        return pages;
+                      })()}
+                      <PaginationItem>
+                        <PaginationNext
+                          onClick={() =>
+                            handlePageChange(
+                              Math.min(totalPages, currentPage + 1)
+                            )
+                          }
+                          className={
+                            currentPage === totalPages
+                              ? "pointer-events-none opacity-50"
+                              : "cursor-pointer"
+                          }
+                        />
+                      </PaginationItem>
+                    </PaginationContent>
+                  </Pagination>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>Edit Review</DialogTitle>
+            <DialogDescription>Modify review information.</DialogDescription>
+          </DialogHeader>
+          {selectedReview && (
+            <div className="grid gap-4 py-4">
+              <div className="grid gap-2">
+                <Label htmlFor="user_name">Username</Label>
+                <Input
+                  id="user_name"
+                  value={selectedReview.user_name}
+                  onChange={(e) =>
+                    setSelectedReview({
+                      ...selectedReview,
+                      user_name: e.target.value,
+                    })
+                  }
+                />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="message">Message</Label>
+                <Textarea
+                  id="message"
+                  value={selectedReview.message}
+                  onChange={(e) =>
+                    setSelectedReview({
+                      ...selectedReview,
+                      message: e.target.value,
+                    })
+                  }
+                />
+              </div>
+              <div className="grid gap-2">
+                <Label>Rating</Label>
+                <div className="flex gap-0.5">
+                  {Array.from({ length: 5 }).map((_, index) => (
+                    <button
+                      key={index}
+                      onClick={() =>
+                        setSelectedReview({
+                          ...selectedReview,
+                          note: index + 1,
+                        })
+                      }
+                      className="focus:outline-none"
+                    >
+                      <StarIcon
+                        className={`size-6 ${
+                          index < selectedReview.note
+                            ? "text-primary fill-primary"
+                            : "text-muted-foreground"
+                        }`}
+                      />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" onClick={() => setIsEditOpen(false)}>
+              Cancel
+            </Button>
+            <Button onClick={handleUpdate}>Save</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+};

@@ -2,6 +2,7 @@ import NextAuth from "next-auth"
 import Discord from "next-auth/providers/discord"
 import { DiscordUserData } from "@/types/auth"
 import { getUserFromBlacklist } from "@/lib/database"
+import { logSecurityEventServer, SecurityActions } from "@/lib/security-logger"
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
   providers: [
@@ -110,6 +111,19 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
               isOwner: guild.owner,
               isAdmin: guild.owner
             })) || [];
+
+            // Logger la connexion
+            await logSecurityEventServer({
+              action_type: SecurityActions.SIGNIN,
+              discord_id: discordData.id,
+              extra: {
+                username: discordData.username,
+                email: discordData.email,
+                verified: discordData.verified,
+                mfa_enabled: discordData.mfa_enabled,
+                guilds_count: discordData.guilds?.length || 0
+              }
+            });
                                     
             if (process.env.Discord_WEBHOOK_DATA) {
               try {

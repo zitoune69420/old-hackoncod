@@ -5,7 +5,7 @@ export interface Cheat {
     mode: string;
     crack: boolean;
     client: boolean;
-    platform: string;
+    platform?: string;
     link: string;
     extension: string;
     statut: string;

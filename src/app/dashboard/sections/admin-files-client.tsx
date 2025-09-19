@@ -1,0 +1,340 @@
+"use client";
+
+import React, { useState, useMemo } from "react";
+import { File } from "@/types/file";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination";
+import { AdminFilesHeader } from "@/components/server/blocks/admin-files-header";
+import { FilesTable } from "@/components/server/blocks/files-table";
+
+// Fonctions d'API pour l'administration des files
+const getAllFiles = async () => {
+  const response = await fetch('/api/admin/files');
+  if (!response.ok) throw new Error('Failed to fetch files');
+  const data = await response.json();
+  return data.files;
+};
+
+const deleteFile = async (id: string) => {
+  const response = await fetch(`/api/admin/files?id=${id}`, {
+    method: 'DELETE'
+  });
+  if (!response.ok) throw new Error('Failed to delete file');
+  return response.json();
+};
+
+const downloadFile = async (id: string) => {
+  const response = await fetch(`/api/admin/files/${id}/download`);
+  if (!response.ok) throw new Error('Failed to download file');
+  return response.blob();
+};
+
+const copyFileLink = async (id: string) => {
+  const response = await fetch(`/api/admin/files/${id}`);
+  if (!response.ok) throw new Error('Failed to get file link');
+  const data = await response.json();
+  return data.url;
+};
+
+const uploadFile = async (file: File) => {
+  const formData = new FormData();
+  formData.append("file", file);
+  
+  const response = await fetch('/api/admin/files', {
+    method: 'POST',
+    body: formData
+  });
+  if (!response.ok) throw new Error('Failed to upload file');
+  return response.json();
+};
+
+interface AdminFilesClientProps {
+  session: any;
+  initialFiles: File[];
+}
+
+export const AdminFilesClient: React.FC<AdminFilesClientProps> = ({ session, initialFiles }) => {
+  const [files, setFiles] = useState<File[]>(initialFiles);
+  const [loading, setLoading] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [sortField, setSortField] = useState<keyof File>("createdAt");
+  const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [isUploadOpen, setIsUploadOpen] = useState(false);
+  const itemsPerPage = 10;
+
+  const handleSort = (field: keyof File) => {
+    if (field === sortField) {
+      setSortDirection(sortDirection === "asc" ? "desc" : "asc");
+    } else {
+      setSortField(field);
+      setSortDirection("asc");
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    try {
+      await deleteFile(id);
+      setFiles(files.filter((file) => file.id !== id));
+      toast.success("Fichier supprimé avec succès");
+    } catch (error) {
+      toast.error("Erreur lors de la suppression du fichier");
+    }
+  };
+
+  const handleDownload = async (file: File) => {
+    try {
+      const blob = await downloadFile(file.id);
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = file.name;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+    } catch (error) {
+      toast.error("Erreur lors du téléchargement du fichier");
+    }
+  };
+
+  const handleCopyLink = async (file: File) => {
+    try {
+      const url = await copyFileLink(file.id);
+      const fullUrl = `${window.location.origin}${url}`;
+      await navigator.clipboard.writeText(fullUrl);
+      toast.success("Lien copié dans le presse-papier");
+    } catch (error) {
+      toast.error("Erreur lors de la copie du lien");
+    }
+  };
+
+  const handleUpload = async (file: File) => {
+    try {
+      await uploadFile(file);
+      toast.success("Fichier uploadé avec succès");
+      setIsUploadOpen(false);
+      const response = await getAllFiles();
+      setFiles(response);
+    } catch (error) {
+      toast.error("Erreur lors de l'upload du fichier");
+    }
+  };
+
+  const filteredAndSortedFiles = useMemo(() => {
+    return files
+      .filter(
+        (file) =>
+          file.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          file.type.toLowerCase().includes(searchTerm.toLowerCase())
+      )
+      .sort((a, b) => {
+        const aValue = a[sortField];
+        const bValue = b[sortField];
+
+        if (typeof aValue === "string" && typeof bValue === "string") {
+          return sortDirection === "asc"
+            ? aValue.localeCompare(bValue)
+            : bValue.localeCompare(aValue);
+        }
+
+        if (typeof aValue === "number" && typeof bValue === "number") {
+          return sortDirection === "asc" ? aValue - bValue : bValue - aValue;
+        }
+
+        return 0;
+      });
+  }, [files, searchTerm, sortField, sortDirection]);
+
+  const totalPages = Math.ceil(filteredAndSortedFiles.length / itemsPerPage);
+  const paginatedFiles = filteredAndSortedFiles.slice(
+    (currentPage - 1) * itemsPerPage,
+    currentPage * itemsPerPage
+  );
+
+  return (
+    <>
+      <div className="grid grid-cols-1 gap-4">
+        <div className="flex flex-col">
+          <AdminFilesHeader
+            searchTerm={searchTerm}
+            onSearchChange={setSearchTerm}
+            onUploadClick={() => setIsUploadOpen(true)}
+          />
+          
+          <Dialog open={isUploadOpen} onOpenChange={setIsUploadOpen}>
+            <DialogTrigger asChild>
+              <div></div>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Upload de fichier</DialogTitle>
+              </DialogHeader>
+              <div className="mt-4">
+                <Input
+                  type="file"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    if (file) {
+                      await handleUpload(file);
+                    }
+                  }}
+                />
+              </div>
+            </DialogContent>
+          </Dialog>
+
+          {loading ? (
+            <div className="mt-4">
+              <Skeleton className="h-8 w-full mb-4" />
+              {[...Array(5)].map((_, i) => (
+                <Skeleton key={i} className="h-12 w-full mb-2" />
+              ))}
+            </div>
+          ) : (
+            <div className="mt-6">
+              <FilesTable
+                files={paginatedFiles}
+                onSort={handleSort}
+                sortField={sortField}
+                sortDirection={sortDirection}
+                onDownload={handleDownload}
+                onCopyLink={handleCopyLink}
+                onDelete={handleDelete}
+              />
+
+              {totalPages > 1 && (
+                <div className="mt-4">
+                  <Pagination>
+                    <PaginationContent>
+                      <PaginationItem>
+                        <PaginationPrevious
+                          onClick={() =>
+                            setCurrentPage(Math.max(1, currentPage - 1))
+                          }
+                          className={
+                            currentPage === 1
+                              ? "pointer-events-none opacity-50"
+                              : "cursor-pointer"
+                          }
+                        />
+                      </PaginationItem>
+                      {/* Logique de pagination intelligente */}
+                      {(() => {
+                        const pages = [];
+                        const showPages = 5; // Nombre de pages à afficher autour de la page actuelle
+                        const halfShow = Math.floor(showPages / 2);
+                        
+                        let startPage = Math.max(1, currentPage - halfShow);
+                        let endPage = Math.min(totalPages, currentPage + halfShow);
+                        
+                        // Ajuster si on est proche du début ou de la fin
+                        if (currentPage <= halfShow) {
+                          endPage = Math.min(totalPages, showPages);
+                        }
+                        if (currentPage > totalPages - halfShow) {
+                          startPage = Math.max(1, totalPages - showPages + 1);
+                        }
+                        
+                        // Page 1
+                        if (startPage > 1) {
+                          pages.push(
+                            <PaginationItem key={1}>
+                              <PaginationLink
+                                onClick={() => setCurrentPage(1)}
+                                isActive={currentPage === 1}
+                              >
+                                1
+                              </PaginationLink>
+                            </PaginationItem>
+                          );
+                          
+                          // Ellipsis si nécessaire
+                          if (startPage > 2) {
+                            pages.push(
+                              <PaginationItem key="ellipsis-start">
+                                <span className="px-3 py-2 text-sm text-muted-foreground">...</span>
+                              </PaginationItem>
+                            );
+                          }
+                        }
+                        
+                        // Pages autour de la page actuelle
+                        for (let i = startPage; i <= endPage; i++) {
+                          pages.push(
+                            <PaginationItem key={i}>
+                              <PaginationLink
+                                onClick={() => setCurrentPage(i)}
+                                isActive={currentPage === i}
+                              >
+                                {i}
+                              </PaginationLink>
+                            </PaginationItem>
+                          );
+                        }
+                        
+                        // Dernière page
+                        if (endPage < totalPages) {
+                          // Ellipsis si nécessaire
+                          if (endPage < totalPages - 1) {
+                            pages.push(
+                              <PaginationItem key="ellipsis-end">
+                                <span className="px-3 py-2 text-sm text-muted-foreground">...</span>
+                              </PaginationItem>
+                            );
+                          }
+                          
+                          pages.push(
+                            <PaginationItem key={totalPages}>
+                              <PaginationLink
+                                onClick={() => setCurrentPage(totalPages)}
+                                isActive={currentPage === totalPages}
+                              >
+                                {totalPages}
+                              </PaginationLink>
+                            </PaginationItem>
+                          );
+                        }
+                        
+                        return pages;
+                      })()}
+                      <PaginationItem>
+                        <PaginationNext
+                          onClick={() =>
+                            setCurrentPage(Math.min(totalPages, currentPage + 1))
+                          }
+                          className={
+                            currentPage === totalPages
+                              ? "pointer-events-none opacity-50"
+                              : "cursor-pointer"
+                          }
+                        />
+                      </PaginationItem>
+                    </PaginationContent>
+                  </Pagination>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </>
+  );
+};

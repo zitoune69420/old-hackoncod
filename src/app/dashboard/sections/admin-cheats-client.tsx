@@ -1,0 +1,864 @@
+"use client";
+
+// Fonctions d'API pour l'administration des cheats
+const getAllCheats = async () => {
+  const response = await fetch('/api/admin/cheats');
+  if (!response.ok) throw new Error('Failed to fetch cheats');
+  const data = await response.json();
+  return data.cheats;
+};
+
+const addCheat = async (cheat: Omit<Cheat, 'id'>) => {
+  const response = await fetch('/api/admin/cheats', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(cheat)
+  });
+  if (!response.ok) throw new Error('Failed to add cheat');
+  return response.json();
+};
+
+const updateCheat = async (id: number, cheat: Omit<Cheat, 'id'>) => {
+  const response = await fetch('/api/admin/cheats', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id, ...cheat })
+  });
+  if (!response.ok) throw new Error('Failed to update cheat');
+  return response.json();
+};
+
+const deleteCheat = async (id: number) => {
+  const response = await fetch(`/api/admin/cheats?id=${id}`, {
+    method: 'DELETE'
+  });
+  if (!response.ok) throw new Error('Failed to delete cheat');
+  return response.json();
+};
+
+import React, { useState, useMemo } from "react";
+import { Cheat } from "@/types/cheat";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination";
+import { AdminCheatsHeader } from "@/components/server/blocks/admin-cheats-header";
+import { CheatsTable } from "@/components/server/blocks/cheats-table";
+
+// Liste des jeux COD prédéfinis
+const predefinedCODGames = [
+  "Call of Duty: Advanced Warfare",
+  "Call of Duty: Black Ops",
+  "Call of Duty: Black Ops 2",
+  "Call of Duty: Black Ops 3",
+  "Call of Duty: Black Ops 4",
+  "Call of Duty: Black Ops Cold War",
+  "Call of Duty: Ghosts",
+  "Call of Duty: Infinite Warfare",
+  "Call of Duty 4: Modern Warfare",
+  "Call of Duty: Modern Warfare 2",
+  "Call of Duty: Modern Warfare 3",
+  "Call of Duty: World at War",
+  "Call of Duty: World War 2"
+];
+
+interface AdminCheatsClientProps {
+  session: any;
+  initialCheats: Cheat[];
+}
+
+export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, initialCheats }) => {
+  const [cheats, setCheats] = useState<Cheat[]>(initialCheats);
+  const [loading, setLoading] = useState(false);
+  const [selectedCheat, setSelectedCheat] = useState<Cheat | null>(null);
+  const [isAddCheatOpen, setIsAddCheatOpen] = useState<boolean>(false);
+  const [isEditCheatOpen, setIsEditCheatOpen] = useState<boolean>(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [sortField, setSortField] = useState<keyof Cheat>("id");
+  const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
+
+  // État pour gérer l'input personnalisé dans l'édition
+  const [editCustomGame, setEditCustomGame] = useState("");
+
+  const [cheat, setCheat] = useState<Omit<Cheat, 'id'>>({
+    name: "",
+    mode: "",
+    extension: "",
+    call_of_duty: "",
+    crack: false,
+    client: false,
+    vip: false,
+    link: "",
+    statut: "",
+  });
+
+  // Fonction pour vérifier si un jeu est prédéfini
+  const isGamePredefined = (gameName: string) => {
+    return predefinedCODGames.includes(gameName);
+  };
+
+  const handleDelete = async (id: number) => {
+    try {
+      await deleteCheat(id);
+      setCheats(cheats.filter((cheat) => Number(cheat.id) !== id));
+      toast.success("Cheat deleted successfully");
+    } catch (error) {
+      toast.error("Error deleting cheat");
+    }
+  };
+
+  const handleClose = () => {
+    setIsAddCheatOpen(false);
+    setCheat({
+      name: "",
+      mode: "",
+      extension: "",
+      call_of_duty: "",
+      crack: false,
+      client: false,
+      vip: false,
+      link: "",
+      statut: "",
+    });
+  };
+
+  const handleEditClose = () => {
+    setIsEditCheatOpen(false);
+    setSelectedCheat(null);
+    setEditCustomGame("");
+  };
+
+  // Fonction pour ouvrir le dialog d'édition avec la logique "Other"
+  const handleEditOpen = (cheat: Cheat) => {
+    setSelectedCheat(cheat);
+    
+    // Si le jeu n'est pas dans la liste prédéfinie, on met "Other" et on remplit l'input
+    if (!isGamePredefined(cheat.call_of_duty)) {
+      setEditCustomGame(cheat.call_of_duty);
+      setSelectedCheat({...cheat, call_of_duty: "Other"});
+    } else {
+      setEditCustomGame("");
+    }
+    
+    setIsEditCheatOpen(true);
+  };
+
+  const addCheatFromPopup = async () => {
+    if (session?.user) {
+      try {
+        // Créer un objet cheat sans l'ID pour l'ajout (l'ID sera généré par le backend)
+        const cheatToAdd = {
+          name: cheat.name,
+          call_of_duty: cheat.call_of_duty,
+          mode: cheat.mode,
+          crack: cheat.crack,
+          client: cheat.client,
+          platform: "PC", // Valeur par défaut
+          link: cheat.link,
+          extension: cheat.extension,
+          vip: cheat.vip,
+          statut: cheat.statut || "Working", // Valeur par défaut si vide
+        };
+        
+        await addCheat(cheatToAdd as Cheat);
+        toast.success("Cheat added successfully");
+        handleClose();
+        const response = await getAllCheats();
+        setCheats(response);
+      } catch (error) {
+        console.error("Error adding cheat:", error); // Debug log
+        toast.error("Error adding cheat");
+      }
+    } else {
+      toast.error("You are not logged in");
+    }
+  };
+
+  const updateCheatFromPopup = async () => {
+    if (session?.user && selectedCheat) {
+      try {
+        // Si "Other" est sélectionné, utiliser la valeur de l'input personnalisé
+        const finalCheat = {
+          ...selectedCheat,
+          call_of_duty: selectedCheat.call_of_duty === "Other" ? editCustomGame : selectedCheat.call_of_duty
+        };
+        
+        await updateCheat(Number(selectedCheat.id), finalCheat);
+        toast.success("Cheat updated successfully");
+        handleEditClose();
+        const response = await getAllCheats();
+        setCheats(response);
+      } catch (error) {
+        toast.error("Error updating cheat");
+      }
+    } else {
+      toast.error("You are not logged in");
+    }
+  };
+
+  const updateCheatPopup = (updates: Partial<Omit<Cheat, 'id'>>) => {
+    setCheat((prevCheat) => ({ ...prevCheat, ...updates }));
+  };
+
+  const updateSelectedCheat = (updates: Partial<Cheat>) => {
+    setSelectedCheat((prevCheat) =>
+      prevCheat ? { ...prevCheat, ...updates } : null
+    );
+  };
+
+  const handleSort = (field: keyof Cheat) => {
+    if (field === sortField) {
+      setSortDirection(sortDirection === "asc" ? "desc" : "asc");
+    } else {
+      setSortField(field);
+      setSortDirection("asc");
+    }
+  };
+
+  const filteredAndSortedCheats = useMemo(() => {
+    return cheats
+      .filter(
+        (cheat) =>
+          cheat.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          cheat.mode.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          cheat.call_of_duty.toLowerCase().includes(searchTerm.toLowerCase())
+      )
+      .sort((a, b) => {
+        const aValue = a[sortField];
+        const bValue = b[sortField];
+
+        if (typeof aValue === "string" && typeof bValue === "string") {
+          return sortDirection === "asc"
+            ? aValue.localeCompare(bValue)
+            : bValue.localeCompare(aValue);
+        }
+
+        if (typeof aValue === "boolean" && typeof bValue === "boolean") {
+          return sortDirection === "asc"
+            ? aValue === bValue
+              ? 0
+              : aValue
+              ? -1
+              : 1
+            : aValue === bValue
+            ? 0
+            : aValue
+            ? 1
+            : -1;
+        }
+
+        return 0;
+      });
+  }, [cheats, searchTerm, sortField, sortDirection]);
+
+  const paginatedCheats = useMemo(() => {
+    const startIndex = (currentPage - 1) * itemsPerPage;
+    return filteredAndSortedCheats.slice(startIndex, startIndex + itemsPerPage);
+  }, [filteredAndSortedCheats, currentPage]);
+
+  const totalPages = Math.ceil(filteredAndSortedCheats.length / itemsPerPage);
+
+  return (
+    <>
+      <div className="grid grid-cols-1 gap-4">
+        <div className="flex flex-col">
+          <AdminCheatsHeader
+            searchTerm={searchTerm}
+            onSearchChange={setSearchTerm}
+            onAddClick={() => setIsAddCheatOpen(true)}
+          />
+          
+          <Dialog open={isAddCheatOpen} onOpenChange={setIsAddCheatOpen}>
+            <DialogTrigger asChild>
+              <div></div>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-[425px] z-[9999]">
+              <DialogHeader>
+                <DialogTitle>Add Cheat</DialogTitle>
+                <DialogDescription>
+                  Add a new cheat to the list.
+                </DialogDescription>
+              </DialogHeader>
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="name">Name</Label>
+                  <Input
+                    id="name"
+                    placeholder="Enter name"
+                    value={cheat.name}
+                    onChange={(e) =>
+                      updateCheatPopup({ name: e.target.value })
+                    }
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="mode">Mode</Label>
+                  <Select
+                    value={cheat.mode}
+                    onValueChange={(value) =>
+                      updateCheatPopup({ mode: value })
+                    }
+                  >
+                    <SelectTrigger className="w-full">
+                      <SelectValue
+                        placeholder="Select mode"
+                        className="w-full"
+                      />
+                    </SelectTrigger>
+                    <SelectContent className="z-[9999]">
+                      <SelectItem value="Zombies">Zombies</SelectItem>
+                      <SelectItem value="Multiplayer">
+                        Multiplayer
+                      </SelectItem>
+                      <SelectItem value="Campaign">Campaign</SelectItem>
+                      <SelectItem value="Zombies + Multiplayer">
+                        Zombies + Multiplayer
+                      </SelectItem>
+                      <SelectItem value="All Modes">All Modes</SelectItem>
+                      <SelectItem value="Other">Other</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="call_of_duty">Call of Duty</Label>
+                  <Select
+                    value={cheat.call_of_duty}
+                    onValueChange={(value) =>
+                      updateCheatPopup({ call_of_duty: value })
+                    }
+                  >
+                    <SelectTrigger className="w-full">
+                      <SelectValue
+                        placeholder="Select game"
+                        className="w-full"
+                      />
+                    </SelectTrigger>
+                    <SelectContent className="z-[9999]">
+                      <SelectItem value="Call of Duty: Advanced Warfare">
+                        Call of Duty: Advanced Warfare
+                      </SelectItem>
+                      <SelectItem value="Call of Duty: Black Ops">
+                        Call of Duty: Black Ops
+                      </SelectItem>
+                      <SelectItem value="Call of Duty: Black Ops 2">
+                        Call of Duty: Black Ops 2
+                      </SelectItem>
+                      <SelectItem value="Call of Duty: Black Ops 3">
+                        Call of Duty: Black Ops 3
+                      </SelectItem>
+                      <SelectItem value="Call of Duty: Black Ops 4">
+                        Call of Duty: Black Ops 4
+                      </SelectItem>
+                      <SelectItem value="Call of Duty: Black Ops Cold War">
+                        Call of Duty: Black Ops Cold War
+                      </SelectItem>
+                      <SelectItem value="Call of Duty: Ghosts">
+                        Call of Duty: Ghosts
+                      </SelectItem>
+                      <SelectItem value="Call of Duty: Infinite Warfare">
+                        Call of Duty: Infinite Warfare
+                      </SelectItem>
+                      <SelectItem value="Call of Duty 4: Modern Warfare">
+                        Call of Duty 4: Modern Warfare
+                      </SelectItem>
+                      <SelectItem value="Call of Duty: Modern Warfare 2">
+                        Call of Duty: Modern Warfare 2
+                      </SelectItem>
+                      <SelectItem value="Call of Duty: Modern Warfare 3">
+                        Call of Duty: Modern Warfare 3
+                      </SelectItem>
+                      <SelectItem value="Call of Duty: World at War">
+                        Call of Duty: World at War
+                      </SelectItem>
+                      <SelectItem value="Call of Duty: World War 2">
+                        Call of Duty: World War 2
+                      </SelectItem>
+                      <SelectItem value="Other">Other</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                {cheat.call_of_duty === "Other" && (
+                  <div className="space-y-2">
+                    <Label htmlFor="other">Other</Label>
+                    <Input
+                      id="other"
+                      placeholder="Enter game name"
+                      onChange={(e) =>
+                        updateCheatPopup({ call_of_duty: e.target.value })
+                      }
+                    />
+                  </div>
+                )}
+                <div className="space-y-2">
+                  <Label htmlFor="extension">Extension</Label>
+                  <Select
+                    value={cheat.extension}
+                    onValueChange={(value) =>
+                      updateCheatPopup({ extension: value })
+                    }
+                  >
+                    <SelectTrigger className="w-full">
+                      <SelectValue
+                        placeholder="Select extension"
+                        className="w-full"
+                      />
+                    </SelectTrigger>
+                    <SelectContent className="z-[9999]">
+                      <SelectItem value="DLL">DLL</SelectItem>
+                      <SelectItem value="GSC">GSC</SelectItem>
+                      <SelectItem value="EXE">EXE</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="statut">Status</Label>
+                  <Select
+                    value={cheat.statut}
+                    onValueChange={(value) =>
+                      updateCheatPopup({ statut: value })
+                    }
+                  >
+                    <SelectTrigger className="w-full">
+                      <SelectValue
+                        placeholder="Select status"
+                        className="w-full"
+                      />
+                    </SelectTrigger>
+                    <SelectContent className="z-[9999]">
+                      <SelectItem value="Working">Working</SelectItem>
+                      <SelectItem value="Undetected">Undetected</SelectItem>
+                      <SelectItem value="Detected">Detected</SelectItem>
+                      <SelectItem value="Patched">Patched</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="flex items-center gap-16">
+                  <div className="flex items-center space-x-2">
+                    <Checkbox
+                      id="crack"
+                      checked={cheat.crack}
+                      onCheckedChange={(checked) => {
+                        updateCheatPopup({ crack: checked as boolean });
+                      }}
+                    />
+                    <Label htmlFor="crack">Crack</Label>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <Checkbox
+                      id="client"
+                      checked={cheat.client}
+                      onCheckedChange={(checked) => {
+                        updateCheatPopup({ client: checked as boolean });
+                      }}
+                    />
+                    <Label htmlFor="client">Client</Label>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <Checkbox
+                      id="vip"
+                      checked={cheat.vip}
+                      onCheckedChange={(checked) => {
+                        updateCheatPopup({ vip: checked as boolean });
+                      }}
+                    />
+                    <Label htmlFor="vip">VIP</Label>
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="link">Link</Label>
+                  <Input
+                    id="link"
+                    placeholder="Enter link"
+                    value={cheat.link}
+                    onChange={(e) =>
+                      updateCheatPopup({ link: e.target.value })
+                    }
+                  />
+                </div>
+              </div>
+              <div className="flex justify-end gap-2 mt-6">
+                <Button variant="outline" onClick={handleClose}>
+                  Cancel
+                </Button>
+                <Button onClick={addCheatFromPopup}>Add</Button>
+              </div>
+            </DialogContent>
+          </Dialog>
+          
+          {loading ? (
+            <div className="mt-6 space-y-4">
+              {[...Array(5)].map((_, index) => (
+                <div key={index} className="flex gap-4 items-center">
+                  <Skeleton className="h-4 w-[20%]" />
+                  <Skeleton className="h-4 w-[140%]" />
+                  <Skeleton className="h-4 w-[140%]" />
+                  <Skeleton className="h-4 w-full" />
+                  <Skeleton className="h-4 w-full" />
+                  <Skeleton className="h-4 w-[80%]" />
+                  <Skeleton className="h-4 w-[80%]" />
+                  <Skeleton className="h-4 w-full" />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <>
+              <CheatsTable
+                cheats={paginatedCheats}
+                onSort={handleSort}
+                sortField={sortField}
+                sortDirection={sortDirection}
+                onEdit={handleEditOpen}
+                onDelete={handleDelete}
+              />
+              {totalPages > 1 && (
+                <Pagination className="mt-4">
+                  <PaginationContent>
+                    <PaginationItem>
+                      <PaginationPrevious
+                        onClick={() =>
+                          setCurrentPage((prev) => Math.max(prev - 1, 1))
+                        }
+                        className={
+                          currentPage === 1
+                            ? "pointer-events-none opacity-50"
+                            : ""
+                        }
+                      />
+                    </PaginationItem>
+                    
+                    {/* Logique de pagination intelligente */}
+                    {(() => {
+                      const pages = [];
+                      const showPages = 5; // Nombre de pages à afficher autour de la page actuelle
+                      const halfShow = Math.floor(showPages / 2);
+                      
+                      let startPage = Math.max(1, currentPage - halfShow);
+                      let endPage = Math.min(totalPages, currentPage + halfShow);
+                      
+                      // Ajuster si on est proche du début ou de la fin
+                      if (currentPage <= halfShow) {
+                        endPage = Math.min(totalPages, showPages);
+                      }
+                      if (currentPage > totalPages - halfShow) {
+                        startPage = Math.max(1, totalPages - showPages + 1);
+                      }
+                      
+                      // Page 1
+                      if (startPage > 1) {
+                        pages.push(
+                          <PaginationItem key={1}>
+                            <PaginationLink
+                              onClick={() => setCurrentPage(1)}
+                              isActive={currentPage === 1}
+                            >
+                              1
+                            </PaginationLink>
+                          </PaginationItem>
+                        );
+                        
+                        // Ellipsis si nécessaire
+                        if (startPage > 2) {
+                          pages.push(
+                            <PaginationItem key="ellipsis-start">
+                              <span className="px-3 py-2 text-sm text-muted-foreground">...</span>
+                            </PaginationItem>
+                          );
+                        }
+                      }
+                      
+                      // Pages autour de la page actuelle
+                      for (let i = startPage; i <= endPage; i++) {
+                        pages.push(
+                          <PaginationItem key={i}>
+                            <PaginationLink
+                              onClick={() => setCurrentPage(i)}
+                              isActive={currentPage === i}
+                            >
+                              {i}
+                            </PaginationLink>
+                          </PaginationItem>
+                        );
+                      }
+                      
+                      // Dernière page
+                      if (endPage < totalPages) {
+                        // Ellipsis si nécessaire
+                        if (endPage < totalPages - 1) {
+                          pages.push(
+                            <PaginationItem key="ellipsis-end">
+                              <span className="px-3 py-2 text-sm text-muted-foreground">...</span>
+                            </PaginationItem>
+                          );
+                        }
+                        
+                        pages.push(
+                          <PaginationItem key={totalPages}>
+                            <PaginationLink
+                              onClick={() => setCurrentPage(totalPages)}
+                              isActive={currentPage === totalPages}
+                            >
+                              {totalPages}
+                            </PaginationLink>
+                          </PaginationItem>
+                        );
+                      }
+                      
+                      return pages;
+                    })()}
+                    
+                    <PaginationItem>
+                      <PaginationNext
+                        onClick={() =>
+                          setCurrentPage((prev) =>
+                            Math.min(prev + 1, totalPages)
+                          )
+                        }
+                        className={
+                          currentPage === totalPages
+                            ? "pointer-events-none opacity-50"
+                            : ""
+                        }
+                      />
+                    </PaginationItem>
+                  </PaginationContent>
+                </Pagination>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+      
+      <Dialog open={isEditCheatOpen} onOpenChange={handleEditClose}>
+        <DialogContent className="sm:max-w-[425px] z-[9999]">
+          <DialogHeader>
+            <DialogTitle>Edit Cheat</DialogTitle>
+            <DialogDescription>Edit cheat information.</DialogDescription>
+          </DialogHeader>
+          {selectedCheat && (
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="edit-name">Name</Label>
+                <Input
+                  id="edit-name"
+                  placeholder="Enter name"
+                  value={selectedCheat.name}
+                  onChange={(e) =>
+                    updateSelectedCheat({ name: e.target.value })
+                  }
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="edit-mode">Mode</Label>
+                <Select
+                  value={selectedCheat.mode}
+                  onValueChange={(value) =>
+                    updateSelectedCheat({ mode: value })
+                  }
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Select mode" className="w-full" />
+                  </SelectTrigger>
+                  <SelectContent className="z-[9999]">
+                    <SelectItem value="Zombies">Zombies</SelectItem>
+                    <SelectItem value="Multiplayer">Multiplayer</SelectItem>
+                    <SelectItem value="Campaign">Campaign</SelectItem>
+                    <SelectItem value="Zombies + Multiplayer">
+                      Zombies + Multiplayer
+                    </SelectItem>
+                    <SelectItem value="All Modes">All Modes</SelectItem>
+                    <SelectItem value="Other">Other</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="edit-call_of_duty">Call of Duty</Label>
+                <Select
+                  value={selectedCheat.call_of_duty}
+                  onValueChange={(value) =>
+                    updateSelectedCheat({ call_of_duty: value })
+                  }
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Select game" className="w-full" />
+                  </SelectTrigger>
+                  <SelectContent className="z-[9999]">
+                    <SelectItem value="Call of Duty: Advanced Warfare">
+                      Call of Duty: Advanced Warfare
+                    </SelectItem>
+                    <SelectItem value="Call of Duty: Black Ops">
+                      Call of Duty: Black Ops
+                    </SelectItem>
+                    <SelectItem value="Call of Duty: Black Ops 2">
+                      Call of Duty: Black Ops 2
+                    </SelectItem>
+                    <SelectItem value="Call of Duty: Black Ops 3">
+                      Call of Duty: Black Ops 3
+                    </SelectItem>
+                    <SelectItem value="Call of Duty: Black Ops 4">
+                      Call of Duty: Black Ops 4
+                    </SelectItem>
+                    <SelectItem value="Call of Duty: Black Ops Cold War">
+                      Call of Duty: Black Ops Cold War
+                    </SelectItem>
+                    <SelectItem value="Call of Duty: Ghosts">
+                      Call of Duty: Ghosts
+                    </SelectItem>
+                    <SelectItem value="Call of Duty: Infinite Warfare">
+                      Call of Duty: Infinite Warfare
+                    </SelectItem>
+                    <SelectItem value="Call of Duty 4: Modern Warfare">
+                      Call of Duty 4: Modern Warfare
+                    </SelectItem>
+                    <SelectItem value="Call of Duty: Modern Warfare 2">
+                      Call of Duty: Modern Warfare 2
+                    </SelectItem>
+                    <SelectItem value="Call of Duty: Modern Warfare 3">
+                      Call of Duty: Modern Warfare 3
+                    </SelectItem>
+                    <SelectItem value="Call of Duty: World at War">
+                      Call of Duty: World at War
+                    </SelectItem>
+                    <SelectItem value="Call of Duty: World War 2">
+                      Call of Duty: World War 2
+                    </SelectItem>
+                    <SelectItem value="Other">Other</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              {selectedCheat.call_of_duty === "Other" && (
+                <div className="space-y-2">
+                  <Label htmlFor="edit-other">Other Game</Label>
+                  <Input
+                    id="edit-other"
+                    placeholder="Enter game name"
+                    value={editCustomGame}
+                    onChange={(e) => setEditCustomGame(e.target.value)}
+                  />
+                </div>
+              )}
+              <div className="space-y-2">
+                <Label htmlFor="edit-extension">Extension</Label>
+                <Select
+                  value={selectedCheat.extension}
+                  onValueChange={(value) =>
+                    updateSelectedCheat({ extension: value })
+                  }
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue
+                      placeholder="Select extension"
+                      className="w-full"
+                    />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="DLL">DLL</SelectItem>
+                    <SelectItem value="GSC">GSC</SelectItem>
+                    <SelectItem value="EXE">EXE</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="edit-statut">Status</Label>
+                <Select
+                  value={selectedCheat.statut}
+                  onValueChange={(value) =>
+                    updateSelectedCheat({ statut: value })
+                  }
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue
+                      placeholder="Select status"
+                      className="w-full"
+                    />
+                  </SelectTrigger>
+                  <SelectContent className="z-[9999]">
+                    <SelectItem value="Working">Working</SelectItem>
+                    <SelectItem value="Undetected">Undetected</SelectItem>
+                    <SelectItem value="Detected">Detected</SelectItem>
+                    <SelectItem value="Patched">Patched</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="flex items-center gap-16">
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="edit-crack"
+                    checked={selectedCheat.crack}
+                    onCheckedChange={(checked) => {
+                      updateSelectedCheat({ crack: checked as boolean });
+                    }}
+                  />
+                  <Label htmlFor="edit-crack">Crack</Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="edit-client"
+                    checked={selectedCheat.client}
+                    onCheckedChange={(checked) => {
+                      updateSelectedCheat({ client: checked as boolean });
+                    }}
+                  />
+                  <Label htmlFor="edit-client">Client</Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="edit-vip"
+                    checked={selectedCheat.vip}
+                    onCheckedChange={(checked) => {
+                      updateSelectedCheat({ vip: checked as boolean });
+                    }}
+                  />
+                  <Label htmlFor="edit-vip">VIP</Label>
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="edit-link">Link</Label>
+                <Input
+                  id="edit-link"
+                  placeholder="Enter link"
+                  value={selectedCheat.link}
+                  onChange={(e) =>
+                    updateSelectedCheat({ link: e.target.value })
+                  }
+                />
+              </div>
+            </div>
+          )}
+          <div className="flex justify-end gap-2 mt-6">
+            <Button variant="outline" onClick={handleEditClose}>
+              Cancel
+            </Button>
+            <Button onClick={updateCheatFromPopup}>Save</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+};

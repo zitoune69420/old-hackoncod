@@ -1,0 +1,175 @@
+import { Cheat } from "@/types/cheat";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHeader,
+  TableRow,
+  TableHead,
+} from "@/components/ui/table";
+import {
+  CheckIcon,
+  XMarkIcon,
+  ArrowsUpDownIcon,
+  PencilIcon,
+  TrashIcon,
+} from "@heroicons/react/24/outline";
+
+interface CheatsTableProps {
+  cheats: Cheat[];
+  onSort: (field: keyof Cheat) => void;
+  sortField: keyof Cheat;
+  sortDirection: "asc" | "desc";
+  onEdit: (cheat: Cheat) => void;
+  onDelete: (id: number) => void;
+}
+
+export function CheatsTable({ 
+  cheats, 
+  onSort, 
+  sortField, 
+  sortDirection, 
+  onEdit, 
+  onDelete 
+}: CheatsTableProps) {
+  return (
+    <Table className="mt-4">
+      <TableHeader>
+        <TableRow>
+          <TableHead
+            className="cursor-pointer"
+            onClick={() => onSort("id")}
+          >
+            <div className="flex items-center gap-1">
+              #
+              <ArrowsUpDownIcon className="h-4 w-4" />
+            </div>
+          </TableHead>
+          <TableHead
+            className="cursor-pointer"
+            onClick={() => onSort("name")}
+          >
+            <div className="flex items-center gap-1">
+              Name
+              <ArrowsUpDownIcon className="h-4 w-4" />
+            </div>
+          </TableHead>
+          <TableHead
+            className="cursor-pointer"
+            onClick={() => onSort("mode")}
+          >
+            <div className="flex items-center gap-1">
+              Mode
+              <ArrowsUpDownIcon className="h-4 w-4" />
+            </div>
+          </TableHead>
+          <TableHead
+            className="cursor-pointer"
+            onClick={() => onSort("extension")}
+          >
+            <div className="flex items-center gap-1">
+              Extension
+              <ArrowsUpDownIcon className="h-4 w-4" />
+            </div>
+          </TableHead>
+          <TableHead
+            className="cursor-pointer"
+            onClick={() => onSort("call_of_duty")}
+          >
+            <div className="flex items-center gap-1">
+              Game
+              <ArrowsUpDownIcon className="h-4 w-4" />
+            </div>
+          </TableHead>
+          <TableHead
+            className="cursor-pointer"
+            onClick={() => onSort("crack")}
+          >
+            <div className="flex items-center gap-1">
+              Crack
+              <ArrowsUpDownIcon className="h-4 w-4" />
+            </div>
+          </TableHead>
+          <TableHead
+            className="cursor-pointer"
+            onClick={() => onSort("client")}
+          >
+            <div className="flex items-center gap-1">
+              Client
+              <ArrowsUpDownIcon className="h-4 w-4" />
+            </div>
+          </TableHead>
+          <TableHead
+            className="cursor-pointer"
+            onClick={() => onSort("vip")}
+          >
+            <div className="flex items-center gap-1">
+              VIP
+              <ArrowsUpDownIcon className="h-4 w-4" />
+            </div>
+          </TableHead>
+          <TableHead>Link</TableHead>
+          <TableHead>Actions</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {cheats.map((cheat) => (
+          <TableRow key={cheat.id}>
+            <TableCell>{cheat.id}</TableCell>
+            <TableCell>{cheat.name}</TableCell>
+            <TableCell>{cheat.mode}</TableCell>
+            <TableCell>{cheat.extension}</TableCell>
+            <TableCell>{cheat.call_of_duty}</TableCell>
+            <TableCell>
+              {cheat.crack ? (
+                <CheckIcon className="h-4 w-4 text-green-400" />
+              ) : (
+                <XMarkIcon className="h-4 w-4 text-red-400" />
+              )}
+            </TableCell>
+            <TableCell>
+              {cheat.client ? (
+                <CheckIcon className="h-4 w-4 text-green-400" />
+              ) : (
+                <XMarkIcon className="h-4 w-4 text-red-400" />
+              )}
+            </TableCell>
+            <TableCell>
+              {cheat.vip ? (
+                <CheckIcon className="h-4 w-4 text-green-400" />
+              ) : (
+                <XMarkIcon className="h-4 w-4 text-red-400" />
+              )}
+            </TableCell>
+            <TableCell>
+              <a
+                href={cheat.link}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-blue-500 hover:underline"
+              >
+                Télécharger
+              </a>
+            </TableCell>
+            <TableCell>
+              <div className="flex gap-2">
+                <button
+                  className="p-1 hover:bg-accent rounded"
+                  onClick={() => onEdit(cheat)}
+                >
+                  <PencilIcon className="h-4 w-4" />
+                </button>
+                <button
+                  className="p-1 hover:bg-accent rounded"
+                  onClick={() => onDelete(Number(cheat.id))}
+                >
+                  <TrashIcon className="h-4 w-4" />
+                </button>
+              </div>
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  );
+}

@@ -1,0 +1,140 @@
+import { File } from "@/types/file";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHeader,
+  TableRow,
+  TableHead,
+} from "@/components/ui/table";
+import {
+  ArrowDownTrayIcon,
+  TrashIcon,
+  DocumentDuplicateIcon,
+  ArrowsUpDownIcon,
+} from "@heroicons/react/24/outline";
+import { Button } from "@/components/ui/button";
+import React from "react";
+
+interface FilesTableProps {
+  files: File[];
+  onSort: (field: keyof File) => void;
+  sortField: keyof File;
+  sortDirection: "asc" | "desc";
+  onDownload: (file: File) => void;
+  onCopyLink: (file: File) => void;
+  onDelete: (id: string) => void;
+}
+
+export function FilesTable({
+  files,
+  onSort,
+  sortField,
+  sortDirection,
+  onDownload,
+  onCopyLink,
+  onDelete
+}: FilesTableProps) {
+  const formatFileSize = (bytes: number) => {
+    if (bytes === 0) return "0 Bytes";
+    const k = 1024;
+    const sizes = ["Bytes", "KB", "MB", "GB"];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i];
+  };
+
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString("fr-FR", {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  };
+
+  return (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>
+            <Button
+              variant="ghost"
+              onClick={() => onSort("name")}
+              className="flex items-center gap-1"
+            >
+              Nom
+              <ArrowsUpDownIcon className="h-4 w-4" />
+            </Button>
+          </TableHead>
+          <TableHead>
+            <Button
+              variant="ghost"
+              onClick={() => onSort("type")}
+              className="flex items-center gap-1"
+            >
+              Type
+              <ArrowsUpDownIcon className="h-4 w-4" />
+            </Button>
+          </TableHead>
+          <TableHead>
+            <Button
+              variant="ghost"
+              onClick={() => onSort("size")}
+              className="flex items-center gap-1"
+            >
+              Taille
+              <ArrowsUpDownIcon className="h-4 w-4" />
+            </Button>
+          </TableHead>
+          <TableHead>
+            <Button
+              variant="ghost"
+              onClick={() => onSort("createdAt")}
+              className="flex items-center gap-1"
+            >
+              Date
+              <ArrowsUpDownIcon className="h-4 w-4" />
+            </Button>
+          </TableHead>
+          <TableHead>Actions</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {files.map((file) => (
+          <TableRow key={file.id}>
+            <TableCell className="font-medium">{file.name}</TableCell>
+            <TableCell>{file.type}</TableCell>
+            <TableCell>{formatFileSize(file.size)}</TableCell>
+            <TableCell>{formatDate(file.createdAt)}</TableCell>
+            <TableCell className="text-right">
+              <div className="flex gap-2">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => onCopyLink(file)}
+                >
+                  <DocumentDuplicateIcon className="h-4 w-4" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => onDownload(file)}
+                >
+                  <ArrowDownTrayIcon className="h-4 w-4" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => onDelete(file.id)}
+                >
+                  <TrashIcon className="h-4 w-4" />
+                </Button>
+              </div>
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  );
+}
