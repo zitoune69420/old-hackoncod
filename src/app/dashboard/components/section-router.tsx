@@ -3,6 +3,9 @@ import { Settings } from "../sections/settings";
 import { Cheats } from "../sections/cheats";
 import { Games } from "../sections/games";
 import Misc from "../sections/misc";
+import Videos from "../sections/videos";
+import Reviews from "../sections/reviews";
+import Forum from "../sections/forum";
 
 interface SectionRouterProps {
   section: string;
@@ -20,6 +23,12 @@ export function SectionRouter({ section }: SectionRouterProps) {
       return <Games />;
     case 'misc':
       return <Misc />;
+    case 'videos':
+      return <Videos />;
+    case 'reviews':
+      return <Reviews />;
+    case 'forum':
+      return <Forum />;
     case 'help':
       return (
         <div className="space-y-6">

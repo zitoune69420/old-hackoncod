@@ -2,6 +2,7 @@ import mysql from 'mysql2/promise';
 import { Cheat } from '@/types/cheat';
 import { Game } from '@/types/game';
 import { Video } from '@/types/video';
+import { Review } from '@/types/review';
 
 const dbConfig = {
   host: process.env.DB_HOST,
@@ -105,6 +106,33 @@ export async function getGames(): Promise<Game[]> {
   const sql = 'SELECT * FROM games';
   const [rows] = await pool.execute(sql);
   return Array.isArray(rows) ? rows as Game[] : [];
+}
+
+// Fonction pour récupérer les vidéos
+export async function getVideos(): Promise<Video[]> {
+  const sql = 'SELECT * FROM videos ORDER BY created_at DESC';
+  const [rows] = await pool.execute(sql);
+  return Array.isArray(rows) ? rows as Video[] : [];
+}
+
+// Fonction pour récupérer les avis
+export async function getReviews(): Promise<any[]> {
+  const sql = 'SELECT * FROM avis ORDER BY date_created DESC';
+  const [rows] = await pool.execute(sql);
+  return Array.isArray(rows) ? rows : [];
+}
+
+// Fonction pour ajouter un avis
+export async function addReview(review: { user_name: string; message: string; note: number; date_created: Date }): Promise<void> {
+  const sql = 'INSERT INTO avis (user_name, message, note, date_created) VALUES (?, ?, ?, ?)';
+  await pool.execute(sql, [review.user_name, review.message, review.note, review.date_created]);
+}
+
+// Fonction pour récupérer les discussions du forum
+export async function getDiscussions(): Promise<any[]> {
+  const sql = 'SELECT * FROM discussions ORDER BY created_at DESC';
+  const [rows] = await pool.execute(sql);
+  return Array.isArray(rows) ? rows : [];
 }
 
 // Fonction pour récupérer un utilisateur de la blacklist

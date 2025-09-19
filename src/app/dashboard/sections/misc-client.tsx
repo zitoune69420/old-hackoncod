@@ -8,31 +8,14 @@ import {
   SelectValue,
   SelectItem,
 } from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
-import { injectors, tools } from "@/data/pages/misc";
 import { Card, CardContent } from "@/components/ui/card";
+import { injectors, tools } from '@/data/pages/misc';
 
 export const MiscClient: React.FC = () => {
-  const [loading, setLoading] = useState(false);
-  const [items, setItems] = useState<{ title: string; link: string }[]>([]);
+  const [selectedType, setSelectedType] = useState("injectors");
 
-  const getSolutions = (game: string) => {
-    setLoading(true);
-
-    switch (game) {
-      case "Injectors":
-        setItems(injectors);
-        break;
-      case "Tools":
-        setItems(tools);
-        break;
-      default:
-        setItems([]);
-    }
-
-    setTimeout(() => {
-      setLoading(false);
-    }, 300);
+  const handleTypeChange = (value: string) => {
+    setSelectedType(value);
   };
 
   return (
@@ -43,26 +26,21 @@ export const MiscClient: React.FC = () => {
           Check the tools available for your game.
         </p>
 
-        <Select onValueChange={(value) => getSolutions(value)}>
+        <Select value={selectedType} onValueChange={handleTypeChange}>
           <SelectTrigger className="w-[300px] mt-2 rounded-lg">
             <SelectValue placeholder="Select the type of tool" />
           </SelectTrigger>
           <SelectContent className="rounded-lg">
-            <SelectItem value="Injectors">Injectors</SelectItem>
-            <SelectItem value="Tools">Tools</SelectItem>
+            <SelectItem value="injectors">Injectors</SelectItem>
+            <SelectItem value="tools">Tools</SelectItem>
           </SelectContent>
         </Select>
 
-        {loading ? (
-          <div className="mt-6 space-y-4">
-            {[...Array(3)].map((_, index) => (
-              <Skeleton key={index} className="h-4 w-[300px]" />
-            ))}
-          </div>
-        ) : (
-          <div className="mt-6 space-y-4 grid grid-cols-3 w-[67%] gap-4">
-            {items.map((item, index) => (
-              <Card key={index} className="flex flex-col mb-4 rounded-xl">
+        <div className="mt-6 space-y-4 grid grid-cols-3 w-[67%] gap-4">
+          {/* Injectors */}
+          <div className={`contents ${selectedType === "injectors" ? "" : "hidden"}`}>
+            {injectors.map((item, index) => (
+              <Card key={`injector-${index}`} className="flex flex-col mb-4 rounded-xl">
                 <CardContent className="grow">
                   <h2 className="text-lg font-medium">{item.title}</h2>
                   <p className="text-sm text-muted-foreground">
@@ -81,7 +59,30 @@ export const MiscClient: React.FC = () => {
               </Card>
             ))}
           </div>
-        )}
+
+          {/* Tools */}
+          <div className={`contents ${selectedType === "tools" ? "" : "hidden"}`}>
+            {tools.map((item, index) => (
+              <Card key={`tool-${index}`} className="flex flex-col mb-4 rounded-xl">
+                <CardContent className="grow">
+                  <h2 className="text-lg font-medium">{item.title}</h2>
+                  <p className="text-sm text-muted-foreground">
+                    Click here to{" "}
+                    <a
+                      className="underline text-primary"
+                      href={item.link}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      download
+                    </a>
+                    .
+                  </p>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </div>
       </div>
     </div>
   );

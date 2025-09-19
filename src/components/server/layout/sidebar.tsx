@@ -9,7 +9,6 @@ import {
 } from "@/components/ui/sidebar"
 import Link from "next/link";
 import React from "react";
-import { BadgeInfo, Clapperboard, Code, Ellipsis, FileText, Joystick, Percent, Send, Settings, ShoppingCart, Star, Users, List, ShieldAlert } from "lucide-react";
 import { NavMain } from "@/components/server/layout/nav-main"
 import { NavSecondary } from "@/components/server/layout/nav-secondary"
 import { NavUser } from "@/components/server/layout/nav-user"
