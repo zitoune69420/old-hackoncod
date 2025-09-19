@@ -21,7 +21,6 @@ export async function AppSidebar({
 }: React.ComponentProps<typeof Sidebar>) {
     const session = await auth();
     
-    // IDs des rôles spécifiques
     const ADMIN_ROLE_ID = '1182229673405599744';
     const VIP_ROLE_ID = '1410028698136084571';
     const PARTNER_ROLE_ID = '1315002620036775957';
@@ -117,7 +116,6 @@ export async function AppSidebar({
                 </SidebarMenu>
             </SidebarHeader>
             <SidebarContent className="scrollbar-none overflow-y-auto">
-                {/* Sections de base - accessibles à tous */}
                 <NavMain items={data.navMain} />
                 <NavMain items={data.socials} />
                 <NavMain 
@@ -127,7 +125,6 @@ export async function AppSidebar({
                     }}
                 />
                 
-                {/* Section Exclusive - accessible aux VIP, Partners et Admins */}
                 {(userIsVip || userIsPartner || userIsAdmin) && (
                     <NavMain 
                         items={data.navPremium} 
@@ -139,7 +136,6 @@ export async function AppSidebar({
                     />
                 )}
                 
-                {/* Section Admin - accessible uniquement aux admins */}
                 {userIsAdmin && <NavMain items={data.navAdmin} />}
             </SidebarContent>
             <SidebarFooter>
