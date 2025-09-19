@@ -99,3 +99,36 @@ export async function getCheatsByGame(game: string): Promise<Cheat[]> {
   const [rows] = await pool.execute(sql, [game]);
   return Array.isArray(rows) ? rows as Cheat[] : [];
 }
+
+// Fonction pour récupérer les games
+export async function getGames(): Promise<Game[]> {
+  const sql = 'SELECT * FROM games';
+  const [rows] = await pool.execute(sql);
+  return Array.isArray(rows) ? rows as Game[] : [];
+}
+
+// Fonction pour récupérer un utilisateur de la blacklist
+export async function getUserFromBlacklist(userId: string): Promise<boolean> {
+  const sql = 'SELECT * FROM `users_specials` WHERE discord_id = ? AND status = "black"';
+  const [rows] = await pool.execute(sql, [userId]);
+  return Array.isArray(rows) && rows.length > 0;
+}
+
+// Fonction pour ajouter un utilisateur à la blacklist
+export async function addUserToBlacklist(userId: string, reason?: string, addedBy?: string): Promise<void> {
+  const sql = 'INSERT INTO `users_specials` (discord_id, status, reason, added_by, created_at, updated_at) VALUES (?, "black", ?, ?, NOW(), NOW())';
+  await pool.execute(sql, [userId, reason || 'No reason provided', addedBy || 'system']);
+}
+
+// Fonction pour retirer un utilisateur de la blacklist
+export async function removeUserFromBlacklist(userId: string): Promise<void> {
+  const sql = 'DELETE FROM `users_specials` WHERE discord_id = ? AND status = "black"';
+  await pool.execute(sql, [userId]);
+}
+
+// Fonction pour obtenir les détails d'un utilisateur spécial
+export async function getUserSpecialStatus(userId: string): Promise<{ status: string; reason: string | null; addedBy: string | null; createdAt: string } | null> {
+  const sql = 'SELECT status, reason, added_by, created_at FROM `users_specials` WHERE discord_id = ?';
+  const [rows] = await pool.execute(sql, [userId]);
+  return Array.isArray(rows) && rows.length > 0 ? rows[0] as any : null;
+}

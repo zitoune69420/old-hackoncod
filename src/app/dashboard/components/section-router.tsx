@@ -1,6 +1,8 @@
 import { Home } from "../sections/home";
 import { Settings } from "../sections/settings";
 import { Cheats } from "../sections/cheats";
+import { Games } from "../sections/games";
+import Misc from "../sections/misc";
 
 interface SectionRouterProps {
   section: string;
@@ -14,6 +16,10 @@ export function SectionRouter({ section }: SectionRouterProps) {
       return <Settings />;
     case 'cheats':
       return <Cheats />;
+    case 'games':
+      return <Games />;
+    case 'misc':
+      return <Misc />;
     case 'help':
       return (
         <div className="space-y-6">

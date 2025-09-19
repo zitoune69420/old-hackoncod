@@ -1,6 +1,7 @@
 import NextAuth from "next-auth"
 import Discord from "next-auth/providers/discord"
 import { DiscordUserData } from "@/types/auth"
+import { getUserFromBlacklist } from "@/lib/database"
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
   providers: [
@@ -14,6 +15,20 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       if (account && profile) {
         token.id = profile.id;
         token.accessToken = account.access_token;
+        
+        // Vérification de blacklist - BLOQUAGE IMMÉDIAT
+        try {
+          if (profile.id) {
+            const isBlacklisted = await getUserFromBlacklist(profile.id);
+            if (isBlacklisted) {
+              // Marquer le token comme blacklisté
+              token.blacklisted = true;
+              return token;
+            }
+          }
+        } catch (error) {
+          console.error('Error checking blacklist in JWT:', error);
+        }
         
         try {
           const userResponse = await fetch('https://discord.com/api/users/@me', {
@@ -180,6 +195,19 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     },
     async session({ session, token }) {
       if (token) {
+        // Vérifier si l'utilisateur est blacklisté
+        if (token.blacklisted) {
+          // Retourner une session vide pour forcer la redirection
+          return {
+            ...session,
+            user: {
+              ...session.user,
+              id: token.id as string,
+            },
+            blacklisted: true
+          };
+        }
+        
         session.user.id = token.id as string;
         // Ajouter les rôles à la session (sécurisé côté serveur)
         (session as any).roles = token.roles || [];

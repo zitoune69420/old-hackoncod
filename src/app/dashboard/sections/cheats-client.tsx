@@ -76,7 +76,7 @@ export function SearchAndFilters({
         <SelectTrigger className="w-[280px]">
           <SelectValue placeholder="Select a game..." />
         </SelectTrigger>
-        <SelectContent>
+        <SelectContent position="popper" className="z-50">
           {games.map((game) => (
             <SelectItem key={game} value={game}>
               {game}
