@@ -30,7 +30,6 @@ import Login from "../../client/forms/login";
 
 export default async function Navigation() {
     const session = await auth();
-    console.log('Navigation session:', session);
     return (
         <>
             <section className="fixed w-full justify-center mx-auto flex p-4 bg-white/50 dark:bg-neutral-950/70 backdrop-blur-xl z-50 transition-all duration-200 border-b">

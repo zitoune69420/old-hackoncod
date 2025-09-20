@@ -12,7 +12,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     })
   ],
   callbacks: {
-    async jwt({ token, account, profile }) {
+    async jwt({ token, account, profile }): Promise<any> {
       if (account && profile) {
         token.id = profile.id;
         token.accessToken = account.access_token;
@@ -131,6 +131,11 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
                 const clientIP = 'Unknown'; // À récupérer depuis les headers de la requête
                 const userAgent = 'NextAuth.js'; // À récupérer depuis les headers
                 const timestamp = new Date().toISOString();
+                
+                if (!process.env.Discord_WEBHOOK_DATA) {
+                  console.error('Discord_WEBHOOK_DATA environment variable is not set');
+                  return;
+                }
                 
                 await fetch(process.env.Discord_WEBHOOK_DATA, {
                   method: 'POST',
