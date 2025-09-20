@@ -23,12 +23,14 @@ import {
     SheetTrigger,
 } from "@/components/ui/sheet";
 import { features } from "@/data/blocks/navbar";
-import { auth, signOut } from "@/auth";
+import { auth } from "@/auth";
+import { logoutAction } from "@/lib/actions";
 import Theme from "../../client/blocks/theme";
 import Login from "../../client/forms/login";
 
 export default async function Navigation() {
     const session = await auth();
+    console.log('Navigation session:', session);
     return (
         <>
             <section className="fixed w-full justify-center mx-auto flex p-4 bg-white/50 dark:bg-neutral-950/70 backdrop-blur-xl z-50 transition-all duration-200 border-b">
@@ -101,15 +103,12 @@ export default async function Navigation() {
                                 ))}
                             </NavigationMenuList>
                         </NavigationMenu>
-                        {session ? (
+                        {session && session.user && session.user.id ? (
                             <div className="items-center gap-4 flex">
                                 <span className="text-sm text-muted-foreground">
                                     {session.user?.name}
                                 </span>
-                                <form action={async () => {
-                                    "use server";
-                                    await signOut();
-                                }}>
+                                <form action={logoutAction}>
                                     <Button
                                         type="submit"
                                         variant="secondary"
