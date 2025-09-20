@@ -378,7 +378,7 @@ export function AddVenteDialog({
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="register_date">Date d'inscription</Label>
+                  <Label htmlFor="register_date">Date d&apos;inscription</Label>
                   <Input
                     id="register_date"
                     type="date"
@@ -390,7 +390,7 @@ export function AddVenteDialog({
 
               <div className="grid grid-cols-3 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="friends">Nombre d'amis</Label>
+                  <Label htmlFor="friends">Nombre d&apos;amis</Label>
                   <Input
                     id="friends"
                     type="number"
@@ -439,12 +439,12 @@ export function AddVenteDialog({
               <h3 className="text-lg font-semibold">Détails du cheat</h3>
 
               <div className="space-y-2">
-                <Label htmlFor="cheat_key">Clé d'activation *</Label>
+                <Label htmlFor="cheat_key">Clé d&apos;activation *</Label>
                 <Input
                   id="cheat_key"
                   value={newVente.cheat_key}
                   onChange={(e) => setNewVente({ ...newVente, cheat_key: e.target.value })}
-                  placeholder="Clé d'activation du cheat"
+                  placeholder="Clé d&apos;activation du cheat"
                 />
               </div>
 
@@ -460,12 +460,12 @@ export function AddVenteDialog({
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="help">Instructions d'aide</Label>
+                <Label htmlFor="help">Instructions d&apos;aide</Label>
                 <Textarea
                   id="help"
                   value={newVente.help}
                   onChange={(e) => setNewVente({ ...newVente, help: e.target.value })}
-                  placeholder="Instructions d'installation et d'utilisation..."
+                  placeholder="Instructions d&apos;installation et d&apos;utilisation..."
                   rows={4}
                 />
               </div>

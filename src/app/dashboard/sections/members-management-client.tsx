@@ -252,7 +252,7 @@ const MembersManagementContent: React.FC<MembersManagementClientProps> = ({ user
                 <TableHead>Username</TableHead>
                 <TableHead>Discord ID</TableHead>
                 <TableHead>Ajouté par</TableHead>
-                <TableHead>Date d'ajout</TableHead>
+                <TableHead>Date d&apos;ajout</TableHead>
                 <TableHead>Compte créé le</TableHead>
                 <TableHead>Flags</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
@@ -372,7 +372,7 @@ const MembersManagementContent: React.FC<MembersManagementClientProps> = ({ user
               {/* Informations de base */}
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label className="text-sm font-medium text-muted-foreground">Nom d'utilisateur</Label>
+                  <Label className="text-sm font-medium text-muted-foreground">Nom d&apos;utilisateur</Label>
                   <p className="text-sm">{selectedMember.discord_info.username}</p>
                 </div>
                 <div className="space-y-2">
@@ -439,7 +439,7 @@ const MembersManagementContent: React.FC<MembersManagementClientProps> = ({ user
                   
                   {selectedMember.discord_info.accent_color ? (
                     <div className="space-y-2">
-                      <Label className="text-xs text-muted-foreground">Couleur d'accent</Label>
+                      <Label className="text-xs text-muted-foreground">Couleur d&apos;accent</Label>
                       <div className="flex items-center gap-2">
                         <div 
                           className="w-6 h-6 rounded border"
@@ -450,7 +450,7 @@ const MembersManagementContent: React.FC<MembersManagementClientProps> = ({ user
                     </div>
                   ) : (
                     <div className="space-y-2">
-                      <Label className="text-xs text-muted-foreground">Couleur d'accent</Label>
+                      <Label className="text-xs text-muted-foreground">Couleur d&apos;accent</Label>
                       <span className="text-xs text-neutral-700">Aucune couleur</span>
                     </div>
                   )}

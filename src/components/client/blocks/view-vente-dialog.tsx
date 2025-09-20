@@ -199,7 +199,7 @@ export function ViewVenteDialog({ open, onOpenChange, vente }: ViewVenteDialogPr
                         'Inconnue'
                       }
                     </p>
-                    <Label className="text-xs text-muted-foreground">Date d'inscription</Label>
+                    <Label className="text-xs text-muted-foreground">Date d&apos;inscription</Label>
                   </div>
                 </div>
               </div>
@@ -216,7 +216,7 @@ export function ViewVenteDialog({ open, onOpenChange, vente }: ViewVenteDialogPr
                     <p className="text-sm font-mono font-bold">
                       {vente.cheat.cheat_key}
                     </p>
-                    <Label className="text-xs text-muted-foreground">Clé d'activation</Label>
+                    <Label className="text-xs text-muted-foreground">Clé d&apos;activation</Label>
                   </div>
                   <div className="space-y-1 col-span-1">
                     <p className="text-sm font-bold">{vente.cheat.review ? 'Positif' : 'Négatif'}</p>
@@ -239,7 +239,7 @@ export function ViewVenteDialog({ open, onOpenChange, vente }: ViewVenteDialogPr
 
               <div className="dark:bg-neutral-900/50 bg-neutral-100 p-4 rounded-lg border border-neutral-200 dark:border-neutral-800/50 space-y-1">
                 <pre className="text-sm dark:text-neutral-200 text-neutral-500 whitespace-pre-wrap">{vente.cheat.help}</pre>
-                <Label className="text-xs text-muted-foreground">Instructions d'aide</Label>
+                <Label className="text-xs text-muted-foreground">Instructions d&apos;aide</Label>
               </div>
             </div>
           )}

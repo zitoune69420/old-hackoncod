@@ -10,50 +10,6 @@ interface StatsSectionProps {
 }
 
 export function StatsSection({ ventes, recentVentes }: StatsSectionProps) {
-  // Vérification des données
-  if (!ventes || ventes.length === 0) {
-    return (
-      <div className="space-y-6">
-        <div className="grid gap-4 grid-cols-4 w-full">
-          <div className="col-span-3">
-            <Card className="bg-neutral-100 border-neutral-200 dark:bg-neutral-900 dark:border-neutral-800/50 h-full w-full">
-              <CardHeader className="pb-2">
-                <CardTitle className="text-base">Ventes des 7 derniers jours</CardTitle>
-              </CardHeader>
-              <CardContent className="w-full px-4">
-                <div className="flex items-center justify-center h-32">
-                  <div className="text-sm text-muted-foreground">Aucune donnée disponible</div>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-          <div className="flex flex-col gap-1 h-full">
-            <Card className="bg-neutral-100 border-neutral-200 dark:bg-neutral-900 dark:border-neutral-800/50 p-3 flex-1">
-              <div className="flex items-center gap-2 h-full">
-                <p className="text-2xl font-bold ml-3">0 <span className="text-xs text-muted-foreground">Ventes</span></p>
-              </div>
-            </Card>
-            <Card className="bg-neutral-100 border-neutral-200 dark:bg-neutral-900 dark:border-neutral-800/50 p-3 flex-1">
-              <div className="flex items-center gap-2 h-full">
-                <p className="text-2xl font-bold ml-3">€0.00 <span className="text-xs text-muted-foreground">Prix total</span></p>
-              </div>
-            </Card>
-            <Card className="bg-neutral-100 border-neutral-200 dark:bg-neutral-900 dark:border-neutral-800/50 p-3 flex-1">
-              <div className="flex items-center gap-2 h-full">
-                <p className="text-2xl font-bold ml-3 text-green-500">€0.00 <span className="text-xs text-muted-foreground">Bénéfice</span></p>
-              </div>
-            </Card>
-            <Card className="bg-neutral-100 border-neutral-200 dark:bg-neutral-900 dark:border-neutral-800/50 p-3 flex-1">
-              <div className="flex items-center gap-2 h-full">
-                <p className="text-2xl font-bold ml-3">0 <span className="text-xs text-muted-foreground">Aujourd'hui</span></p>
-              </div>
-            </Card>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   // Calcul des données des 7 derniers jours
   const last7DaysData = useMemo((): DayData[] => {
     const formatKey = (date: Date) => {
@@ -144,6 +100,50 @@ export function StatsSection({ ventes, recentVentes }: StatsSectionProps) {
     };
   }, [ventes]);
 
+  // Vérification des données après les hooks
+  if (!ventes || ventes.length === 0) {
+    return (
+      <div className="space-y-6">
+        <div className="grid gap-4 grid-cols-4 w-full">
+          <div className="col-span-3">
+            <Card className="bg-neutral-100 border-neutral-200 dark:bg-neutral-900 dark:border-neutral-800/50 h-full w-full">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-base">Ventes des 7 derniers jours</CardTitle>
+              </CardHeader>
+              <CardContent className="w-full px-4">
+                <div className="flex items-center justify-center h-32">
+                  <div className="text-sm text-muted-foreground">Aucune donnée disponible</div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+          <div className="flex flex-col gap-1 h-full">
+            <Card className="bg-neutral-100 border-neutral-200 dark:bg-neutral-900 dark:border-neutral-800/50 p-3 flex-1">
+              <div className="flex items-center gap-2 h-full">
+                <p className="text-2xl font-bold ml-3">0 <span className="text-xs text-muted-foreground">Ventes</span></p>
+              </div>
+            </Card>
+            <Card className="bg-neutral-100 border-neutral-200 dark:bg-neutral-900 dark:border-neutral-800/50 p-3 flex-1">
+              <div className="flex items-center gap-2 h-full">
+                <p className="text-2xl font-bold ml-3">€0.00 <span className="text-xs text-muted-foreground">Prix total</span></p>
+              </div>
+            </Card>
+            <Card className="bg-neutral-100 border-neutral-200 dark:bg-neutral-900 dark:border-neutral-800/50 p-3 flex-1">
+              <div className="flex items-center gap-2 h-full">
+                <p className="text-2xl font-bold ml-3 text-green-500">€0.00 <span className="text-xs text-muted-foreground">Bénéfice</span></p>
+              </div>
+            </Card>
+            <Card className="bg-neutral-100 border-neutral-200 dark:bg-neutral-900 dark:border-neutral-800/50 p-3 flex-1">
+              <div className="flex items-center gap-2 h-full">
+                <p className="text-2xl font-bold ml-3">0 <span className="text-xs text-muted-foreground">Aujourd'hui</span></p>
+              </div>
+            </Card>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       {/* Statistiques globales */}
@@ -160,7 +160,7 @@ export function StatsSection({ ventes, recentVentes }: StatsSectionProps) {
 
         <Card className="bg-neutral-100 border-neutral-200 dark:bg-neutral-900 dark:border-neutral-800/50">
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm text-muted-foreground">Chiffre d'affaires</CardTitle>
+            <CardTitle className="text-sm text-muted-foreground">Chiffre d&apos;affaires</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-green-500">€{globalStats.totalRevenue.toFixed(2)}</div>

@@ -319,7 +319,7 @@ export function EditVenteDialog({
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="edit-register_date">Date d'inscription</Label>
+                  <Label htmlFor="edit-register_date">Date d&apos;inscription</Label>
                   <Input
                     id="edit-register_date"
                     type="date"
@@ -331,7 +331,7 @@ export function EditVenteDialog({
 
               <div className="grid grid-cols-3 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="edit-friends">Nombre d'amis</Label>
+                  <Label htmlFor="edit-friends">Nombre d&apos;amis</Label>
                   <Input
                     id="edit-friends"
                     type="number"
@@ -380,12 +380,12 @@ export function EditVenteDialog({
               <h3 className="text-lg font-semibold">Détails du cheat</h3>
 
               <div className="space-y-2">
-                <Label htmlFor="edit-cheat_key">Clé d'activation *</Label>
+                <Label htmlFor="edit-cheat_key">Clé d&apos;activation *</Label>
                 <Input
                   id="edit-cheat_key"
                   value={editVente.cheat_key}
                   onChange={(e) => setEditVente({ ...editVente, cheat_key: e.target.value })}
-                  placeholder="Clé d'activation du cheat"
+                  placeholder="Clé d&apos;activation du cheat"
                 />
               </div>
 
@@ -401,7 +401,7 @@ export function EditVenteDialog({
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="edit-help">Instructions d'aide</Label>
+                <Label htmlFor="edit-help">Instructions d&apos;aide</Label>
                 <Textarea
                   id="edit-help"
                   value={editVente.help}

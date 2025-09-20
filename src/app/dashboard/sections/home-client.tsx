@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Plus, BarChart3, Users, Settings, Download, Star } from "lucide-react";
+import { Plus, BarChart3, Users, Settings, Star } from "lucide-react";
 import { toast } from "sonner";
 
 interface HomeClientProps {
@@ -55,7 +55,7 @@ export function UserInfo({
           Welcome back!
         </CardTitle>
         <CardDescription>
-          Here's your account overview
+          Here&apos;s your account overview
         </CardDescription>
       </CardHeader>
       <CardContent>

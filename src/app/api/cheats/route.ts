@@ -61,8 +61,8 @@ export async function GET(request: NextRequest) {
     }
 
     // Construction de la requête SQL
-    let whereConditions: string[] = [];
-    let queryParams: any[] = [];
+    const whereConditions: string[] = [];
+    const queryParams: any[] = [];
 
     // Filtres
     if (params.game) {
