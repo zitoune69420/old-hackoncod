@@ -5,10 +5,11 @@ import { join } from 'path';
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const file = await getFileById(params.id);
+    const { id } = await params;
+    const file = await getFileById(id);
     
     if (!file) {
       return NextResponse.json({ error: 'File not found' }, { status: 404 });
@@ -17,7 +18,7 @@ export async function GET(
     const filePath = join(process.cwd(), 'public', file.path);
     const fileBuffer = await readFile(filePath);
 
-    return new NextResponse(fileBuffer, {
+    return new NextResponse(new Uint8Array(fileBuffer), {
       headers: {
         'Content-Type': file.type,
         'Content-Disposition': `attachment; filename="${file.name}"`,
