@@ -107,7 +107,7 @@ export default async function Navigation() {
                                 <span className="text-sm text-muted-foreground">
                                     {session.user?.name}
                                 </span>
-                                <Logout />
+                                <Logout session={session} />
                             </div>
                         ) : (
                             <div className="items-center gap-4 flex">

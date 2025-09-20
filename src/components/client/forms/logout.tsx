@@ -1,17 +1,21 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { signOut } from "next-auth/react";
+import { signOut } from "@/auth";
 import { useEffect, useState } from "react";
 
-export default function Logout() {
+interface LogoutProps {
+  session: any;
+}
+
+export default function Logout({ session }: LogoutProps) {
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
-  if (!mounted) return null;
+  if (!mounted || !session) return null;
 
   return (
     <Button
