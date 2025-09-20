@@ -12,23 +12,20 @@ import React from "react";
 import { NavMain } from "@/components/server/layout/nav-main"
 import { NavSecondary } from "@/components/server/layout/nav-secondary"
 import { NavUser } from "@/components/server/layout/nav-user"
-import { auth } from "@/auth";
 import { hasRole } from "@/lib/roles";
 
 export async function AppSidebar({
     ...props
 }: React.ComponentProps<typeof Sidebar>) {
-    const session = await auth();
     
     const ADMIN_ROLE_ID = '1182229673405599744';
     const VIP_ROLE_ID = '1410028698136084571';
     const PARTNER_ROLE_ID = '1315002620036775957';
     
-    const [userIsAdmin, userIsVip, userIsPartner, userIsMember] = await Promise.all([
+    const [userIsAdmin, userIsVip, userIsPartner] = await Promise.all([
         hasRole(ADMIN_ROLE_ID),
         hasRole(VIP_ROLE_ID),
         hasRole(PARTNER_ROLE_ID),
-        !!session?.user
     ]);
     
     const data = {
@@ -95,7 +92,7 @@ export async function AppSidebar({
                 icon: "Crown",
                 items: [
                     { title: "V.I.P", section: "vip", requiredRole: "VIP" },
-                    { title: "Partners", section: "partners-messages", requiredRole: "PARTNER" },
+                    { title: "Partners", section: "partners", requiredRole: "PARTNER" },
                 ]
             },
         ],

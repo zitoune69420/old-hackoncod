@@ -126,7 +126,7 @@ export async function NavUser() {
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
               <DropdownMenuItem asChild>
-                <Link href="/dashboard?section=account">
+                <Link href="/dashboard?section=settings">
                   <User className="ml-1 mr-1 h-4 w-4" />
                   <span>My Account</span>
                 </Link>

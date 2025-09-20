@@ -1,6 +1,8 @@
 import { Home } from "../sections/home";
 import { Settings } from "../sections/settings";
 import { Cheats } from "../sections/cheats";
+import { Vip } from "../sections/vip";
+import { Partners } from "../sections/partners";
 import { Games } from "../sections/games";
 import Misc from "../sections/misc";
 import Videos from "../sections/videos";
@@ -26,6 +28,10 @@ export function SectionRouter({ section }: SectionRouterProps) {
             return <Settings />;
           case 'cheats':
             return <Cheats />;
+          case 'vip':
+            return <Vip />;
+          case 'partners':
+            return <Partners />;
           case 'games':
             return <Games />;
           case 'misc':

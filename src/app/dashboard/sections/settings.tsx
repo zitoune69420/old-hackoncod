@@ -100,7 +100,7 @@ export async function Settings() {
 
           <div className="flex flex-wrap gap-2">
             {isAdmin && (
-              <Badge variant="destructive" className="flex items-center gap-1">
+              <Badge variant="destructive" className="flex items-center gap-1 text-white">
                 <Shield className="h-3 w-3" />
                 Administrator
               </Badge>
