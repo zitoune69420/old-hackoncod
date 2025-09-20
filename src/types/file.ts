@@ -1,4 +1,4 @@
-export interface File {
+export interface FileRecord {
   id: string;
   name: string;
   size: number;

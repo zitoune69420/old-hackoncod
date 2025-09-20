@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
-import { File } from "@/types/file";
+import { FileRecord } from "@/types/file";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Dialog,
@@ -53,9 +53,9 @@ const copyFileLink = async (id: string) => {
   return data.url;
 };
 
-const uploadFile = async (file: File) => {
+const uploadFile = async (file: globalThis.File) => {
   const formData = new FormData();
-  formData.append("file", file);
+  formData.append("file", file as unknown as Blob);
   
   const response = await fetch('/api/admin/files', {
     method: 'POST',
@@ -67,20 +67,20 @@ const uploadFile = async (file: File) => {
 
 interface AdminFilesClientProps {
   session: any;
-  initialFiles: File[];
+  initialFiles: FileRecord[];
 }
 
 export const AdminFilesClient: React.FC<AdminFilesClientProps> = ({ session, initialFiles }) => {
-  const [files, setFiles] = useState<File[]>(initialFiles);
+  const [files, setFiles] = useState<FileRecord[]>(initialFiles);
   const [loading, setLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
-  const [sortField, setSortField] = useState<keyof File>("createdAt");
+  const [sortField, setSortField] = useState<keyof FileRecord>("createdAt");
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
   const [currentPage, setCurrentPage] = useState(1);
   const [isUploadOpen, setIsUploadOpen] = useState(false);
   const itemsPerPage = 10;
 
-  const handleSort = (field: keyof File) => {
+  const handleSort = (field: keyof FileRecord) => {
     if (field === sortField) {
       setSortDirection(sortDirection === "asc" ? "desc" : "asc");
     } else {
@@ -99,7 +99,7 @@ export const AdminFilesClient: React.FC<AdminFilesClientProps> = ({ session, ini
     }
   };
 
-  const handleDownload = async (file: File) => {
+  const handleDownload = async (file: FileRecord) => {
     try {
       const blob = await downloadFile(file.id);
       const url = window.URL.createObjectURL(blob);
@@ -115,7 +115,7 @@ export const AdminFilesClient: React.FC<AdminFilesClientProps> = ({ session, ini
     }
   };
 
-  const handleCopyLink = async (file: File) => {
+  const handleCopyLink = async (file: FileRecord) => {
     try {
       const url = await copyFileLink(file.id);
       const fullUrl = `${window.location.origin}${url}`;
@@ -126,7 +126,7 @@ export const AdminFilesClient: React.FC<AdminFilesClientProps> = ({ session, ini
     }
   };
 
-  const handleUpload = async (file: File) => {
+  const handleUpload = async (file: globalThis.File) => {
     try {
       await uploadFile(file);
       toast.success("Fichier uploadé avec succès");

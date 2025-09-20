@@ -5,7 +5,7 @@ import db from "@/lib/database";
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await auth();
@@ -23,7 +23,8 @@ export async function GET(
       return NextResponse.json({ error: "Accès refusé" }, { status: 403 });
     }
 
-    const venteId = parseInt(params.id);
+    const { id } = await params;
+    const venteId = parseInt(id);
 
     // Récupérer la vente
     const [ventes] = await db.execute(`
@@ -86,7 +87,7 @@ export async function GET(
 
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await auth();
@@ -104,7 +105,8 @@ export async function PUT(
       return NextResponse.json({ error: "Accès refusé" }, { status: 403 });
     }
 
-    const venteId = parseInt(params.id);
+    const { id } = await params;
+    const venteId = parseInt(id);
     const body = await request.json();
     const {
       title,
@@ -182,7 +184,7 @@ export async function PUT(
 
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await auth();
@@ -200,7 +202,8 @@ export async function DELETE(
       return NextResponse.json({ error: "Accès refusé" }, { status: 403 });
     }
 
-    const venteId = parseInt(params.id);
+    const { id } = await params;
+    const venteId = parseInt(id);
 
     // Supprimer les détails d'abord
     await db.execute(`DELETE FROM vente_compte WHERE ventes_id = ?`, [venteId]);

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAllFiles, deleteFile, getFileById } from '@/lib/database';
-import { File } from '@/types/file';
+import { FileRecord } from '@/types/file';
 import { writeFile, mkdir } from 'fs/promises';
 import { join } from 'path';
 
@@ -17,9 +17,9 @@ export async function GET() {
 export async function POST(request: NextRequest) {
   try {
     const formData = await request.formData();
-    const file = formData.get('file') as File;
+    const file = formData.get('file');
     
-    if (!file) {
+    if (!file || typeof file === 'string') {
       return NextResponse.json({ error: 'No file provided' }, { status: 400 });
     }
 

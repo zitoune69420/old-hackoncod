@@ -5,7 +5,7 @@ import { Cheat } from '@/types/cheat';
 import { Game } from '@/types/game';
 import { Video } from '@/types/video';
 import { Review } from '@/types/review';
-import { File } from '@/types/file';
+import { FileRecord } from '@/types/file';
 import { SecurityLog } from '@/types/security-log';
 import { SpecialUser } from '@/types/special-user';
 
@@ -331,12 +331,12 @@ export async function deleteReview(id: number): Promise<void> {
 // ===== FONCTIONS D'ADMINISTRATION DES FILES =====
 
 // Fonction pour récupérer tous les files (admin) - depuis le système de fichiers
-export async function getAllFiles(): Promise<File[]> {
+export async function getAllFiles(): Promise<FileRecord[]> {
   try {
     const uploadsDir = join(process.cwd(), 'public', 'uploads');
     const files = await readdir(uploadsDir);
     
-    const fileList: File[] = [];
+    const fileList: FileRecord[] = [];
     
     for (const fileName of files) {
       const filePath = join(uploadsDir, fileName);
@@ -395,7 +395,7 @@ export async function deleteFile(id: string): Promise<void> {
 }
 
 // Fonction pour récupérer un file par ID (admin) - depuis le système de fichiers
-export async function getFileById(id: string): Promise<File | null> {
+export async function getFileById(id: string): Promise<FileRecord | null> {
   try {
     const uploadsDir = join(process.cwd(), 'public', 'uploads');
     const filePath = join(uploadsDir, id);

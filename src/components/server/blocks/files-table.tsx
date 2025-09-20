@@ -1,4 +1,4 @@
-import { File } from "@/types/file";
+import { FileRecord } from "@/types/file";
 import {
   Table,
   TableBody,
@@ -17,12 +17,12 @@ import { Button } from "@/components/ui/button";
 import React from "react";
 
 interface FilesTableProps {
-  files: File[];
-  onSort: (field: keyof File) => void;
-  sortField: keyof File;
+  files: FileRecord[];
+  onSort: (field: keyof FileRecord) => void;
+  sortField: keyof FileRecord;
   sortDirection: "asc" | "desc";
-  onDownload: (file: File) => void;
-  onCopyLink: (file: File) => void;
+  onDownload: (file: FileRecord) => void;
+  onCopyLink: (file: FileRecord) => void;
   onDelete: (id: string) => void;
 }
 

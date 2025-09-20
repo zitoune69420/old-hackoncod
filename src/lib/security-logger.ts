@@ -43,8 +43,7 @@ function extractRequestInfo(request?: NextRequest, headers?: Headers): Partial<L
   const info: Partial<LogContext> = {};
   
   if (request) {
-    info.ip = request.ip || 
-              request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+    info.ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
               request.headers.get('x-real-ip') ||
               'unknown';
     info.user_agent = request.headers.get('user-agent') || undefined;
