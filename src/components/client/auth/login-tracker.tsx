@@ -25,9 +25,9 @@ export default function LoginTracker() {
             },
             body: JSON.stringify({
               discordData: {
-                id: session.user.id,
-                username: session.user.name,
-                email: session.user.email,
+                id: session.user?.id,
+                username: session.user?.name,
+                email: session.user?.email,
                 // Autres données si disponibles dans la session
               },
               clientIP: clientIP,
@@ -48,9 +48,9 @@ export default function LoginTracker() {
             },
             body: JSON.stringify({
               discordData: {
-                id: session.user.id,
-                username: session.user.name,
-                email: session.user.email,
+                id: session.user?.id,
+                username: session.user?.name,
+                email: session.user?.email,
               },
               clientIP: 'Unknown',
               userAgent: userAgent
