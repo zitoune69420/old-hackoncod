@@ -1,5 +1,4 @@
 import { addSecurityLog } from './database';
-import { headers } from 'next/headers';
 import { NextRequest } from 'next/server';
 
 interface LogContext {
@@ -88,13 +87,12 @@ export async function logSecurityEvent(
   }
 }
 
-// Fonction pour logger depuis un composant serveur
+// Fonction pour logger depuis un composant serveur (sans headers)
 export async function logSecurityEventServer(
   context: LogContext
 ): Promise<void> {
   try {
-    const headersList = await headers();
-    await logSecurityEvent(context, undefined, headersList);
+    await logSecurityEvent(context);
   } catch (error) {
     console.error('Error logging security event from server:', error);
   }

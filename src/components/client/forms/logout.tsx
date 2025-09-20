@@ -1,7 +1,6 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { signOut } from "@/auth";
 import { useEffect, useState } from "react";
 
 interface LogoutProps {
@@ -17,11 +16,28 @@ export default function Logout({ session }: LogoutProps) {
 
   if (!mounted || !session) return null;
 
+  const handleSignOut = async () => {
+    try {
+      const response = await fetch('/api/auth/signout', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+      
+      if (response.ok) {
+        window.location.href = '/dashboard';
+      }
+    } catch (error) {
+      console.error('Error signing out:', error);
+    }
+  };
+
   return (
     <Button
       variant="secondary"
       className="rounded-full"
-      onClick={() => signOut()}
+      onClick={handleSignOut}
     >
       Log out
     </Button>
