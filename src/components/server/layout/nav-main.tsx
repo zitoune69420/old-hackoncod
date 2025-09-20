@@ -20,7 +20,8 @@ import {
     Folder,
     BarChart3
 } from "lucide-react"
-import { useSearchParams } from "next/navigation"
+import { useSearchParams, useRouter } from "next/navigation"
+import { useCallback, useRef } from "react"
 
 import {
   Collapsible,
@@ -84,7 +85,19 @@ export function NavMain({
   }
 }) {
   const searchParams = useSearchParams();
+  const router = useRouter();
   const currentSection = searchParams.get('section') || '';
+  const lastClickTime = useRef<number>(0);
+  const DEBOUNCE_DELAY = 500; // 500ms de délai entre les clics
+
+  const handleNavigation = useCallback((section: string) => {
+    const now = Date.now();
+    if (now - lastClickTime.current < DEBOUNCE_DELAY) {
+      return; // Ignorer les clics trop rapides
+    }
+    lastClickTime.current = now;
+    router.push(`/dashboard?section=${section}`);
+  }, [router]);
 
   return (
     <SidebarGroup className={className}>
@@ -132,13 +145,11 @@ export function NavMain({
                                 return (
                                   <SidebarMenuSubItem key={subItem.title}>
                                     <SidebarMenuSubButton
-                                      asChild
                                       className="cursor-pointer"
                                       isActive={isSubActive}
+                                      onClick={() => handleNavigation(subItem.section)}
                                     >
-                                      <Link href={`/dashboard?section=${subItem.section}`}>
-                                        <span>{subItem.title}</span>
-                                      </Link>
+                                      <span>{subItem.title}</span>
                                     </SidebarMenuSubButton>
                                   </SidebarMenuSubItem>
                                 );
@@ -155,13 +166,11 @@ export function NavMain({
               <SidebarMenuButton 
                 className="cursor-pointer"
                 tooltip={item.title}
-                asChild
                 isActive={isActive}
+                onClick={() => handleNavigation(item.section)}
               >
-                <Link href={`/dashboard?section=${item.section}`}>
-                  {IconComponent && <IconComponent className="h-4 w-4" />}
-                  <span>{item.title}</span>
-                </Link>
+                {IconComponent && <IconComponent className="h-4 w-4" />}
+                <span>{item.title}</span>
               </SidebarMenuButton>
             </SidebarMenuItem>
           );

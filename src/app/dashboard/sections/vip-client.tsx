@@ -30,18 +30,7 @@ import {
   PaginationPrevious,
 } from "@/components/ui/pagination";
 import { toast } from "sonner";
-
-type SortField = "id" | "name" | "mode" | "extension" | "call_of_duty" | "crack" | "client";
-type SortOrder = "asc" | "desc";
-
-interface VipClientProps {
-  games: string[];
-  userRoles: {
-    isAdmin: boolean;
-    isVip: boolean;
-    isPartner: boolean;
-  };
-}
+import { VipClientProps, SortField, SortOrder } from "@/types/vip";
 
 // Hook personnalisé pour le debounce
 function useDebounce<T>(value: T, delay: number): T {
@@ -104,7 +93,7 @@ function useVipCheatsCache() {
   return { getCachedCheats, setCachedCheats, clearCache };
 }
 
-export function VipClient({ games, userRoles }: VipClientProps) {
+export function VipClient({ userRoles }: VipClientProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [sortField, setSortField] = useState<SortField>("name");
   const [sortOrder, setSortOrder] = useState<SortOrder>("asc");

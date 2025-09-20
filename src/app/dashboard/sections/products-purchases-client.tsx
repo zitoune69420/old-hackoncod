@@ -1,0 +1,493 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Badge } from "@/components/ui/badge";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { toast } from "sonner";
+import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
+import { DiscordUser, Vente, ProductsPurchasesClientProps } from "@/types/products-purchases";
+
+export function ProductsPurchasesClient({ session }: ProductsPurchasesClientProps) {
+	const [ventes, setVentes] = useState<Vente[]>([]);
+	const [loading, setLoading] = useState(true);
+	const [openInfoDialog, setOpenInfoDialog] = useState(false);
+	const [selectedVente, setSelectedVente] = useState<Vente | null>(null);
+
+	useEffect(() => {
+		if (!session?.user?.id) return;
+
+		const fetchPurchases = async () => {
+			try {
+				const response = await fetch(`https://api-hackoncod.vercel.app/api/ventes/buyer/${session.user.id}`);
+				if (!response.ok) throw new Error("Erreur de chargement");
+				const data = await response.json();
+
+				// Populate les informations Discord ET les détails complets pour chaque vente
+				const populatedVentes = await Promise.all(
+					data.map(async (vente: Vente) => {
+						try {
+							// Récupérer les infos Discord
+							const [sellerInfo, buyerInfo] = await Promise.all([
+								populateDiscordInfo(vente.selled_by),
+								vente.buy_by ? populateDiscordInfo(vente.buy_by) : null
+							]);
+
+							// Récupérer les détails complets de la vente
+							const venteDetailsResponse = await fetch(`https://api-hackoncod.vercel.app/api/ventes/${vente.id}`);
+							let venteDetails = vente;
+							
+							if (venteDetailsResponse.ok) {
+								const detailsData = await venteDetailsResponse.json();
+								venteDetails = {
+									...vente,
+									...detailsData,
+									sellerInfo: sellerInfo || undefined,
+									buyerInfo: buyerInfo || undefined
+								};
+							} else {
+								// Si pas de détails, utiliser les infos de base
+								venteDetails = {
+									...vente,
+									sellerInfo: sellerInfo || undefined,
+									buyerInfo: buyerInfo || undefined
+								};
+							}
+
+							return venteDetails;
+
+						} catch (error) {
+							console.error("Erreur lors du chargement des détails de la vente:", error);
+							return vente;
+						}
+					})
+				);
+
+				setVentes(populatedVentes);
+			} catch (error) {
+				toast.error("Erreur lors du chargement de vos achats");
+			} finally {
+				setLoading(false);
+			}
+		};
+
+		fetchPurchases();
+	}, [session?.user?.id]);
+
+	const populateDiscordInfo = async (userId: string): Promise<DiscordUser | null> => {
+		try {
+			const response = await fetch(`https://discord-lookup-api-beta-ten.vercel.app/v1/user/${userId}`);
+			if (!response.ok) {
+				return null;
+			}
+
+			const discordData = await response.json();
+			return {
+				id: discordData.id,
+				username: discordData.username,
+				global_name: discordData.global_name,
+				avatar: discordData.avatar,
+				discriminator: discordData.raw?.discriminator || "0",
+				created_at: discordData.created_at,
+				accent_color: discordData.accent_color,
+				banner: discordData.banner,
+				badges: discordData.badges,
+				raw: discordData.raw
+			};
+		} catch (error) {
+			return null;
+		}
+	};
+
+	const openInfo = (vente: Vente) => {
+		setSelectedVente(vente);
+		setOpenInfoDialog(true);
+	};
+
+	if (loading) {
+		return (
+			<div className="space-y-6">
+				<div className="animate-pulse space-y-4">
+					<div className="h-8 dark:bg-neutral-700 bg-neutral-200 rounded w-1/4"></div>
+					<div className="space-y-2">
+						<div className="h-4 dark:bg-neutral-700 bg-neutral-200 rounded"></div>
+						<div className="h-4 dark:bg-neutral-700 bg-neutral-200 rounded w-5/6"></div>
+					</div>
+				</div>
+			</div>
+		);
+	}
+
+	return (
+		<div className="space-y-6">
+			<Card className="bg-neutral-100 border-neutral-200 dark:bg-neutral-900 dark:border-neutral-800/50">
+				<CardHeader>
+					<CardTitle>Liste de vos Achats</CardTitle>
+				</CardHeader>
+				<CardContent>
+					{ventes.length === 0 ? (
+						<div className="text-center py-8">
+							<p className="text-muted-foreground">Aucun achat trouvé.</p>
+						</div>
+					) : (
+						<Table>
+							<TableHeader>
+								<TableRow>
+									<TableHead>ID</TableHead>
+									<TableHead>Titre</TableHead>
+									<TableHead>Type</TableHead>
+									<TableHead>Prix</TableHead>
+									<TableHead>Vendeur</TableHead>
+									<TableHead>Acheteur</TableHead>
+									<TableHead>Date</TableHead>
+									<TableHead>Statut</TableHead>
+									<TableHead className="text-right">Actions</TableHead>
+								</TableRow>
+							</TableHeader>
+							<TableBody>
+								{ventes.map((vente) => (
+									<TableRow key={vente.id} className="hover:bg-neutral-200 dark:hover:bg-neutral-900/50">
+										<TableCell className="font-mono text-sm">#{vente.id}</TableCell>
+										<TableCell>
+											<div className="max-w-[200px]">
+												<div className="font-medium truncate">{vente.title}</div>
+												{vente.notes && (
+													<div className="text-xs text-muted-foreground truncate">
+														{vente.notes}
+													</div>
+												)}
+											</div>
+										</TableCell>
+										<TableCell>
+											<Badge variant={vente.type === 'compte' ? 'default' : 'secondary'} className={vente.type === 'compte' ? '' : 'px-3.5'}>
+												{vente.type === 'compte' ? 'Compte' : 'Cheat'}
+											</Badge>
+										</TableCell>
+										<TableCell>
+											<span className="font-bold text-green-500">{vente.price}€</span>
+										</TableCell>
+										<TableCell>
+											{vente.sellerInfo ? (
+												<div className="flex items-center gap-2">
+													{vente.sellerInfo.avatar && (
+														<img
+															src={vente.sellerInfo.avatar.link}
+															alt="Avatar vendeur"
+															className="w-6 h-6 rounded-full"
+														/>
+													)}
+													<div className="min-w-0">
+														<div className="text-sm font-medium truncate">
+															{vente.sellerInfo.global_name || vente.sellerInfo.username}
+														</div>
+													</div>
+												</div>
+											) : (
+												<span className="text-sm">{vente.selled_by}</span>
+											)}
+										</TableCell>
+										<TableCell>
+											{vente.buyerInfo ? (
+												<div className="flex items-center gap-2">
+													{vente.buyerInfo.avatar && (
+														<img
+															src={vente.buyerInfo.avatar.link}
+															alt="Avatar acheteur"
+															className="w-6 h-6 rounded-full"
+														/>
+													)}
+													<div className="min-w-0">
+														<div className="text-sm font-medium truncate">
+															{vente.buyerInfo.global_name || vente.buyerInfo.username}
+														</div>
+													</div>
+												</div>
+											) : vente.buy_by ? (
+												<span className="text-sm">{vente.buy_by}</span>
+											) : (
+												<span className="text-sm text-muted-foreground">-</span>
+											)}
+										</TableCell>
+										<TableCell>
+											<span className="text-sm">
+												{new Date(vente.date).toLocaleDateString('fr-FR', {
+													day: '2-digit',
+													month: '2-digit',
+													year: '2-digit'
+												})}
+											</span>
+										</TableCell>
+										<TableCell>
+											{vente.buy_by ? (
+												<Badge variant="default" className="bg-green-500/20 text-green-400 border-green-500/30">
+													Acheté
+												</Badge>
+											) : (
+												<Badge variant="outline" className="text-yellow-500 border-yellow-500/30">
+													En attente
+												</Badge>
+											)}
+										</TableCell>
+										<TableCell className="text-right">
+											<Button
+												variant="outline"
+												size="icon"
+												onClick={() => openInfo(vente)}
+												className="h-8 w-8 p-0"
+											>
+												<MagnifyingGlassIcon className="h-4 w-4" />
+											</Button>
+										</TableCell>
+									</TableRow>
+								))}
+							</TableBody>
+						</Table>
+					)}
+				</CardContent>
+			</Card>
+
+			<Dialog open={openInfoDialog} onOpenChange={setOpenInfoDialog}>
+				<DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
+					<DialogHeader>
+						<DialogTitle className="flex items-center gap-3">
+							{selectedVente?.title}
+							<Badge variant={selectedVente?.type === 'compte' ? 'default' : 'secondary'}>
+								{selectedVente?.type === 'compte' ? 'Compte' : 'Cheat'}
+							</Badge>
+						</DialogTitle>
+					</DialogHeader>
+
+					{selectedVente && (
+						<div className="space-y-6">
+							<div className="grid grid-cols-2 gap-4">
+								<div className="space-y-2">
+									<Label className="text-sm font-medium text-muted-foreground">Prix</Label>
+									<p className="text-2xl font-bold text-green-500">{selectedVente.price}€</p>
+								</div>
+								<div className="space-y-2">
+									<Label className="text-sm font-medium text-muted-foreground">Date d&apos;achat</Label>
+									<p className="text-sm pt-1">
+										{new Date(selectedVente.date).toLocaleDateString('fr-FR', {
+											year: 'numeric',
+											month: 'long',
+											day: 'numeric',
+											hour: '2-digit',
+											minute: '2-digit'
+										})}
+									</p>
+								</div>
+							</div>
+
+							<div className="grid grid-cols-2 gap-4">
+								<div className="space-y-3">
+									<Label className="text-sm font-medium text-muted-foreground">Vendeur</Label>
+									{selectedVente.sellerInfo ? (
+										<div className="flex items-center gap-3 p-3 border rounded-lg bg-neutral-50 dark:bg-neutral-900/50">
+											{selectedVente.sellerInfo.avatar && (
+												<img
+													src={selectedVente.sellerInfo.avatar.link}
+													alt="Avatar vendeur"
+													className="w-10 h-10 rounded-full"
+												/>
+											)}
+											<div>
+												<div className="font-medium">{selectedVente.sellerInfo.global_name || selectedVente.sellerInfo.username}</div>
+												<div className="text-xs text-muted-foreground">{selectedVente.sellerInfo.id}</div>
+											</div>
+										</div>
+									) : (
+										<div className="p-3 border rounded-lg bg-neutral-50 dark:bg-neutral-900/50">
+											<div className="text-sm">{selectedVente.selled_by}</div>
+										</div>
+									)}
+								</div>
+
+								<div className="space-y-3">
+									<Label className="text-sm font-medium text-muted-foreground">Acheteur</Label>
+									{selectedVente.buyerInfo ? (
+										<div className="flex items-center gap-3 p-3 border rounded-lg bg-neutral-50 dark:bg-neutral-900/50">
+											{selectedVente.buyerInfo.avatar && (
+												<img
+													src={selectedVente.buyerInfo.avatar.link}
+													alt="Avatar acheteur"
+													className="w-10 h-10 rounded-full"
+												/>
+											)}
+											<div>
+												<div className="font-medium">{selectedVente.buyerInfo.global_name || selectedVente.buyerInfo.username}</div>
+												<div className="text-xs text-muted-foreground">{selectedVente.buyerInfo.id}</div>
+											</div>
+										</div>
+									) : selectedVente.buy_by ? (
+										<div className="p-3 border rounded-lg bg-neutral-50 dark:bg-neutral-900/50">
+											<div className="text-sm">{selectedVente.buy_by}</div>
+										</div>
+									) : (
+										<div className="p-3 border rounded-lg bg-neutral-50 dark:bg-neutral-900/50">
+											<div className="text-sm text-muted-foreground">Non vendu</div>
+										</div>
+									)}
+								</div>
+							</div>
+
+							{/* Notes */}
+							{selectedVente.notes && (
+								<div className="space-y-3">
+									<Label className="text-sm font-medium text-muted-foreground">Notes</Label>
+									<div className="p-3 border rounded-lg bg-neutral-50 dark:bg-neutral-900/50">
+										<p className="text-sm">{selectedVente.notes}</p>
+									</div>
+								</div>
+							)}
+
+							{/* Détails selon le type */}
+							{selectedVente.type === 'compte' && selectedVente.compte && (
+								<div className="space-y-3">
+									<h3 className="text-sm font-medium text-muted-foreground">Détails du Compte</h3>
+
+									<div className="grid grid-cols-2 gap-4 bg-neutral-900/50 p-4 rounded-lg border border-neutral-800">
+										<div className="space-y-1">
+											<p className="text-sm font-mono font-bold">{selectedVente.compte.email}</p>
+											<Label className="text-xs text-muted-foreground">Email</Label>
+										</div>
+										<div className="space-y-1">
+											<p className="text-sm font-bold">{selectedVente.compte.login}</p>
+											<Label className="text-xs text-muted-foreground">Login</Label>
+										</div>
+										<div className="space-y-1">
+											<p className="text-sm font-mono font-bold">{selectedVente.compte.old_mdp}</p>
+											<Label className="text-xs text-muted-foreground">Ancien mot de passe</Label>
+										</div>
+										<div className="space-y-1">
+											<p className="text-sm font-mono font-bold">{selectedVente.compte.new_mdp}</p>
+											<Label className="text-xs text-muted-foreground">Nouveau mot de passe</Label>
+										</div>
+									</div>
+
+									<div className="bg-neutral-900/50 p-4 rounded-lg border border-neutral-800 space-y-3">
+										<div className="grid grid-cols-3 gap-4">
+											<div className="space-y-1">
+												<p className="text-sm font-bold">{selectedVente.compte.level}</p>
+												<Label className="text-xs text-muted-foreground">Niveau</Label>
+											</div>
+											<div className="space-y-1">
+												<p className="text-sm font-bold text-green-500">{selectedVente.compte.balance}€</p>
+												<Label className="text-xs text-muted-foreground">Solde</Label>
+											</div>
+											<div className="space-y-1">
+												<p className="text-sm font-bold">{selectedVente.compte.two_fa ? 'Activé' : 'Désactivé'}</p>
+												<Label className="text-xs text-muted-foreground">2FA</Label>
+											</div>
+										</div>
+
+										<div className="grid grid-cols-3 gap-4">
+											<div className="space-y-1 col-span-1">
+												<p className="text-sm font-bold">{selectedVente.compte.country}</p>
+												<Label className="text-xs text-muted-foreground">Pays</Label>
+											</div>
+											<div className="space-y-1 col-span-1">
+												<p className="text-sm font-bold">{selectedVente.compte.region}</p>
+												<Label className="text-xs text-muted-foreground">Région</Label>
+											</div>
+										</div>
+
+										<div className="grid grid-cols-3 gap-4">
+											<div className="space-y-1">
+												<p className="text-sm font-bold">{selectedVente.compte.friends}</p>
+												<Label className="text-xs text-muted-foreground">Amis</Label>
+											</div>
+											<div className="space-y-1">
+												<p className="text-sm font-bold">{selectedVente.compte.total_games}</p>
+												<Label className="text-xs text-muted-foreground">Jeux</Label>
+											</div>
+											<div className="space-y-1">
+												<p className="text-sm font-bold">{selectedVente.compte.total_skins}</p>
+												<Label className="text-xs text-muted-foreground">Skins</Label>
+											</div>
+										</div>
+									</div>
+
+									<div className="bg-neutral-900/50 p-4 rounded-lg border border-neutral-800">
+										<div className="space-y-1">
+											<p className="text-sm font-bold">{selectedVente.compte.secret}</p>
+											<Label className="text-xs text-muted-foreground">Question secrète</Label>
+										</div>
+
+										<div className="grid grid-cols-2 gap-4 mt-4">
+											<div className="space-y-1">
+												<p className="text-sm font-bold">
+													{selectedVente.compte.last_activity ?
+														new Date(selectedVente.compte.last_activity).toLocaleDateString('fr-FR') :
+														'Inconnue'
+													}
+												</p>
+												<Label className="text-xs text-muted-foreground">Dernière activité</Label>
+											</div>
+											<div className="space-y-1">
+												<p className="text-sm font-bold">
+													{selectedVente.compte.register_date ?
+														new Date(selectedVente.compte.register_date).toLocaleDateString('fr-FR') :
+														'Inconnue'
+													}
+												</p>
+												<Label className="text-xs text-muted-foreground">Date d&apos;inscription</Label>
+											</div>
+										</div>
+									</div>
+
+									<div className="bg-neutral-900/50 p-4 rounded-lg border border-neutral-800">
+										<div className="space-y-1">
+											<p className="text-sm font-bold">{selectedVente.compte.origin}</p>
+											<Label className="text-xs text-muted-foreground">Origine</Label>
+										</div>
+									</div>
+								</div>
+							)}
+
+							{selectedVente.type === 'cheat' && selectedVente.cheat && (
+								<div className="space-y-3">
+									<h3 className="text-sm font-medium text-muted-foreground">Détails du Cheat</h3>
+
+									<div className="bg-neutral-900/50 p-4 rounded-lg border border-neutral-800">
+										<div className="grid grid-cols-3 gap-4">
+											<div className="space-y-1 col-span-2">
+												<p className="text-sm font-mono font-bold">
+													{selectedVente.cheat.cheat_key}
+												</p>
+												<Label className="text-xs text-muted-foreground">Clé d&apos;activation</Label>
+											</div>
+											<div className="space-y-1 col-span-1">
+												<p className="text-sm font-bold">{selectedVente.cheat.review ? 'Positif' : 'Négatif'}</p>
+												<Label className="text-xs text-muted-foreground">Avis</Label>
+											</div>
+										</div>
+
+										<div className="space-y-1 mt-2">
+											<a
+												href={selectedVente.cheat.link}
+												target="_blank"
+												rel="noopener noreferrer"
+												className="text-sm hover:underline break-all font-bold"
+											>
+												{selectedVente.cheat.link}
+											</a>
+											<Label className="text-xs text-muted-foreground">Lien de téléchargement</Label>
+										</div>
+									</div>
+
+									<div className="bg-neutral-900/50 p-4 rounded-lg border border-neutral-800 space-y-1">
+										<pre className="text-sm text-neutral-200 whitespace-pre-wrap">{selectedVente.cheat.help}</pre>
+										<Label className="text-xs text-muted-foreground">Instructions d&apos;aide</Label>
+									</div>
+								</div>
+							)}
+						</div>
+					)}
+				</DialogContent>
+			</Dialog>
+		</div>
+	);
+}

@@ -35,7 +35,6 @@ export async function Vip() {
       </div>
 
       <VipClient 
-        games={GAMES}
         userRoles={{
           isAdmin,
           isVip,

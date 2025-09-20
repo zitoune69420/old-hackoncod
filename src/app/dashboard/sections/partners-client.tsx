@@ -8,42 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 import { PaperAirplaneIcon } from "@heroicons/react/24/outline";
-
-interface DiscordEmbed {
-    title: string;
-    description: string;
-    color: string;
-    footer?: string;
-    thumbnail?: string;
-    image?: string;
-    author?: {
-        name?: string;
-        icon_url?: string;
-    };
-    fields?: {
-        name: string;
-        value: string;
-        inline?: boolean;
-    }[];
-}
-
-type EmbedField = NonNullable<DiscordEmbed['fields']>[0];
-
-interface MessageHistory {
-    id: string;
-    title: string;
-    description: string;
-    timestamp: Date;
-    status: 'success' | 'error';
-}
-
-interface PartnersClientProps {
-  userRoles: {
-    isAdmin: boolean;
-    isVip: boolean;
-    isPartner: boolean;
-  };
-}
+import { DiscordEmbed, EmbedField, MessageHistory, PartnersClientProps } from "@/types/partners";
 
 export default function PartnersClient({ userRoles }: PartnersClientProps) {
     const [loading, setLoading] = useState(false);
