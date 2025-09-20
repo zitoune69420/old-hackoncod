@@ -79,8 +79,11 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Préparer le payload Discord
-    const discordPayload: any = {};
+    // Préparer le payload Discord (specifier un type sinon le type discord est error)
+    const discordPayload: {
+      content?: string;
+      embeds?: DiscordEmbed[];
+    } = {};
 
     if (content) {
       discordPayload.content = content;

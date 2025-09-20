@@ -15,7 +15,7 @@ export default async function AdminLogs() {
         <div className="flex flex-col">
           <h1 className="text-3xl font-bold">Access Denied</h1>
           <p className="text-sm text-muted-foreground">
-            You don't have permission to access this section.
+            You don&apos;t have permission to access this section.
           </p>
         </div>
       </div>

@@ -15,10 +15,10 @@ import {
   ProductsSalesClientProps,
   DiscordUser
 } from "@/types/products-sales";
-import { ViewVenteDialog } from "./products-sales/view-vente-dialog";
-import { AddVenteDialog } from "./products-sales/add-vente-dialog";
-import { EditVenteDialog } from "./products-sales/edit-vente-dialog";
-import { StatsSection } from "./products-sales/stats-section";
+import { ViewVenteDialog } from "@/components/client/blocks/view-vente-dialog";
+import { AddVenteDialog } from "@/components/client/forms/add-vente-dialog";
+import { EditVenteDialog } from "@/components/client/forms/edit-vente-dialog";
+import { StatsSection } from "@/components/client/blocks/stats-section";
 
 
 // Composant pour une ligne de vente (mémorisé)

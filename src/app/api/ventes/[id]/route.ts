@@ -39,7 +39,7 @@ export async function GET(
         v.type
       FROM ventes v
       WHERE v.id = ?
-    `, [venteId]) as [any[], any];
+    `, [venteId]) as [any[], any[]];
 
     if (ventes.length === 0) {
       return NextResponse.json({ error: "Vente non trouvée" }, { status: 404 });
