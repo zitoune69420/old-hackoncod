@@ -135,7 +135,7 @@ export function StatsSection({ ventes, recentVentes }: StatsSectionProps) {
             </Card>
             <Card className="bg-neutral-100 border-neutral-200 dark:bg-neutral-900 dark:border-neutral-800/50 p-3 flex-1">
               <div className="flex items-center gap-2 h-full">
-                <p className="text-2xl font-bold ml-3">0 <span className="text-xs text-muted-foreground">Aujourd'hui</span></p>
+                <p className="text-2xl font-bold ml-3">0 <span className="text-xs text-muted-foreground">Aujourd&apos;hui</span></p>
               </div>
             </Card>
           </div>
