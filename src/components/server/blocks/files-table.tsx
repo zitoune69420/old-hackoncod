@@ -60,10 +60,20 @@ export function FilesTable({
           <TableHead>
             <Button
               variant="ghost"
+              onClick={() => onSort("id")}
+              className="flex items-center gap-1"
+            >
+            ID
+            <ArrowsUpDownIcon className="h-4 w-4" />
+            </Button>
+          </TableHead>
+          <TableHead>
+            <Button
+              variant="ghost"
               onClick={() => onSort("name")}
               className="flex items-center gap-1"
             >
-              Nom
+              Name
               <ArrowsUpDownIcon className="h-4 w-4" />
             </Button>
           </TableHead>
@@ -83,7 +93,7 @@ export function FilesTable({
               onClick={() => onSort("size")}
               className="flex items-center gap-1"
             >
-              Taille
+              Size
               <ArrowsUpDownIcon className="h-4 w-4" />
             </Button>
           </TableHead>
@@ -93,7 +103,7 @@ export function FilesTable({
               onClick={() => onSort("createdAt")}
               className="flex items-center gap-1"
             >
-              Date
+              Date of creation
               <ArrowsUpDownIcon className="h-4 w-4" />
             </Button>
           </TableHead>
@@ -103,6 +113,7 @@ export function FilesTable({
       <TableBody>
         {files.map((file) => (
           <TableRow key={file.id}>
+            <TableCell>{file.id}</TableCell>
             <TableCell className="font-medium">{file.name}</TableCell>
             <TableCell>{file.type}</TableCell>
             <TableCell>{formatFileSize(file.size)}</TableCell>

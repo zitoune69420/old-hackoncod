@@ -49,7 +49,7 @@ const VenteRow = React.memo(({
     </TableCell>
     <TableCell>
       <Badge variant={vente.type === 'compte' ? 'default' : 'secondary'}>
-        {vente.type === 'compte' ? 'Compte' : 'Cheat'}
+        {vente.type === 'compte' ? 'Account' : 'Cheat'}
       </Badge>
     </TableCell>
     <TableCell>
@@ -175,38 +175,8 @@ const ProductsSalesContent: React.FC<ProductsSalesClientProps> = ({ userRoles })
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 8;
 
-  // Cache persistant pour les infos Discord
+  // Cache persistant for Discord infos
   const discordCache = useRef<Record<string, DiscordUser>>({});
-  
-  const [newVente, setNewVente] = useState<NewVenteForm>({
-    title: '',
-    price: '',
-    price_without_benefit: '',
-    type: 'compte',
-    notes: '',
-    selled_by: '',
-    buy_by: '',
-    email: '',
-    login: '',
-    old_mdp: '',
-    new_mdp: '',
-    secret: '',
-    balance: '',
-    level: '',
-    country: '',
-    region: '',
-    origin: '',
-    last_activity: '',
-    register_date: '',
-    two_fa: false,
-    friends: '',
-    total_games: '',
-    total_skins: '',
-    cheat_key: '',
-    link: '',
-    help: '',
-    review: false
-  });
 
   const [editVente, setEditVente] = useState<NewVenteForm>({
     title: '',
@@ -332,7 +302,7 @@ const ProductsSalesContent: React.FC<ProductsSalesClientProps> = ({ userRoles })
       }
     });
 
-    toast.success('Vente supprimée avec succès');
+    toast.success('Sale deleted successfully');
     setVentes(ventes.filter(vente => vente.id !== id));
   }, [ventes]);
 
@@ -350,7 +320,7 @@ const ProductsSalesContent: React.FC<ProductsSalesClientProps> = ({ userRoles })
     setLoadingUsers(true);
     try {
       const response = await fetch("/api/ventes/users");
-      if (!response.ok) throw new Error("Erreur de chargement des utilisateurs");
+      if (!response.ok) throw new Error("Error loading users");
       const data = await response.json();
 
       const populatedUsers: AvailableUser[] = [];
@@ -365,8 +335,8 @@ const ProductsSalesContent: React.FC<ProductsSalesClientProps> = ({ userRoles })
 
       setAvailableUsers(populatedUsers);
     } catch (error) {
-      console.error("Erreur lors du chargement des utilisateurs:", error);
-      toast.error("Erreur lors du chargement des utilisateurs");
+      console.error("Error loading users:", error);
+      toast.error("Error loading users");
       throw error;
     } finally {
       setLoadingUsers(false);
@@ -392,7 +362,7 @@ const ProductsSalesContent: React.FC<ProductsSalesClientProps> = ({ userRoles })
         })
       });
 
-      if (!response.ok) throw new Error("Erreur lors de l'ajout");
+      if (!response.ok) throw new Error("Error adding sale");
 
       const addedVente = await response.json();
 
@@ -400,10 +370,10 @@ const ProductsSalesContent: React.FC<ProductsSalesClientProps> = ({ userRoles })
       const buyerInfo = addedVente.buy_by ? await fetchDiscordUser(addedVente.buy_by) : null;
 
       setVentes([{ ...addedVente, sellerInfo: sellerInfo || undefined, buyerInfo: buyerInfo || undefined }, ...ventes]);
-      toast.success('Vente ajoutée avec succès');
+      toast.success('Sale added successfully');
     } catch (error) {
       console.error('Error adding vente:', error);
-      toast.error("Erreur lors de l'ajout de la vente");
+      toast.error("Error adding sale");
       throw error;
     }
   }, [ventes, fetchDiscordUser]);
@@ -427,7 +397,7 @@ const ProductsSalesContent: React.FC<ProductsSalesClientProps> = ({ userRoles })
         })
       });
 
-      if (!response.ok) throw new Error("Erreur lors de la modification");
+      if (!response.ok) throw new Error("Error editing sale");
 
       const updatedVente = await response.json();
 
@@ -438,10 +408,10 @@ const ProductsSalesContent: React.FC<ProductsSalesClientProps> = ({ userRoles })
         buyerInfo: v.buyerInfo
       } : v));
 
-      toast.success('Vente modifiée avec succès');
+      toast.success('Sale edited successfully');
     } catch (error) {
       console.error('Error editing vente:', error);
-      toast.error("Erreur lors de la modification de la vente");
+      toast.error("Error editing sale");
       throw error;
     }
   }, [ventes]);
@@ -452,11 +422,11 @@ const ProductsSalesContent: React.FC<ProductsSalesClientProps> = ({ userRoles })
     const fetchRecent = async () => {
       try {
         const res = await fetch("https://api-hackoncod.vercel.app/api/ventes/last-days");
-        if (!res.ok) throw new Error("Erreur de chargement des stats");
+        if (!res.ok) throw new Error("Error loading stats");
         const data = await res.json();
         setRecentVentes(Array.isArray(data) ? data : []);
       } catch (e) {
-        toast.error("Erreur lors du chargement des statistiques");
+        toast.error("Error loading stats");
       }
     };
     fetchRecent();
@@ -473,7 +443,7 @@ const ProductsSalesContent: React.FC<ProductsSalesClientProps> = ({ userRoles })
       try {
         setLoading(true);
         const response = await fetch("/api/ventes");
-        if (!response.ok) throw new Error("Erreur de chargement");
+        if (!response.ok) throw new Error("Error loading");
         const data = await response.json();
 
         const uniqueUserIds = new Set<string>();
@@ -498,8 +468,8 @@ const ProductsSalesContent: React.FC<ProductsSalesClientProps> = ({ userRoles })
         setVentes(populatedVentes);
         setHasLoadedVentes(true);
       } catch (error) {
-        console.error("Erreur fetchVentes:", error);
-        toast.error("Erreur lors du chargement des ventes");
+        console.error("Error fetchVentes:", error);
+        toast.error("Error loading sales");
       } finally {
         setLoading(false);
       }
@@ -511,7 +481,7 @@ const ProductsSalesContent: React.FC<ProductsSalesClientProps> = ({ userRoles })
   if (!isAdmin) {
     return (
       <div className="p-6">
-        <p className="text-sm text-muted-foreground">Accès refusé.</p>
+        <p className="text-sm text-muted-foreground">Access denied.</p>
       </div>
     );
   }
@@ -538,7 +508,7 @@ const ProductsSalesContent: React.FC<ProductsSalesClientProps> = ({ userRoles })
             <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
             </svg>
-            Actualiser
+            Refresh
           </Button>
           <Button
             onClick={async () => {
@@ -557,12 +527,12 @@ const ProductsSalesContent: React.FC<ProductsSalesClientProps> = ({ userRoles })
             {isOpeningAddDialog ? (
               <>
                 <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent text-white" />
-                Chargement...
+                Loading...
               </>
             ) : (
               <>
                 <PlusIcon className="h-4 w-4" />
-                Ajouter une vente
+                Add a sale
               </>
             )}
           </Button>
@@ -577,11 +547,11 @@ const ProductsSalesContent: React.FC<ProductsSalesClientProps> = ({ userRoles })
             <div className="col-span-3">
               <Card className="bg-neutral-100 border-neutral-200 dark:bg-neutral-900 dark:border-neutral-800/50 h-full w-full">
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-base">Ventes des 7 derniers jours</CardTitle>
+                  <CardTitle className="text-base">Sales of the last 7 days</CardTitle>
                 </CardHeader>
                 <CardContent className="w-full px-4">
                   <div className="flex items-center justify-center h-32">
-                    <div className="text-sm text-muted-foreground">Chargement des statistiques...</div>
+                    <div className="text-sm text-muted-foreground">Loading stats...</div>
                   </div>
                 </CardContent>
               </Card>
@@ -589,22 +559,22 @@ const ProductsSalesContent: React.FC<ProductsSalesClientProps> = ({ userRoles })
             <div className="flex flex-col gap-1 h-full">
               <Card className="bg-neutral-100 border-neutral-200 dark:bg-neutral-900 dark:border-neutral-800/50 p-3 flex-1">
                 <div className="flex items-center gap-2 h-full">
-                  <p className="text-2xl font-bold ml-3">- <span className="text-xs text-muted-foreground">Ventes</span></p>
+                  <p className="text-2xl font-bold ml-3">- <span className="text-xs text-muted-foreground">Sales</span></p>
                 </div>
               </Card>
               <Card className="bg-neutral-100 border-neutral-200 dark:bg-neutral-900 dark:border-neutral-800/50 p-3 flex-1">
                 <div className="flex items-center gap-2 h-full">
-                  <p className="text-2xl font-bold ml-3">€0.00 <span className="text-xs text-muted-foreground">Prix total</span></p>
+                  <p className="text-2xl font-bold ml-3">€0.00 <span className="text-xs text-muted-foreground">Total price</span></p>
                 </div>
               </Card>
               <Card className="bg-neutral-100 border-neutral-200 dark:bg-neutral-900 dark:border-neutral-800/50 p-3 flex-1">
                 <div className="flex items-center gap-2 h-full">
-                  <p className="text-2xl font-bold ml-3 text-green-500">€0.00 <span className="text-xs text-muted-foreground">Bénéfice</span></p>
+                  <p className="text-2xl font-bold ml-3 text-green-500">€0.00 <span className="text-xs text-muted-foreground">Benefit</span></p>
                 </div>
               </Card>
               <Card className="bg-neutral-100 border-neutral-200 dark:bg-neutral-900 dark:border-neutral-800/50 p-3 flex-1">
                 <div className="flex items-center gap-2 h-full">
-                  <p className="text-2xl font-bold ml-3">- <span className="text-xs text-muted-foreground">Aujourd&apos;hui</span></p>
+                  <p className="text-2xl font-bold ml-3">- <span className="text-xs text-muted-foreground">Today</span></p>
                 </div>
               </Card>
             </div>
@@ -614,25 +584,25 @@ const ProductsSalesContent: React.FC<ProductsSalesClientProps> = ({ userRoles })
 
       <Card className="bg-neutral-100 border-neutral-200 dark:bg-neutral-900 dark:border-neutral-800/50">
         <CardHeader>
-          <CardTitle>Liste des Ventes</CardTitle>
+          <CardTitle>List of Sales</CardTitle>
         </CardHeader>
         <CardContent>
           {!hasLoadedVentes ? (
-            <div className="py-10 text-center text-sm text-muted-foreground">Chargement des ventes…</div>
+            <div className="py-10 text-center text-sm text-muted-foreground">Loading sales…</div>
           ) : (
             <>
               <Table>
                 <TableHeader>
                   <TableRow>
                     <TableHead>ID</TableHead>
-                    <TableHead>Titre</TableHead>
+                    <TableHead>Title</TableHead>
                     <TableHead>Type</TableHead>
-                    <TableHead>Prix</TableHead>
-                    <TableHead>Bénéfice</TableHead>
-                    <TableHead>Vendeur</TableHead>
-                    <TableHead>Acheteur</TableHead>
+                    <TableHead>Price</TableHead>
+                    <TableHead>Benefit</TableHead>
+                    <TableHead>Seller</TableHead>
+                    <TableHead>Buyer</TableHead>
                     <TableHead>Date</TableHead>
-                    <TableHead>Statut</TableHead>
+                    <TableHead>Status</TableHead>
                     <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
                 </TableHeader>

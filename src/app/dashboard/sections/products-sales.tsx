@@ -12,10 +12,10 @@ export async function ProductsSales() {
     <div className="space-y-6">
       <div className="space-y-2">
         <h1 className="text-3xl font-bold tracking-tight">
-          Toutes les Ventes
+          All Sales
         </h1>
         <p className="text-muted-foreground">
-          Gestion complète des ventes de comptes et cheats.
+          Complete management of accounts and cheats sales.
         </p>
       </div>
 

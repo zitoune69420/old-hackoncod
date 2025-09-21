@@ -58,7 +58,7 @@ export const AdminLogsClient: React.FC<AdminLogsClientProps> = ({ session, initi
       setTotal(typeof data?.total === "number" ? data.total : items.length);
     } catch (e: any) {
       console.error("Erreur fetchLogs:", e);
-      toast.error(`Impossible de récupérer les logs: ${e.message}`);
+      toast.error(`Impossible to retrieve logs: ${e.message}`);
     } finally {
       setLoading(false);
     }
@@ -81,8 +81,8 @@ export const AdminLogsClient: React.FC<AdminLogsClientProps> = ({ session, initi
     <div className="space-y-6 p-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold">Logs de sécurité</h1>
-          <p className="text-sm text-muted-foreground">Historique en lecture seule</p>
+          <h1 className="text-3xl font-bold">Security logs</h1>
+          <p className="text-sm text-muted-foreground">Read-only history</p>
         </div>
         <div className="flex gap-2">
           <div className="w-56">
@@ -105,7 +105,7 @@ export const AdminLogsClient: React.FC<AdminLogsClientProps> = ({ session, initi
           </div>
           <div className="self-end pb-0.5">
             <Button onClick={handleSearch} disabled={loading}>
-              Filtrer
+              Filter
             </Button>
           </div>
         </div>
@@ -113,17 +113,17 @@ export const AdminLogsClient: React.FC<AdminLogsClientProps> = ({ session, initi
 
       <Card className="bg-neutral-100 border-neutral-200 dark:bg-neutral-900 dark:border-neutral-800/50">
         <CardHeader>
-          <CardTitle>Liste des logs</CardTitle>
+          <CardTitle>List of logs</CardTitle>
         </CardHeader>
         <CardContent>
           {loading ? (
-            <div className="py-8 text-center text-sm text-muted-foreground">Chargement…</div>
+            <div className="py-8 text-center text-sm text-muted-foreground">Loading…</div>
           ) : (
             <>
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Date</TableHead>
+                    <TableHead>Date of creation</TableHead>
                     <TableHead>Action</TableHead>
                     <TableHead>Discord</TableHead>
                     <TableHead>IP</TableHead>
@@ -136,7 +136,7 @@ export const AdminLogsClient: React.FC<AdminLogsClientProps> = ({ session, initi
                   {logs.map((log) => (
                     <TableRow key={`${log.id}-${log.created_at}`} className="hover:bg-neutral-200 dark:hover:bg-neutral-900/50">
                       <TableCell className="whitespace-nowrap">
-                        {new Date(log.created_at).toLocaleString("fr-FR")}
+                        {new Date(log.created_at).toLocaleString("en-US")}
                       </TableCell>
                       <TableCell>{log.action_type}</TableCell>
                       <TableCell className="font-mono text-xs">{log.discord_id || "-"}</TableCell>

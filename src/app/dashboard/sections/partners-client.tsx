@@ -78,7 +78,7 @@ export default function PartnersClient({ userRoles }: PartnersClientProps) {
 
     const handleSendEmbed = async () => {
         if (!embed.title && !embed.description) {
-            toast.error("Titre ou description requis");
+            toast.error("Title or description required");
             return;
         }
 
@@ -94,17 +94,17 @@ export default function PartnersClient({ userRoles }: PartnersClientProps) {
         };
 
         if (embed.thumbnail && !validateUrl(embed.thumbnail)) {
-            toast.error("URL de thumbnail invalide");
+            toast.error("Invalid thumbnail URL");
             return;
         }
 
         if (embed.image && !validateUrl(embed.image)) {
-            toast.error("URL d'image invalide");
+            toast.error("Invalid image URL");
             return;
         }
 
         if (embed.author?.icon_url && !validateUrl(embed.author.icon_url)) {
-            toast.error("URL d'avatar invalide");
+            toast.error("Invalid avatar URL");
             return;
         }
 
@@ -140,13 +140,13 @@ export default function PartnersClient({ userRoles }: PartnersClientProps) {
             });
 
             if (response.ok) {
-                toast.success("Message envoyé avec succès!");
+                toast.success("Message sent successfully!");
                 
                 // Ajouter à l'historique
                 setMessageHistory(prev => [{
                     id: Date.now().toString(),
-                    title: embed.title || "Message sans titre",
-                    description: embed.description || "Message sans description",
+                    title: embed.title || "Message without title",
+                    description: embed.description || "Message without description",
                     timestamp: new Date(),
                     status: 'success'
                 }, ...prev]);
@@ -166,19 +166,19 @@ export default function PartnersClient({ userRoles }: PartnersClientProps) {
                 setSelectedPartner("infarcted");
             } else {
                 const error = await response.json();
-                toast.error(`Erreur: ${error.message || "Erreur lors de l'envoi"}`);
+                toast.error(`Error: ${error.message || "Error sending message"}`);
                 
                 // Ajouter à l'historique même en cas d'erreur
                 setMessageHistory(prev => [{
                     id: Date.now().toString(),
-                    title: embed.title || "Message sans titre",
-                    description: embed.description || "Message sans description",
+                    title: embed.title || "Message without title",
+                    description: embed.description || "Message without description",
                     timestamp: new Date(),
                     status: 'error'
                 }, ...prev]);
             }
         } catch (error) {
-            toast.error("Erreur lors de l'envoi du message");
+            toast.error("Error sending message");
         } finally {
             setLoading(false);
         }
@@ -188,9 +188,9 @@ export default function PartnersClient({ userRoles }: PartnersClientProps) {
         return (
             <div className="space-y-6">
                 <div className="flex flex-col items-center justify-center py-12">
-                    <h1 className="text-2xl font-bold mb-4">Accès refusé</h1>
+                    <h1 className="text-2xl font-bold mb-4">Access denied</h1>
                     <p className="text-center text-muted-foreground">
-                        Vous devez être un partenaire ou un administrateur pour accéder à cette section.
+                        You must be a partner or an administrator to access this section.
                     </p>
                 </div>
             </div>
@@ -202,11 +202,11 @@ export default function PartnersClient({ userRoles }: PartnersClientProps) {
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <div className="lg:col-span-1">
                     <div className="space-y-4">
-                        <h2 className="text-xl font-semibold">Créer un message</h2>
+                        <h2 className="text-xl font-semibold">Create a message</h2>
                         
                         {userRoles.isAdmin && (
                             <div className="space-y-2">
-                                <Label htmlFor="partner">Partenaire</Label>
+                                <Label htmlFor="partner">Partner</Label>
                                 <Select value={selectedPartner} onValueChange={setSelectedPartner}>
                                     <SelectTrigger className="w-full">
                                         <SelectValue />
@@ -222,10 +222,10 @@ export default function PartnersClient({ userRoles }: PartnersClientProps) {
                         )}
                         
                         <div className="space-y-2">
-                            <Label htmlFor="title">Titre</Label>
+                            <Label htmlFor="title">Title</Label>
                             <Input
                                 id="title"
-                                placeholder="Titre du message"
+                                placeholder="Title of the message"
                                 value={embed.title}
                                 onChange={(e) => setEmbed(prev => ({ ...prev, title: e.target.value }))}
                             />
@@ -235,7 +235,7 @@ export default function PartnersClient({ userRoles }: PartnersClientProps) {
                             <Label htmlFor="description">Description</Label>
                             <Textarea
                                 id="description"
-                                placeholder="Description du message"
+                                placeholder="Description of the message"
                                 value={embed.description}
                                 onChange={(e) => setEmbed(prev => ({ ...prev, description: e.target.value }))}
                                 rows={4}
@@ -243,7 +243,7 @@ export default function PartnersClient({ userRoles }: PartnersClientProps) {
                         </div>
 
                         <div className="space-y-2">
-                            <Label htmlFor="color">Couleur</Label>
+                            <Label htmlFor="color">Color</Label>
                             <Input
                                 id="color"
                                 type="color"
@@ -259,7 +259,7 @@ export default function PartnersClient({ userRoles }: PartnersClientProps) {
                                     checked={mentionEveryone}
                                     onChange={(e) => setMentionEveryone(e.target.checked)}
                                 />
-                                <span className="text-sm">Mentionner @everyone</span>
+                                <span className="text-sm">Mention @everyone</span>
                             </label>
                         </div>
 
@@ -267,7 +267,7 @@ export default function PartnersClient({ userRoles }: PartnersClientProps) {
                             <Label htmlFor="footer">Footer</Label>
                             <Input
                                 id="footer"
-                                placeholder="Texte du footer"
+                                placeholder="Text of the footer"
                                 value={embed.footer}
                                 onChange={(e) => setEmbed(prev => ({ ...prev, footer: e.target.value }))}
                             />
@@ -296,10 +296,10 @@ export default function PartnersClient({ userRoles }: PartnersClientProps) {
                         </div>
 
                         <div className="space-y-2">
-                            <Label>Auteur</Label>
+                            <Label>Author</Label>
                             <div className="space-y-2">
                                 <Input
-                                    placeholder="Nom de l'auteur"
+                                    placeholder="Name of the author"
                                     value={embed.author?.name || ""}
                                     onChange={(e) => setEmbed(prev => ({ 
                                         ...prev, 
@@ -307,7 +307,7 @@ export default function PartnersClient({ userRoles }: PartnersClientProps) {
                                     }))}
                                 />
                                 <Input
-                                    placeholder="Avatar URL"
+                                    placeholder="Avatar URL of the author"
                                     value={embed.author?.icon_url || ""}
                                     onChange={(e) => setEmbed(prev => ({ 
                                         ...prev, 
@@ -319,20 +319,20 @@ export default function PartnersClient({ userRoles }: PartnersClientProps) {
 
                         <div className="space-y-2">
                             <div className="flex items-center justify-between">
-                                <Label>Champs</Label>
+                                <Label>Fields</Label>
                                 <Button 
                                     type="button" 
                                     variant="outline" 
                                     size="sm"
                                     onClick={handleAddField}
                                 >
-                                    Ajouter
+                                    Add
                                 </Button>
                             </div>
                             {embed.fields?.map((field, index) => (
                                 <div key={index} className="border rounded-md p-3 space-y-2">
                                     <div className="flex items-center justify-between">
-                                        <span className="text-sm font-medium">Champ {index + 1}</span>
+                                        <span className="text-sm font-medium">Field {index + 1}</span>
                                         <Button 
                                             type="button" 
                                             variant="destructive" 
@@ -343,12 +343,12 @@ export default function PartnersClient({ userRoles }: PartnersClientProps) {
                                         </Button>
                                     </div>
                                     <Input
-                                        placeholder="Nom du champ"
+                                        placeholder="Name of the field"
                                         value={field.name}
                                         onChange={(e) => handleFieldChange(index, 'name', e.target.value)}
                                     />
                                     <Textarea
-                                        placeholder="Valeur du champ"
+                                        placeholder="Value of the field"
                                         value={field.value}
                                         onChange={(e) => handleFieldChange(index, 'value', e.target.value)}
                                         rows={2}
@@ -371,7 +371,7 @@ export default function PartnersClient({ userRoles }: PartnersClientProps) {
                             className="w-full flex items-center gap-2"
                         >
                             <PaperAirplaneIcon className="h-4 w-4" />
-                            {loading ? "Envoi..." : "Envoyer"}
+                            {loading ? "Sending..." : "Send"}
                         </Button>
                     </div>
                 </div>
@@ -380,7 +380,7 @@ export default function PartnersClient({ userRoles }: PartnersClientProps) {
                     <div className="space-y-6">
                         {/* Section Prévisualisation */}
                         <div className="space-y-4">
-                            <h2 className="text-xl font-semibold">Prévisualisation</h2>
+                            <h2 className="text-xl font-semibold">Preview</h2>
                             {mentionEveryone && (
                                 <div className="mb-2 text-blue-500 text-sm font-medium">
                                     @everyone
@@ -394,7 +394,7 @@ export default function PartnersClient({ userRoles }: PartnersClientProps) {
                                 {embed.thumbnail && (
                                     <img 
                                         src={embed.thumbnail} 
-                                        alt="Thumbnail" 
+                                        alt="Thumbnail of the embed" 
                                         className="absolute top-4 right-4 w-20 h-20 object-cover rounded"
                                     />
                                 )}
@@ -405,7 +405,7 @@ export default function PartnersClient({ userRoles }: PartnersClientProps) {
                                             {embed.author.icon_url && (
                                                 <img 
                                                     src={embed.author.icon_url} 
-                                                    alt="Author" 
+                                                    alt="Author of the embed" 
                                                     className="w-5 h-5 rounded-full"
                                                 />
                                             )}
@@ -449,10 +449,10 @@ export default function PartnersClient({ userRoles }: PartnersClientProps) {
 
                         {/* Section Historique */}
                         <div className="space-y-4">
-                            <h2 className="text-xl font-semibold">Historique des messages</h2>
+                            <h2 className="text-xl font-semibold">History of messages</h2>
 
                             {messageHistory.length === 0 ? (
-                                <p className="text-muted-foreground">Aucun message envoyé pour le moment.</p>
+                                <p className="text-muted-foreground">No message sent yet.</p>
                             ) : (
                                 <div className="space-y-3 max-h-96 overflow-y-auto">
                                     {messageHistory.map((message) => (
@@ -465,10 +465,10 @@ export default function PartnersClient({ userRoles }: PartnersClientProps) {
                                                             ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300'
                                                             : 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300'
                                                     }`}>
-                                                        {message.status === 'success' ? 'Envoyé' : 'Erreur'}
+                                                        {message.status === 'success' ? 'Sent' : 'Error'}
                                                     </span>
                                                     <span className="text-xs text-muted-foreground">
-                                                        {message.timestamp.toLocaleString('fr-FR')}
+                                                        {message.timestamp.toLocaleString('en-US')}
                                                     </span>
                                                 </div>
                                             </div>

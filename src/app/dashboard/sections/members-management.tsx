@@ -12,10 +12,10 @@ export async function MembersManagement() {
     <div className="space-y-6">
       <div className="space-y-2">
         <h1 className="text-3xl font-bold tracking-tight">
-          Gestion des Membres
+          Members Management
         </h1>
         <p className="text-muted-foreground">
-          Gérez la liste manuelle des membres pour les ventes.
+          Manage the manual list of members for sales.
         </p>
       </div>
 

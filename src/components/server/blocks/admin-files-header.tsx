@@ -14,9 +14,9 @@ export function AdminFilesHeader({ searchTerm, onSearchChange, onUploadClick }: 
     <div className="flex justify-between items-center">
       <div className="flex justify-between items-center">
         <div>
-          <h1 className="text-3xl font-bold">Gestionnaire de fichiers</h1>
+          <h1 className="text-3xl font-bold">Files manager</h1>
           <p className="text-sm text-muted-foreground">
-            Gérez tous les fichiers uploadés
+            Manage all uploaded files
           </p>
         </div>
       </div>
@@ -28,7 +28,7 @@ export function AdminFilesHeader({ searchTerm, onSearchChange, onUploadClick }: 
         <div className="relative w-64">
           <MagnifyingGlassIcon className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="Rechercher..."
+            placeholder="Search..."
             value={searchTerm}
             onChange={(e) => onSearchChange(e.target.value)}
             className="pl-8"

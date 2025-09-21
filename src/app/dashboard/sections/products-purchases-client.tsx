@@ -125,25 +125,25 @@ export function ProductsPurchasesClient({ session }: ProductsPurchasesClientProp
 		<div className="space-y-6">
 			<Card className="bg-neutral-100 border-neutral-200 dark:bg-neutral-900 dark:border-neutral-800/50">
 				<CardHeader>
-					<CardTitle>Liste de vos Achats</CardTitle>
+					<CardTitle>List of your Purchases</CardTitle>
 				</CardHeader>
 				<CardContent>
 					{ventes.length === 0 ? (
 						<div className="text-center py-8">
-							<p className="text-muted-foreground">Aucun achat trouvé.</p>
+							<p className="text-muted-foreground">No purchases found.</p>
 						</div>
 					) : (
 						<Table>
 							<TableHeader>
 								<TableRow>
 									<TableHead>ID</TableHead>
-									<TableHead>Titre</TableHead>
+									<TableHead>Title</TableHead>
 									<TableHead>Type</TableHead>
-									<TableHead>Prix</TableHead>
-									<TableHead>Vendeur</TableHead>
-									<TableHead>Acheteur</TableHead>
+									<TableHead>Price</TableHead>
+									<TableHead>Seller</TableHead>
+									<TableHead>Buyer</TableHead>
 									<TableHead>Date</TableHead>
-									<TableHead>Statut</TableHead>
+									<TableHead>Status</TableHead>
 									<TableHead className="text-right">Actions</TableHead>
 								</TableRow>
 							</TableHeader>
@@ -163,7 +163,7 @@ export function ProductsPurchasesClient({ session }: ProductsPurchasesClientProp
 										</TableCell>
 										<TableCell>
 											<Badge variant={vente.type === 'compte' ? 'default' : 'secondary'} className={vente.type === 'compte' ? '' : 'px-3.5'}>
-												{vente.type === 'compte' ? 'Compte' : 'Cheat'}
+												{vente.type === 'compte' ? 'Account' : 'Cheat'}
 											</Badge>
 										</TableCell>
 										<TableCell>
@@ -175,7 +175,7 @@ export function ProductsPurchasesClient({ session }: ProductsPurchasesClientProp
 													{vente.sellerInfo.avatar && (
 														<img
 															src={vente.sellerInfo.avatar.link}
-															alt="Avatar vendeur"
+															alt="Avatar seller"
 															className="w-6 h-6 rounded-full"
 														/>
 													)}
@@ -195,7 +195,7 @@ export function ProductsPurchasesClient({ session }: ProductsPurchasesClientProp
 													{vente.buyerInfo.avatar && (
 														<img
 															src={vente.buyerInfo.avatar.link}
-															alt="Avatar acheteur"
+															alt="Avatar buyer"
 															className="w-6 h-6 rounded-full"
 														/>
 													)}
@@ -223,11 +223,11 @@ export function ProductsPurchasesClient({ session }: ProductsPurchasesClientProp
 										<TableCell>
 											{vente.buy_by ? (
 												<Badge variant="default" className="bg-green-500/20 text-green-400 border-green-500/30">
-													Acheté
+													Buyed
 												</Badge>
 											) : (
 												<Badge variant="outline" className="text-yellow-500 border-yellow-500/30">
-													En attente
+													Pending
 												</Badge>
 											)}
 										</TableCell>
@@ -264,11 +264,11 @@ export function ProductsPurchasesClient({ session }: ProductsPurchasesClientProp
 						<div className="space-y-6">
 							<div className="grid grid-cols-2 gap-4">
 								<div className="space-y-2">
-									<Label className="text-sm font-medium text-muted-foreground">Prix</Label>
+									<Label className="text-sm font-medium text-muted-foreground">Price</Label>
 									<p className="text-2xl font-bold text-green-500">{selectedVente.price}€</p>
 								</div>
 								<div className="space-y-2">
-									<Label className="text-sm font-medium text-muted-foreground">Date d&apos;achat</Label>
+									<Label className="text-sm font-medium text-muted-foreground">Date of purchase</Label>
 									<p className="text-sm pt-1">
 										{new Date(selectedVente.date).toLocaleDateString('fr-FR', {
 											year: 'numeric',
@@ -283,13 +283,13 @@ export function ProductsPurchasesClient({ session }: ProductsPurchasesClientProp
 
 							<div className="grid grid-cols-2 gap-4">
 								<div className="space-y-3">
-									<Label className="text-sm font-medium text-muted-foreground">Vendeur</Label>
+									<Label className="text-sm font-medium text-muted-foreground">Seller</Label>
 									{selectedVente.sellerInfo ? (
 										<div className="flex items-center gap-3 p-3 border rounded-lg bg-neutral-50 dark:bg-neutral-900/50">
 											{selectedVente.sellerInfo.avatar && (
 												<img
 													src={selectedVente.sellerInfo.avatar.link}
-													alt="Avatar vendeur"
+													alt="Avatar seller"
 													className="w-10 h-10 rounded-full"
 												/>
 											)}
@@ -306,13 +306,13 @@ export function ProductsPurchasesClient({ session }: ProductsPurchasesClientProp
 								</div>
 
 								<div className="space-y-3">
-									<Label className="text-sm font-medium text-muted-foreground">Acheteur</Label>
+									<Label className="text-sm font-medium text-muted-foreground">Buyer</Label>
 									{selectedVente.buyerInfo ? (
 										<div className="flex items-center gap-3 p-3 border rounded-lg bg-neutral-50 dark:bg-neutral-900/50">
 											{selectedVente.buyerInfo.avatar && (
 												<img
 													src={selectedVente.buyerInfo.avatar.link}
-													alt="Avatar acheteur"
+													alt="Avatar buyer"
 													className="w-10 h-10 rounded-full"
 												/>
 											)}
@@ -327,7 +327,7 @@ export function ProductsPurchasesClient({ session }: ProductsPurchasesClientProp
 										</div>
 									) : (
 										<div className="p-3 border rounded-lg bg-neutral-50 dark:bg-neutral-900/50">
-											<div className="text-sm text-muted-foreground">Non vendu</div>
+											<div className="text-sm text-muted-foreground">Not sold</div>
 										</div>
 									)}
 								</div>
@@ -346,7 +346,7 @@ export function ProductsPurchasesClient({ session }: ProductsPurchasesClientProp
 							{/* Détails selon le type */}
 							{selectedVente.type === 'compte' && selectedVente.compte && (
 								<div className="space-y-3">
-									<h3 className="text-sm font-medium text-muted-foreground">Détails du Compte</h3>
+									<h3 className="text-sm font-medium text-muted-foreground">Details of the Account</h3>
 
 									<div className="grid grid-cols-2 gap-4 bg-neutral-900/50 p-4 rounded-lg border border-neutral-800">
 										<div className="space-y-1">
@@ -359,11 +359,11 @@ export function ProductsPurchasesClient({ session }: ProductsPurchasesClientProp
 										</div>
 										<div className="space-y-1">
 											<p className="text-sm font-mono font-bold">{selectedVente.compte.old_mdp}</p>
-											<Label className="text-xs text-muted-foreground">Ancien mot de passe</Label>
+											<Label className="text-xs text-muted-foreground">Old password</Label>
 										</div>
 										<div className="space-y-1">
 											<p className="text-sm font-mono font-bold">{selectedVente.compte.new_mdp}</p>
-											<Label className="text-xs text-muted-foreground">Nouveau mot de passe</Label>
+											<Label className="text-xs text-muted-foreground">New password</Label>
 										</div>
 									</div>
 
@@ -371,14 +371,14 @@ export function ProductsPurchasesClient({ session }: ProductsPurchasesClientProp
 										<div className="grid grid-cols-3 gap-4">
 											<div className="space-y-1">
 												<p className="text-sm font-bold">{selectedVente.compte.level}</p>
-												<Label className="text-xs text-muted-foreground">Niveau</Label>
+												<Label className="text-xs text-muted-foreground">Level</Label>
 											</div>
 											<div className="space-y-1">
 												<p className="text-sm font-bold text-green-500">{selectedVente.compte.balance}€</p>
-												<Label className="text-xs text-muted-foreground">Solde</Label>
+												<Label className="text-xs text-muted-foreground">Balance</Label>
 											</div>
 											<div className="space-y-1">
-												<p className="text-sm font-bold">{selectedVente.compte.two_fa ? 'Activé' : 'Désactivé'}</p>
+												<p className="text-sm font-bold">{selectedVente.compte.two_fa ? 'Activated' : 'Disabled'}</p>
 												<Label className="text-xs text-muted-foreground">2FA</Label>
 											</div>
 										</div>
@@ -386,22 +386,22 @@ export function ProductsPurchasesClient({ session }: ProductsPurchasesClientProp
 										<div className="grid grid-cols-3 gap-4">
 											<div className="space-y-1 col-span-1">
 												<p className="text-sm font-bold">{selectedVente.compte.country}</p>
-												<Label className="text-xs text-muted-foreground">Pays</Label>
+												<Label className="text-xs text-muted-foreground">Country</Label>
 											</div>
 											<div className="space-y-1 col-span-1">
 												<p className="text-sm font-bold">{selectedVente.compte.region}</p>
-												<Label className="text-xs text-muted-foreground">Région</Label>
+												<Label className="text-xs text-muted-foreground">Region</Label>
 											</div>
 										</div>
 
 										<div className="grid grid-cols-3 gap-4">
 											<div className="space-y-1">
 												<p className="text-sm font-bold">{selectedVente.compte.friends}</p>
-												<Label className="text-xs text-muted-foreground">Amis</Label>
+												<Label className="text-xs text-muted-foreground">Friends</Label>
 											</div>
 											<div className="space-y-1">
 												<p className="text-sm font-bold">{selectedVente.compte.total_games}</p>
-												<Label className="text-xs text-muted-foreground">Jeux</Label>
+												<Label className="text-xs text-muted-foreground">Games</Label>
 											</div>
 											<div className="space-y-1">
 												<p className="text-sm font-bold">{selectedVente.compte.total_skins}</p>
@@ -413,7 +413,7 @@ export function ProductsPurchasesClient({ session }: ProductsPurchasesClientProp
 									<div className="bg-neutral-900/50 p-4 rounded-lg border border-neutral-800">
 										<div className="space-y-1">
 											<p className="text-sm font-bold">{selectedVente.compte.secret}</p>
-											<Label className="text-xs text-muted-foreground">Question secrète</Label>
+											<Label className="text-xs text-muted-foreground">Secret question</Label>
 										</div>
 
 										<div className="grid grid-cols-2 gap-4 mt-4">
@@ -424,7 +424,7 @@ export function ProductsPurchasesClient({ session }: ProductsPurchasesClientProp
 														'Inconnue'
 													}
 												</p>
-												<Label className="text-xs text-muted-foreground">Dernière activité</Label>
+												<Label className="text-xs text-muted-foreground">Last activity</Label>
 											</div>
 											<div className="space-y-1">
 												<p className="text-sm font-bold">
@@ -433,7 +433,7 @@ export function ProductsPurchasesClient({ session }: ProductsPurchasesClientProp
 														'Inconnue'
 													}
 												</p>
-												<Label className="text-xs text-muted-foreground">Date d&apos;inscription</Label>
+												<Label className="text-xs text-muted-foreground">Registration date</Label>
 											</div>
 										</div>
 									</div>
@@ -441,7 +441,7 @@ export function ProductsPurchasesClient({ session }: ProductsPurchasesClientProp
 									<div className="bg-neutral-900/50 p-4 rounded-lg border border-neutral-800">
 										<div className="space-y-1">
 											<p className="text-sm font-bold">{selectedVente.compte.origin}</p>
-											<Label className="text-xs text-muted-foreground">Origine</Label>
+											<Label className="text-xs text-muted-foreground">Origin</Label>
 										</div>
 									</div>
 								</div>
@@ -449,7 +449,7 @@ export function ProductsPurchasesClient({ session }: ProductsPurchasesClientProp
 
 							{selectedVente.type === 'cheat' && selectedVente.cheat && (
 								<div className="space-y-3">
-									<h3 className="text-sm font-medium text-muted-foreground">Détails du Cheat</h3>
+									<h3 className="text-sm font-medium text-muted-foreground">Details of the Cheat</h3>
 
 									<div className="bg-neutral-900/50 p-4 rounded-lg border border-neutral-800">
 										<div className="grid grid-cols-3 gap-4">
@@ -457,11 +457,11 @@ export function ProductsPurchasesClient({ session }: ProductsPurchasesClientProp
 												<p className="text-sm font-mono font-bold">
 													{selectedVente.cheat.cheat_key}
 												</p>
-												<Label className="text-xs text-muted-foreground">Clé d&apos;activation</Label>
+												<Label className="text-xs text-muted-foreground">Activation key</Label>
 											</div>
 											<div className="space-y-1 col-span-1">
-												<p className="text-sm font-bold">{selectedVente.cheat.review ? 'Positif' : 'Négatif'}</p>
-												<Label className="text-xs text-muted-foreground">Avis</Label>
+												<p className="text-sm font-bold">{selectedVente.cheat.review ? 'Positive' : 'Negative'}</p>
+												<Label className="text-xs text-muted-foreground">Review</Label>
 											</div>
 										</div>
 
@@ -474,13 +474,13 @@ export function ProductsPurchasesClient({ session }: ProductsPurchasesClientProp
 											>
 												{selectedVente.cheat.link}
 											</a>
-											<Label className="text-xs text-muted-foreground">Lien de téléchargement</Label>
+											<Label className="text-xs text-muted-foreground">Download link</Label>
 										</div>
 									</div>
 
 									<div className="bg-neutral-900/50 p-4 rounded-lg border border-neutral-800 space-y-1">
 										<pre className="text-sm text-neutral-200 whitespace-pre-wrap">{selectedVente.cheat.help}</pre>
-										<Label className="text-xs text-muted-foreground">Instructions d&apos;aide</Label>
+										<Label className="text-xs text-muted-foreground">Help instructions</Label>
 									</div>
 								</div>
 							)}

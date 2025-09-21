@@ -93,9 +93,9 @@ export const AdminFilesClient: React.FC<AdminFilesClientProps> = ({ session, ini
     try {
       await deleteFile(id);
       setFiles(files.filter((file) => file.id !== id));
-      toast.success("Fichier supprimé avec succès");
+      toast.success("File deleted successfully");
     } catch (error) {
-      toast.error("Erreur lors de la suppression du fichier");
+      toast.error("Error deleting file");
     }
   };
 
@@ -111,7 +111,7 @@ export const AdminFilesClient: React.FC<AdminFilesClientProps> = ({ session, ini
       window.URL.revokeObjectURL(url);
       document.body.removeChild(a);
     } catch (error) {
-      toast.error("Erreur lors du téléchargement du fichier");
+      toast.error("Error downloading file");
     }
   };
 
@@ -120,21 +120,21 @@ export const AdminFilesClient: React.FC<AdminFilesClientProps> = ({ session, ini
       const url = await copyFileLink(file.id);
       const fullUrl = `${window.location.origin}${url}`;
       await navigator.clipboard.writeText(fullUrl);
-      toast.success("Lien copié dans le presse-papier");
+      toast.success("Link copied to clipboard");
     } catch (error) {
-      toast.error("Erreur lors de la copie du lien");
+      toast.error("Error copying link");
     }
   };
 
   const handleUpload = async (file: globalThis.File) => {
     try {
       await uploadFile(file);
-      toast.success("Fichier uploadé avec succès");
+      toast.success("File uploaded successfully");
       setIsUploadOpen(false);
       const response = await getAllFiles();
       setFiles(response);
     } catch (error) {
-      toast.error("Erreur lors de l'upload du fichier");
+      toast.error("Error uploading file");
     }
   };
 
@@ -185,7 +185,7 @@ export const AdminFilesClient: React.FC<AdminFilesClientProps> = ({ session, ini
             </DialogTrigger>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>Upload de fichier</DialogTitle>
+                <DialogTitle>Upload file</DialogTitle>
               </DialogHeader>
               <div className="mt-4">
                 <Input
@@ -239,13 +239,13 @@ export const AdminFilesClient: React.FC<AdminFilesClientProps> = ({ session, ini
                       {/* Logique de pagination intelligente */}
                       {(() => {
                         const pages = [];
-                        const showPages = 5; // Nombre de pages à afficher autour de la page actuelle
+                        const showPages = 5; // Number of pages to display around the current page
                         const halfShow = Math.floor(showPages / 2);
                         
                         let startPage = Math.max(1, currentPage - halfShow);
                         let endPage = Math.min(totalPages, currentPage + halfShow);
                         
-                        // Ajuster si on est proche du début ou de la fin
+                        // Adjust if we are close to the beginning or end
                         if (currentPage <= halfShow) {
                           endPage = Math.min(totalPages, showPages);
                         }
@@ -266,7 +266,7 @@ export const AdminFilesClient: React.FC<AdminFilesClientProps> = ({ session, ini
                             </PaginationItem>
                           );
                           
-                          // Ellipsis si nécessaire
+                          // Ellipsis if necessary
                           if (startPage > 2) {
                             pages.push(
                               <PaginationItem key="ellipsis-start">
@@ -276,7 +276,7 @@ export const AdminFilesClient: React.FC<AdminFilesClientProps> = ({ session, ini
                           }
                         }
                         
-                        // Pages autour de la page actuelle
+                        // Pages around the current page
                         for (let i = startPage; i <= endPage; i++) {
                           pages.push(
                             <PaginationItem key={i}>
@@ -290,9 +290,9 @@ export const AdminFilesClient: React.FC<AdminFilesClientProps> = ({ session, ini
                           );
                         }
                         
-                        // Dernière page
+                        // Last page
                         if (endPage < totalPages) {
-                          // Ellipsis si nécessaire
+                          // Ellipsis if necessary
                           if (endPage < totalPages - 1) {
                             pages.push(
                               <PaginationItem key="ellipsis-end">
