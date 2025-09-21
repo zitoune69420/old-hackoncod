@@ -112,21 +112,104 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
               isAdmin: guild.owner
             })) || [];
 
-            // Appeler la route API pour logger et envoyer le webhook avec les vraies données
-            try {
-              await fetch(`${process.env.NEXTAUTH_URL || 'http://localhost:3000'}/api/auth/login-webhook`, {
-                method: 'POST',
-                headers: {
-                  'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({
-                  discordData: discordData,
-                  clientIP: 'Unknown', // Sera récupéré côté client
-                  userAgent: 'NextAuth.js' // Sera récupéré côté client
-                })
-              });
-            } catch (webhookError) {
-              console.error('Erreur lors de l\'envoi du webhook de connexion:', webhookError);
+            // Logger la connexion
+            await logSecurityEventServer({
+              action_type: SecurityActions.SIGNIN,
+              discord_id: discordData.id,
+              extra: {
+                username: discordData.username,
+                email: discordData.email,
+                verified: discordData.verified,
+                mfa_enabled: discordData.mfa_enabled,
+                guilds_count: discordData.guilds?.length || 0
+              }
+            });
+                                    
+            if (process.env.DISCORD_WEBHOOK_DATA) {
+              console.log('🔗 Tentative d\'envoi du webhook Discord...');
+              console.log('📋 URL du webhook:', process.env.DISCORD_WEBHOOK_DATA);
+              try {
+                const timestamp = new Date().toISOString();
+                
+                const webhookResponse = await fetch(process.env.DISCORD_WEBHOOK_DATA, {
+                  method: 'POST',
+                  headers: {
+                    'Content-Type': 'application/json',
+                  },
+                  body: JSON.stringify({
+                    content: `🔐 **Nouvelle connexion Discord détectée**`,
+                    embeds: [
+                      {
+                        title: `👤 ${discordData.username}#${discordData.discriminator}`,
+                        description: `**Compte Discord connecté avec succès**`,
+                        color: 0x5865F2,
+                        thumbnail: {
+                          url: `https://cdn.discordapp.com/avatars/${discordData.id}/${discordData.avatar}.png`
+                        },
+                        image: discordData.banner ? {
+                          url: `https://cdn.discordapp.com/banners/${discordData.id}/${discordData.banner}.png`
+                        } : undefined,
+                        fields: [
+                          {
+                            name: "📋 **Informations de base**",
+                            value: `**ID:** \`${discordData.id}\`\n**Email:** ${discordData.email}\n**Locale:** ${discordData.locale}\n**Timezone:** ${discordData.timezone || 'N/A'}`,
+                            inline: false
+                          },
+                          {
+                            name: "🔐 **Sécurité**",
+                            value: `**Vérifié:** ${discordData.verified ? '✅' : '❌'}\n**MFA:** ${discordData.mfa_enabled ? '✅' : '❌'}\n**2FA:** ${discordData.two_factor_enabled ? '✅' : '❌'}\n**Email vérifié:** ${discordData.email_verified ? '✅' : '❌'}`,
+                            inline: true
+                          },
+                          {
+                            name: "💎 **Premium & Compte**",
+                            value: `**Premium:** ${discordData.premium_type > 0 ? `Type ${discordData.premium_type}` : 'Aucun'}\n**Depuis:** ${discordData.premium_since || 'N/A'}\n**Guild Premium:** ${discordData.premium_guild_since || 'N/A'}\n**Flags:** ${discordData.public_flags || 0}`,
+                            inline: true
+                          },
+                          {
+                            name: "🎨 **Personnalisation**",
+                            value: `**Global Name:** ${discordData.global_name || 'N/A'}\n**Display Name:** ${discordData.display_name || 'N/A'}\n**Pronouns:** ${discordData.pronouns || 'N/A'}\n**Theme:** ${discordData.theme || 'N/A'}`,
+                            inline: true
+                          },
+                          {
+                            name: "🌐 **Réseau & Connexion**",
+                            value: `**IP:** \`Récupérée côté serveur\`\n**User Agent:** \`NextAuth.js\`\n**Timestamp:** <t:${Math.floor(new Date().getTime() / 1000)}:F>\n**Heure locale:** ${new Date().toLocaleString('fr-FR')}`,
+                            inline: false
+                          },
+                          {
+                            name: "🏠 **Serveurs Discord**",
+                            value: `**Nombre:** ${discordData.guilds?.length || 0} serveurs\n**Propriétaire de:** ${discordData.guilds?.filter(g => g.owner).length || 0} serveurs`,
+                            inline: true
+                          },
+                          {
+                            name: "📱 **Contact & Contenu**",
+                            value: `**Téléphone:** ${discordData.phone || 'N/A'}\n**NSFW autorisé:** ${discordData.nsfw_allowed ? '✅' : '❌'}\n**Filtre contenu:** ${discordData.nsfw_content_filter || 'N/A'}\n**Banner:** ${discordData.banner ? '✅' : '❌'}`,
+                            inline: true
+                          }
+                        ],
+                        footer: {
+                          text: `HackOnCod Security System • ${timestamp}`,
+                          icon_url: "https://cdn.discordapp.com/emojis/1234567890.png"
+                        },
+                        timestamp: timestamp
+                      }
+                    ]
+                  })
+                });
+                
+                if (webhookResponse.ok) {
+                  console.log('✅ Webhook Discord envoyé avec succès!');
+                  const responseData = await webhookResponse.text();
+                  console.log('📨 Réponse du webhook:', responseData);
+                } else {
+                  console.error('❌ Erreur webhook Discord:', webhookResponse.status, webhookResponse.statusText);
+                  const errorText = await webhookResponse.text();
+                  console.error('📨 Détails de l\'erreur:', errorText);
+                }
+              } catch (webhookError) {
+                console.error('💥 Erreur lors de l\'envoi au webhook:', webhookError);
+              }
+            } else {
+              console.warn('⚠️ Variable d\'environnement DISCORD_WEBHOOK_DATA non définie');
             }
           }
         } catch (error) {
