@@ -68,6 +68,8 @@ export default function Theme({ variant = "icon", className }: ThemeProps) {
         className
       )}
       onClick={cycleTheme}
+      aria-label="Toggle theme"
+      title="Toggle theme"
     >
       {variant === "icon" && getThemeIcon()}
       {variant === "icon-text" && (
