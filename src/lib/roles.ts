@@ -1,10 +1,10 @@
 import { auth } from '@/auth';
+import { DISCORD_ROLES } from '@/lib/config/roles';
 
-const TARGET_GUILD_ID = '1182223934276513893';
+const TARGET_GUILD_ID = DISCORD_ROLES.GUILD_ID;
 
-// Cache pour éviter les appels répétés
 const roleCache = new Map<string, { roles: string[], timestamp: number }>();
-const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
+const CACHE_DURATION = 5 * 60 * 1000;
 const pendingRequests = new Map<string, Promise<boolean>>();
 
 export async function hasRole(roleId: string): Promise<boolean> {
@@ -17,13 +17,11 @@ export async function hasRole(roleId: string): Promise<boolean> {
   const userId = session.user.id;
   const cacheKey = userId;
 
-  // Vérifier le cache d'abord
   const cached = roleCache.get(cacheKey);
   if (cached && Date.now() - cached.timestamp < CACHE_DURATION) {
     return cached.roles.includes(roleId);
   }
 
-  // Éviter les appels multiples simultanés
   if (pendingRequests.has(cacheKey)) {
     const result = await pendingRequests.get(cacheKey)!;
     return result;
@@ -42,21 +40,20 @@ export async function hasRole(roleId: string): Promise<boolean> {
 
 async function fetchUserRoles(userId: string, roleId: string): Promise<boolean> {
   try {
+    if (!process.env.DISCORD_BOT_TOKEN) {
+      console.error('❌ DISCORD_BOT_TOKEN non défini dans les variables d\'environnement');
+      return false;
+    }
+
     const response = await fetch(`https://discord.com/api/v10/guilds/${TARGET_GUILD_ID}/members/${userId}`, {
       headers: {
         Authorization: `Bot ${process.env.DISCORD_BOT_TOKEN}`,
       },
     });
 
-    if (!response.ok) {
-      console.error(`Erreur API Discord: ${response.status} ${response.statusText}`);
-      return false;
-    }
-
     const member = await response.json();
     const roles = member.roles || [];
 
-    // Mettre en cache
     roleCache.set(userId, {
       roles,
       timestamp: Date.now()
@@ -69,7 +66,6 @@ async function fetchUserRoles(userId: string, roleId: string): Promise<boolean> 
   }
 }
 
-// Fonction pour vider le cache (utile pour les tests ou en cas de problème)
 export function clearRoleCache(): void {
   roleCache.clear();
   pendingRequests.clear();

@@ -1,2 +1,40 @@
 import { handlers } from "@/auth"
-export const { GET, POST } = handlers
+import { storeRequestInfo } from "@/auth"
+import { NextRequest } from "next/server"
+
+// Wrapper pour capturer les informations de requête
+export async function GET(request: NextRequest) {
+  // Extraire l'IP et le User-Agent
+  const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+             request.headers.get('x-real-ip') ||
+             'unknown'
+  
+  const userAgent = request.headers.get('user-agent') || 'unknown'
+  
+  // Stocker les informations pour utilisation dans les callbacks
+  const tempId = `temp_${Date.now()}_${Math.random().toString(36).substring(7)}`
+  storeRequestInfo(tempId, ip, userAgent)
+  
+  // Ajouter l'ID aux headers
+  request.headers.set('x-temp-session-id', tempId)
+  
+  return handlers.GET(request)
+}
+
+export async function POST(request: NextRequest) {
+  // Extraire l'IP et le User-Agent
+  const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+             request.headers.get('x-real-ip') ||
+             'unknown'
+  
+  const userAgent = request.headers.get('user-agent') || 'unknown'
+  
+  // Stocker les informations pour utilisation dans les callbacks
+  const tempId = `temp_${Date.now()}_${Math.random().toString(36).substring(7)}`
+  storeRequestInfo(tempId, ip, userAgent)
+  
+  // Ajouter l'ID aux headers
+  request.headers.set('x-temp-session-id', tempId)
+  
+  return handlers.POST(request)
+}
