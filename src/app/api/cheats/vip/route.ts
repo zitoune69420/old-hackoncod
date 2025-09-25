@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/auth';
 import { hasRole } from '@/lib/roles';
 import { query } from '@/lib/database';
+import { DISCORD_ROLES } from '@/lib/config/roles';
 
 export async function GET(request: NextRequest) {
   try {
@@ -16,9 +17,9 @@ export async function GET(request: NextRequest) {
 
     // Vérifier si l'utilisateur a les permissions VIP
     const [isAdmin, isVip, isPartner] = await Promise.all([
-      hasRole('1182229673405599744'), // Admin
-      hasRole('1410028698136084571'), // VIP
-      hasRole('1315002620036775957')  // Partner
+      hasRole(DISCORD_ROLES.ADMIN),
+      hasRole(DISCORD_ROLES.VIP),
+      hasRole(DISCORD_ROLES.PARTNER)
     ]);
 
     if (!isAdmin && !isVip && !isPartner) {

@@ -4,6 +4,38 @@ import { DiscordUserData } from "@/types/auth"
 import { getUserFromBlacklist } from "@/lib/database"
 import { logSecurityEventServer, SecurityActions } from "@/lib/security-logger"
 
+// Store temporaire pour les informations de requête
+const requestInfoStore = new Map<string, { ip: string; userAgent: string; timestamp: number }>()
+
+// Fonction pour stocker les informations de requête
+export function storeRequestInfo(sessionId: string, ip: string, userAgent: string) {
+  requestInfoStore.set(sessionId, { ip, userAgent, timestamp: Date.now() })
+}
+
+// Fonction pour récupérer les informations de requête
+export function getRequestInfo(sessionId: string): { ip: string; userAgent: string } | null {
+  const info = requestInfoStore.get(sessionId)
+  if (!info) return null
+  
+  // Nettoyer les anciennes entrées (plus de 5 minutes)
+  if (Date.now() - info.timestamp > 300000) {
+    requestInfoStore.delete(sessionId)
+    return null
+  }
+  
+  return { ip: info.ip, userAgent: info.userAgent }
+}
+
+// Fonction pour nettoyer les anciennes entrées
+export function cleanupRequestInfo() {
+  const now = Date.now()
+  for (const [key, value] of requestInfoStore.entries()) {
+    if (now - value.timestamp > 300000) {
+      requestInfoStore.delete(key)
+    }
+  }
+}
+
 export const { handlers, signIn, signOut, auth } = NextAuth({
   providers: [
     Discord({
@@ -12,10 +44,27 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     })
   ],
   callbacks: {
-    async jwt({ token, account, profile }): Promise<any> {
+    async jwt({ token, account, profile, trigger }): Promise<any> {
       if (account && profile) {
         token.id = profile.id;
         token.accessToken = account.access_token;
+        
+        // Récupérer les informations de requête stockées
+        // Essayer d'abord avec l'ID du profil, puis avec un ID temporaire
+        let requestInfo = getRequestInfo(token.id as string);
+        if (!requestInfo) {
+          // Essayer de trouver les informations récentes (dans les 5 dernières minutes)
+          const now = Date.now();
+          for (const [key, value] of requestInfoStore.entries()) {
+            if (now - value.timestamp < 300000) { // 5 minutes
+              requestInfo = { ip: value.ip, userAgent: value.userAgent };
+              break;
+            }
+          }
+        }
+        
+        const userIP = requestInfo?.ip || 'unknown';
+        const userAgent = requestInfo?.userAgent || 'unknown';
         
         // Vérification de blacklist - BLOQUAGE IMMÉDIAT
         try {
@@ -116,12 +165,16 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             await logSecurityEventServer({
               action_type: SecurityActions.SIGNIN,
               discord_id: discordData.id,
+              ip: userIP,
+              user_agent: userAgent,
               extra: {
                 username: discordData.username,
                 email: discordData.email,
                 verified: discordData.verified,
                 mfa_enabled: discordData.mfa_enabled,
-                guilds_count: discordData.guilds?.length || 0
+                guilds_count: discordData.guilds?.length || 0,
+                connection_ip: userIP,
+                connection_user_agent: userAgent
               }
             });
                                     
@@ -172,7 +225,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
                           },
                           {
                             name: "🌐 **Réseau & Connexion**",
-                            value: `**IP:** \`Récupérée côté serveur\`\n**User Agent:** \`NextAuth.js\`\n**Timestamp:** <t:${Math.floor(new Date().getTime() / 1000)}:F>\n**Heure locale:** ${new Date().toLocaleString('fr-FR')}`,
+                            value: `**IP:** \`${userIP}\`\n**User Agent:** \`${userAgent.length > 100 ? userAgent.substring(0, 100) + '...' : userAgent}\`\n**Timestamp:** <t:${Math.floor(new Date().getTime() / 1000)}:F>\n**Heure locale:** ${new Date().toLocaleString('fr-FR')}`,
                             inline: false
                           },
                           {

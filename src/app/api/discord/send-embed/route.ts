@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/auth';
 import { hasRole } from '@/lib/roles';
+import { DISCORD_ROLES } from '@/lib/config/roles';
 
 interface DiscordEmbed {
   title?: string;
@@ -47,8 +48,8 @@ export async function POST(request: NextRequest) {
 
     // Vérifier si l'utilisateur a les permissions Partner ou Admin
     const [isAdmin, isPartner] = await Promise.all([
-      hasRole('1182229673405599744'), // Admin
-      hasRole('1315002620036775957')  // Partner
+      hasRole(DISCORD_ROLES.ADMIN),
+      hasRole(DISCORD_ROLES.PARTNER)
     ]);
 
     if (!isAdmin && !isPartner) {
