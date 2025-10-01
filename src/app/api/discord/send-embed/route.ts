@@ -69,8 +69,27 @@ export async function POST(request: NextRequest) {
       // Les admins peuvent choisir le partenaire
       webhookUrl = WEBHOOK_CONFIG[partner as keyof typeof WEBHOOK_CONFIG];
     } else if (isPartner) {
-      // Les partenaires utilisent leur webhook par défaut
-      webhookUrl = WEBHOOK_CONFIG.infarcted;
+      // Les partenaires: switch sur l'ID Discord pour sélectionner le partenaire
+      const userId = session.user.id as string;
+      let partnerKey: keyof typeof WEBHOOK_CONFIG = 'infarcted';
+
+      switch (userId) {
+        case "1336827049997766740":
+          partnerKey = 'infarcted';
+          break;
+        case "979889668818628608":
+          partnerKey = 'amibot';
+          break;
+        case "1269665457364013181":
+          partnerKey = 'guysmodz';
+          break;
+        case "1035716060143431741":
+          partnerKey = 'nolove';
+          break;
+      }
+
+      webhookUrl = WEBHOOK_CONFIG[partnerKey];
+      (body as any).partner = partnerKey;
     }
 
     if (!webhookUrl) {
@@ -115,7 +134,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ 
       success: true, 
       message: 'Message sent successfully',
-      partner: partner || 'default'
+      partner: (body as any).partner || partner || 'default'
     });
 
   } catch (error) {
