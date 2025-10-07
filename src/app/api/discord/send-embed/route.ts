@@ -46,11 +46,24 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Whitelist d'IDs partenaires autorisés (en plus du rôle PARTNER)
+    const allowedPartnerUserIds = [
+      '1336827049997766740', // infarcted
+      '979889668818628608',  // amibot
+      '1269665457364013181', // guysmodz
+      '1035716060143431741', // nolove
+      '1146104598482931742', // nolove (new)
+    ];
+
     // Vérifier si l'utilisateur a les permissions Partner ou Admin
-    const [isAdmin, isPartner] = await Promise.all([
+    const [isAdmin, isPartnerRole] = await Promise.all([
       hasRole(DISCORD_ROLES.ADMIN),
       hasRole(DISCORD_ROLES.PARTNER)
     ]);
+
+    const userId = session.user.id as string;
+    const isWhitelistedPartner = allowedPartnerUserIds.includes(userId);
+    const isPartner = isPartnerRole || isWhitelistedPartner;
 
     if (!isAdmin && !isPartner) {
       return NextResponse.json(
@@ -99,18 +112,39 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Préparer le payload Discord (specifier un type sinon le type discord est error)
-    const discordPayload: {
-      content?: string;
-      embeds?: DiscordEmbed[];
-    } = {};
-
-    if (content) {
-      discordPayload.content = content;
-    }
+    // Préparer et normaliser le payload Discord
+    const discordPayload: { content?: string; embeds?: any[] } = {};
+    if (content) discordPayload.content = content;
 
     if (embed && (embed.title || embed.description)) {
-      discordPayload.embeds = [embed];
+      const clean: any = {};
+      if (embed.title) clean.title = embed.title;
+      if (embed.description) clean.description = embed.description;
+
+      const c = (embed as any).color;
+      if (typeof c === 'number') clean.color = c;
+      else if (typeof c === 'string') {
+        const hex = c.startsWith('#') ? c.slice(1) : c;
+        const parsed = parseInt(hex, 16);
+        if (!Number.isNaN(parsed)) clean.color = parsed;
+      }
+
+      if ((embed as any).thumbnail) clean.thumbnail = { url: (embed as any).thumbnail };
+      if ((embed as any).image)     clean.image     = { url: (embed as any).image };
+      if ((embed as any).footer)    clean.footer    = { text: (embed as any).footer };
+
+      if ((embed as any).author?.name) {
+        clean.author = {
+          name: (embed as any).author.name,
+          ...((embed as any).author.icon_url && { icon_url: (embed as any).author.icon_url })
+        };
+      }
+
+      if (Array.isArray((embed as any).fields) && (embed as any).fields.length) {
+        clean.fields = (embed as any).fields.filter((f: any) => f && f.name && f.value);
+      }
+
+      discordPayload.embeds = [clean];
     }
 
     // Envoyer le message au webhook Discord
