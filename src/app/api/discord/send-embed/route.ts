@@ -29,7 +29,6 @@ interface RequestBody {
 
 // Configuration des webhooks par partenaire
 const WEBHOOK_CONFIG = {
-  infarcted: process.env.DISCORD_WEBHOOK_INFARCTED,
   amibot: process.env.DISCORD_WEBHOOK_AMIBOT,
   guysmodz: process.env.DISCORD_WEBHOOK_GUYZMODS,
   nolove: process.env.DISCORD_WEBHOOK_NOLOVE
@@ -48,7 +47,6 @@ export async function POST(request: NextRequest) {
 
     // Whitelist d'IDs partenaires autorisés (en plus du rôle PARTNER)
     const allowedPartnerUserIds = [
-      '1336827049997766740', // infarcted
       '979889668818628608',  // amibot
       '1269665457364013181', // guysmodz
       '1035716060143431741', // nolove
@@ -84,12 +82,9 @@ export async function POST(request: NextRequest) {
     } else if (isPartner) {
       // Les partenaires: switch sur l'ID Discord pour sélectionner le partenaire
       const userId = session.user.id as string;
-      let partnerKey: keyof typeof WEBHOOK_CONFIG = 'infarcted';
+      let partnerKey: keyof typeof WEBHOOK_CONFIG = 'amibot';
 
       switch (userId) {
-        case "1336827049997766740":
-          partnerKey = 'infarcted';
-          break;
         case "979889668818628608":
           partnerKey = 'amibot';
           break;
