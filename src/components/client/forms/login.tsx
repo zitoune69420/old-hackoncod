@@ -3,6 +3,8 @@
 import { Button } from "@/components/ui/button";
 import { signIn } from "next-auth/react";
 import { useEffect, useState } from "react";
+import Image from "next/image";
+import { DiscordLogo } from "@/components/server/layout/discord-logo";
 
 export default function Login() {
   const [mounted, setMounted] = useState(false);
@@ -18,7 +20,8 @@ export default function Login() {
       className="rounded-full"
       onClick={() => signIn("discord", { callbackUrl: "/dashboard" })}
     >
-      Log in with Discord
+      Log in with
+      <DiscordLogo width={70} height={20} className="mt-0.5" />
     </Button>
   );
 }

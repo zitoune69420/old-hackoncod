@@ -23,10 +23,11 @@ import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import Image from "next/image";
 import { MessageCircleDashed, User } from "lucide-react";
+import { DiscordLogo } from "./discord-logo";
 
 export async function NavUser() {
   const session = await auth();
-
+  
   if (!session?.user) {
     return (
       <SidebarMenu>
@@ -50,11 +51,9 @@ export async function NavUser() {
                 />
               </Avatar>
               <div className="grid flex-1 text-left text-sm leading-tight">
-                <span className="truncate font-semibold">
-                  Log in with Discord
-                </span>
-                <span className="truncate text-xs">
-                  Connect to Hack on COD to access your account
+                <span className="truncate font-semibold flex items-center gap-2">
+                  Log in with
+                  <DiscordLogo width={60} height={20} className="mt-1" inverted />
                 </span>
               </div>
               <EllipsisVerticalIcon className="ml-auto size-4" />

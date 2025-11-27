@@ -25,7 +25,7 @@ import {
   ArrowsUpDownIcon,
   ArrowDownTrayIcon,
 } from "@heroicons/react/24/outline";
-import { RotateCw, Gamepad2, Filter, Download } from "lucide-react";
+import { RotateCw, Gamepad2, Filter, Download, Lightbulb } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
 import {
@@ -39,6 +39,8 @@ import {
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
+import { SuggestDialog } from "@/components/client/forms/suggest-dialog";
+import { LoginDialog } from "@/components/client/forms/login-dialog";
 import { Cheat } from "@/types/cheat";
 
 type SortField = "id" | "name" | "mode" | "extension";
@@ -51,6 +53,7 @@ interface CheatsClientProps {
     isVip: boolean;
     isPartner: boolean;
   };
+  session: any;
 }
 
 
@@ -227,7 +230,7 @@ function useDebounce<T>(value: T, delay: number): T {
 }
 
 // Composant principal
-export default function CheatsClient({ games, userRoles }: CheatsClientProps) {
+export default function CheatsClient({ games, userRoles, session }: CheatsClientProps) {
   const [selectedGame, setSelectedGame] = useState<string>("");
   const [searchQuery, setSearchQuery] = useState("");
   const [sortField, setSortField] = useState<SortField>("name");
@@ -235,6 +238,8 @@ export default function CheatsClient({ games, userRoles }: CheatsClientProps) {
   const [currentPage, setCurrentPage] = useState(1);
   const [allCheats, setAllCheats] = useState<Cheat[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [showSuggestDialog, setShowSuggestDialog] = useState(false);
+  const [showLoginDialog, setShowLoginDialog] = useState(false);
   
   const itemsPerPage = 10;
   const debouncedSearchQuery = useDebounce(searchQuery, 300);
@@ -325,6 +330,29 @@ export default function CheatsClient({ games, userRoles }: CheatsClientProps) {
     toast.success("Cache cleared and data refreshed");
   };
 
+  const handleSuggestClick = () => {
+    if (!session?.user) {
+      setShowLoginDialog(true);
+    } else {
+      setShowSuggestDialog(true);
+    }
+  };
+
+  const handleSubmitSuggestion = async (suggestion: string, game?: string, requestGameAddition?: boolean) => {
+    const response = await fetch('/api/cheats/suggest', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ suggestion, game, requestGameAddition }),
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Failed to submit suggestion');
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="space-y-6">
@@ -369,13 +397,36 @@ export default function CheatsClient({ games, userRoles }: CheatsClientProps) {
 
   return (
     <div className="space-y-6">
-      <SearchAndFilters 
+      <div className="flex items-center gap-3">
+        <SearchAndFilters 
+          games={games}
+          selectedGame={selectedGame}
+          onGameChange={setSelectedGame}
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          onRefresh={handleRefresh}
+        />
+        <Button
+          variant="outline"
+          onClick={handleSuggestClick}
+          className="flex items-center gap-2 whitespace-nowrap"
+        >
+          <Lightbulb className="h-4 w-4" />
+          Suggest a Cheat
+        </Button>
+      </div>
+
+      <SuggestDialog
+        open={showSuggestDialog}
+        onOpenChange={setShowSuggestDialog}
+        type="cheat"
+        onSubmit={handleSubmitSuggestion}
         games={games}
-        selectedGame={selectedGame}
-        onGameChange={setSelectedGame}
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        onRefresh={handleRefresh}
+      />
+
+      <LoginDialog
+        open={showLoginDialog}
+        onOpenChange={setShowLoginDialog}
       />
       
           <Table>

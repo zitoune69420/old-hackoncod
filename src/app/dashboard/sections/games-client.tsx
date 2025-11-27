@@ -27,9 +27,12 @@ import {
   RotateCw, 
   ArrowUpDownIcon,
   Calendar,
-  Download
+  Download,
+  Lightbulb
 } from "lucide-react";
 import { toast } from "sonner";
+import { SuggestDialog } from "@/components/client/forms/suggest-dialog";
+import { LoginDialog } from "@/components/client/forms/login-dialog";
 
 import { Game } from "@/types/game";
 
@@ -39,6 +42,7 @@ interface GamesClientProps {
     isVip: boolean;
     isPartner: boolean;
   };
+  session: any;
 }
 
 type SortField = "id" | "title" | "updated_at";
@@ -194,7 +198,7 @@ function useDebounce<T>(value: T, delay: number): T {
   return debouncedValue;
 }
 
-export function GamesClient({ userRoles }: GamesClientProps) {
+export function GamesClient({ userRoles, session }: GamesClientProps) {
   const [allGames, setAllGames] = useState<Game[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isFromCache, setIsFromCache] = useState(false);
@@ -203,6 +207,8 @@ export function GamesClient({ userRoles }: GamesClientProps) {
   const [sortOrder, setSortOrder] = useState<SortOrder>("asc");
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(10);
+  const [showSuggestDialog, setShowSuggestDialog] = useState(false);
+  const [showLoginDialog, setShowLoginDialog] = useState(false);
 
   const { getCachedData, setCachedData, clearCache } = useGamesCache();
   const debouncedSearchQuery = useDebounce(searchQuery, 300);
@@ -312,6 +318,29 @@ export function GamesClient({ userRoles }: GamesClientProps) {
     loadGames();
   }, [clearCache, loadGames]);
 
+  const handleSuggestClick = () => {
+    if (!session?.user) {
+      setShowLoginDialog(true);
+    } else {
+      setShowSuggestDialog(true);
+    }
+  };
+
+  const handleSubmitSuggestion = async (suggestion: string, game?: string) => {
+    const response = await fetch('/api/games/suggest', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ suggestion }),
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Failed to submit suggestion');
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="space-y-6">
@@ -347,10 +376,32 @@ export function GamesClient({ userRoles }: GamesClientProps) {
 
   return (
     <div className="space-y-6">
-        <SearchAndFilters 
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
-          onRefresh={handleRefresh}
+        <div className="flex items-center gap-3">
+          <SearchAndFilters 
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            onRefresh={handleRefresh}
+          />
+          <Button
+            variant="outline"
+            onClick={handleSuggestClick}
+            className="flex items-center gap-2 whitespace-nowrap"
+          >
+            <Lightbulb className="h-4 w-4" />
+            Suggest a Game
+          </Button>
+        </div>
+
+        <SuggestDialog
+          open={showSuggestDialog}
+          onOpenChange={setShowSuggestDialog}
+          type="game"
+          onSubmit={handleSubmitSuggestion}
+        />
+
+        <LoginDialog
+          open={showLoginDialog}
+          onOpenChange={setShowLoginDialog}
         />
 
           <Table>

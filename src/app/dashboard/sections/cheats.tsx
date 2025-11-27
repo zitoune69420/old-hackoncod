@@ -1,3 +1,4 @@
+import { auth } from "@/auth";
 import { hasRole } from "@/lib/roles";
 import CheatsClient from "./cheats-client";
 
@@ -16,7 +17,9 @@ const GAMES = [
   "Call of Duty: World War 2",
 ];
 
-export async function Cheats() {  
+export async function Cheats() {
+  const session = await auth();
+  
   const [isAdmin, isVip, isPartner] = await Promise.all([
     hasRole('1182229673405599744'), 
     hasRole('1410028698136084571'), 
@@ -41,6 +44,7 @@ export async function Cheats() {
           isVip,
           isPartner
         }}
+        session={session}
       />
     </div>
   );

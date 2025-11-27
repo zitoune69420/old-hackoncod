@@ -20,7 +20,8 @@ export async function Games() {
         </p>
       </div>
       <GamesClient 
-        userRoles={{ isAdmin, isVip, isPartner }} 
+        userRoles={{ isAdmin, isVip, isPartner }}
+        session={session}
       />
     </div>
   );

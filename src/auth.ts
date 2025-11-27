@@ -1,7 +1,7 @@
 import NextAuth from "next-auth"
 import Discord from "next-auth/providers/discord"
 import { DiscordUserData } from "@/types/auth"
-import { getUserFromBlacklist } from "@/lib/database"
+import { getUserFromBlacklist, addUserToBlacklist } from "@/lib/database"
 import { logSecurityEventServer, SecurityActions } from "@/lib/security-logger"
 
 // Store temporaire pour les informations de requête
@@ -36,6 +36,48 @@ export function cleanupRequestInfo() {
   }
 }
 
+// Vérifier si un utilisateur est banni sur le Discord (via l'API des bans)
+async function isUserBannedOnDiscord(userId: string): Promise<boolean> {
+  const guildId = process.env.DISCORD_GUILD_ID
+  const botToken = process.env.DISCORD_BOT_TOKEN
+
+  if (!guildId || !botToken) {
+    console.warn("[BAN-CHECK] Discord ban check skipped: DISCORD_GUILD_ID or DISCORD_BOT_TOKEN not set")
+    return false
+  }
+
+  try {
+    const url = `https://discord.com/api/guilds/${guildId}/bans/${userId}`
+    const res = await fetch(url, {
+      method: "GET",
+      headers: {
+        Authorization: `Bot ${botToken.trim()}`,
+      },
+    })
+
+    if (res.status === 404) {
+      // 404 = pas banni
+      return false
+    }
+
+    if (res.ok) {
+      // 200 = banni
+      const banData = await res.json()
+      console.log(`[BAN-CHECK] User ${userId} is banned on Discord. Reason: ${banData.reason || 'No reason'}`)
+      return true
+    }
+
+    // Erreur (401, 403, etc.)
+    if (res.status === 401 || res.status === 403) {
+      console.error(`[BAN-CHECK] Failed to check ban for user ${userId}: ${res.status}`)
+    }
+    return false
+  } catch (error) {
+    console.error("[BAN-CHECK] Error checking Discord ban:", error)
+    return false
+  }
+}
+
 export const { handlers, signIn, signOut, auth } = NextAuth({
   providers: [
     Discord({
@@ -48,6 +90,8 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       if (account && profile) {
         token.id = profile.id;
         token.accessToken = account.access_token;
+
+        console.log("[AUTH-JWT] Starting JWT callback for user", profile.id)
         
         // Récupérer les informations de requête stockées
         // Essayer d'abord avec l'ID du profil, puis avec un ID temporaire
@@ -71,7 +115,24 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           if (profile.id) {
             const isBlacklisted = await getUserFromBlacklist(profile.id);
             if (isBlacklisted) {
-              // Marquer le token comme blacklisté
+              token.blacklisted = true;
+              return token;
+            }
+
+            // Vérification du ban Discord sur le serveur principal
+            const isBannedOnDiscord = await isUserBannedOnDiscord(profile.id as string);
+            if (isBannedOnDiscord) {
+              try {
+                await addUserToBlacklist(
+                  profile.id as string,
+                  "User is banned on the main Discord guild",
+                  "discord-ban-check"
+                );
+                console.log(`[BAN-CHECK] User ${profile.id} added to blacklist (banned on Discord)`);
+              } catch (error) {
+                console.error("Error adding user to blacklist after Discord ban check:", error);
+              }
+
               token.blacklisted = true;
               return token;
             }
