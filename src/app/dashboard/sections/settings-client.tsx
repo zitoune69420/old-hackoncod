@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -8,7 +8,17 @@ import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Save, Eye, EyeOff, Key } from "lucide-react";
 import { toast } from "sonner";
-import Theme from "@/components/client/blocks/theme";
+import { useTheme } from "next-themes";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { useColorTheme, type ColorTheme } from "@/hooks/use-color-theme";
+import { useBackgroundVariant, type BackgroundVariant } from "@/hooks/use-background-variant";
+import { Palette } from "lucide-react";
 
 interface SettingsClientProps {
   user?: {
@@ -19,19 +29,129 @@ interface SettingsClientProps {
 
 // Composant Theme Selector
 export function ThemeSelector() {
+  const { theme, setTheme } = useTheme();
+  const { colorTheme, setColorTheme, mounted: colorMounted } = useColorTheme();
+  const { backgroundVariant, setBackgroundVariant, mounted: bgMounted } = useBackgroundVariant();
+  const [mounted, setMounted] = useState(false);
   const [compactMode, setCompactMode] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const colorThemes: Array<{ value: ColorTheme; label: string; color: string }> = [
+    { value: "blue", label: "Bleu", color: "#5865F2" },
+    { value: "green", label: "Vert", color: "#57F287" },
+    { value: "violet", label: "Violet", color: "#EB459E" },
+    { value: "red", label: "Rouge", color: "#ED4245" },
+    { value: "orange", label: "Orange", color: "#FAA61A" },
+    { value: "pink", label: "Rose", color: "#FF73FA" },
+    { value: "cyan", label: "Cyan", color: "#00D9FF" },
+  ];
+
+  const backgroundVariants: Array<{ value: BackgroundVariant; label: string; description: string }> = [
+    { value: "default", label: "Par défaut", description: "Couleur de fond standard" },
+    { value: "dark", label: "Sombre", description: "Fond sombre standard (mode sombre)" },
+    { value: "darker", label: "Plus sombre", description: "Fond plus sombre (mode sombre)" },
+    { value: "darkest", label: "Très sombre", description: "Fond très sombre (mode sombre)" },
+    { value: "amoled", label: "AMOLED", description: "Fond noir pur pour écrans AMOLED (mode sombre)" },
+    { value: "light", label: "Clair", description: "Fond clair (mode clair)" },
+    { value: "lighter", label: "Plus clair", description: "Fond très clair (mode clair)" },
+  ];
+
+  const handleColorThemeChange = (value: string) => {
+    setColorTheme(value as ColorTheme);
+    const colorThemeLabel = colorThemes.find(t => t.value === value)?.label;
+    toast.success(`Couleur changée en ${colorThemeLabel}`);
+  };
+
+  const handleBackgroundVariantChange = (value: string) => {
+    setBackgroundVariant(value as BackgroundVariant);
+    const bgVariantLabel = backgroundVariants.find(t => t.value === value)?.label;
+    toast.success(`Couleur de fond changée en ${bgVariantLabel}`);
+
+    // Forcer le mode clair/sombre selon la variante choisie
+    if (value === "light" || value === "lighter") {
+      setTheme("light");
+    } else if (
+      value === "dark" ||
+      value === "darker" ||
+      value === "darkest" ||
+      value === "amoled"
+    ) {
+      setTheme("dark");
+    }
+  };
+
+  const currentColorTheme = colorThemes.find(t => t.value === colorTheme) || colorThemes[0];
+  const currentBgVariant = backgroundVariants.find(t => t.value === backgroundVariant) || backgroundVariants[0];
 
   return (
     <div className="space-y-4">
       <div className="space-y-2">
-        <Label htmlFor="theme">Theme</Label>
-        <div className="flex gap-2">
-          <Theme variant="icon-text" />
-        </div>
+        <Label htmlFor="color-theme">Couleur du thème</Label>
+        {colorMounted && mounted ? (
+          <Select value={colorTheme} onValueChange={handleColorThemeChange}>
+            <SelectTrigger id="color-theme" className="w-full">
+              <div className="flex items-center gap-2">
+                <div 
+                  className="h-4 w-4 rounded-full border-2 border-border" 
+                  style={{ backgroundColor: currentColorTheme.color }}
+                />
+                <SelectValue>
+                  {currentColorTheme.label}
+                </SelectValue>
+              </div>
+            </SelectTrigger>
+            <SelectContent>
+              {colorThemes.map((colorThemeOption) => (
+                <SelectItem key={colorThemeOption.value} value={colorThemeOption.value}>
+                  <div className="flex items-center gap-2">
+                    <div 
+                      className="h-4 w-4 rounded-full border-2 border-border" 
+                      style={{ backgroundColor: colorThemeOption.color }}
+                    />
+                    <span>{colorThemeOption.label}</span>
+                  </div>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        ) : (
+          <div className="h-9 w-full rounded-md border bg-muted animate-pulse" />
+        )}
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="background-variant">Couleur de fond</Label>
+        {bgMounted && mounted ? (
+          <Select value={backgroundVariant} onValueChange={handleBackgroundVariantChange}>
+            <SelectTrigger id="background-variant" className="w-full">
+              <div className="flex items-center gap-2">
+                <Palette className="h-4 w-4" />
+                <SelectValue>
+                  {currentBgVariant.label}
+                </SelectValue>
+              </div>
+            </SelectTrigger>
+            <SelectContent>
+              {backgroundVariants.map((bgVariantOption) => (
+                <SelectItem key={bgVariantOption.value} value={bgVariantOption.value}>
+                  <div className="flex flex-col gap-1">
+                    <span>{bgVariantOption.label}</span>
+                    <span className="text-xs text-muted-foreground">{bgVariantOption.description}</span>
+                  </div>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        ) : (
+          <div className="h-9 w-full rounded-md border bg-muted animate-pulse" />
+        )}
       </div>
       
       <div className="space-y-2">
-        <Label htmlFor="compact-mode">Compact Mode</Label>
+        <Label htmlFor="compact-mode">Mode Compact</Label>
         <div className="flex items-center space-x-2">
           <Switch 
             id="compact-mode" 
@@ -39,7 +159,7 @@ export function ThemeSelector() {
             onCheckedChange={setCompactMode}
           />
           <Label htmlFor="compact-mode" className="text-sm text-muted-foreground">
-            Use compact spacing and smaller text
+            Utiliser un espacement compact et un texte plus petit
           </Label>
         </div>
       </div>

@@ -1,6 +1,5 @@
 import { auth } from "@/auth";
 import { hasRole } from "@/lib/roles";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { 
@@ -15,8 +14,7 @@ import {
 import { 
   AppearanceSettings, 
   NotificationSettingsBlock, 
-  AccountSettingsBlock, 
-  SecuritySettingsBlock 
+  AccountSettingsBlock
 } from "./settings-client";
 
 export async function Settings() {

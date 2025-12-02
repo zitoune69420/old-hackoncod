@@ -16,7 +16,7 @@ export default async function Dashboard({ searchParams }: DashboardProps) {
 
     return (
         <>
-            <div className="h-screen w-screen dark:bg-neutral-900 bg-neutral-50 fixed top-0 left-0 z-10"></div>
+            <div className="h-screen w-screen bg-background fixed top-0 left-0 z-10"></div>
             <SidebarProvider>
                 <AppSidebar variant="inset" />
                 <SidebarInset className="z-30">
