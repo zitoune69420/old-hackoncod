@@ -95,12 +95,12 @@ export default function RootLayout({
                   
                   const savedBg = localStorage.getItem('background-variant');
                   const validBgVariants = ['default', 'dark', 'darker', 'darkest', 'amoled', 'light', 'lighter'];
-                  const bgVariant = validBgVariants.includes(savedBg) ? savedBg : 'default';
-                  if (bgVariant !== 'default') {
+                  const bgVariant = validBgVariants.includes(savedBg) ? savedBg : 'darker';
+                  if (bgVariant !== 'darker') {
                     document.documentElement.classList.add('bg-variant-' + bgVariant);
                   }
                 } catch (e) {
-                  document.documentElement.classList.add('theme-blue');
+                  document.documentElement.classList.add('theme-purple');
                 }
               })();
             `,

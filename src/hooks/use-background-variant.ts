@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 export type BackgroundVariant = "default" | "dark" | "darker" | "darkest" | "amoled" | "light" | "lighter";
 
 const BACKGROUND_VARIANT_KEY = "background-variant";
-const DEFAULT_BACKGROUND_VARIANT: BackgroundVariant = "default";
+const DEFAULT_BACKGROUND_VARIANT: BackgroundVariant = "darker";
 
 export function useBackgroundVariant() {
   const [backgroundVariant, setBackgroundVariantState] = useState<BackgroundVariant>(DEFAULT_BACKGROUND_VARIANT);
