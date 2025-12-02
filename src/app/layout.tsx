@@ -89,14 +89,20 @@ export default function RootLayout({
               (function() {
                 try {
                   const savedColor = localStorage.getItem('color-theme');
-                  const validColorThemes = ['blue', 'green', 'violet', 'red', 'orange', 'pink', 'cyan'];
-                  const colorTheme = validColorThemes.includes(savedColor) ? savedColor : 'blue';
+                  const validColorThemes = ['blue', 'green', 'purple', 'red', 'orange', 'pink', 'cyan'];
+                  let colorTheme = validColorThemes.includes(savedColor) ? savedColor : 'purple';
+                  if (!savedColor) {
+                    localStorage.setItem('color-theme', colorTheme);
+                  }
                   document.documentElement.classList.add('theme-' + colorTheme);
                   
                   const savedBg = localStorage.getItem('background-variant');
                   const validBgVariants = ['default', 'dark', 'darker', 'darkest', 'amoled', 'light', 'lighter'];
-                  const bgVariant = validBgVariants.includes(savedBg) ? savedBg : 'darker';
-                  if (bgVariant !== 'darker') {
+                  let bgVariant = validBgVariants.includes(savedBg) ? savedBg : 'darker';
+                  if (!savedBg) {
+                    localStorage.setItem('background-variant', bgVariant);
+                  }
+                  if (bgVariant !== 'default') {
                     document.documentElement.classList.add('bg-variant-' + bgVariant);
                   }
                 } catch (e) {

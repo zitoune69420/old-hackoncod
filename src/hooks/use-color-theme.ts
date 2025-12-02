@@ -18,6 +18,9 @@ export function useColorTheme() {
       setColorThemeState(saved);
       applyColorTheme(saved);
     } else {
+      // Initialiser à "purple" dans localStorage si pas présent
+      localStorage.setItem(COLOR_THEME_KEY, DEFAULT_COLOR_THEME);
+      setColorThemeState(DEFAULT_COLOR_THEME);
       applyColorTheme(DEFAULT_COLOR_THEME);
     }
   }, []);

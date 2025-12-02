@@ -19,6 +19,9 @@ export function useBackgroundVariant() {
       setBackgroundVariantState(saved);
       applyBackgroundVariant(saved);
     } else {
+      // Initialiser à "darker" dans localStorage si pas présent
+      localStorage.setItem(BACKGROUND_VARIANT_KEY, DEFAULT_BACKGROUND_VARIANT);
+      setBackgroundVariantState(DEFAULT_BACKGROUND_VARIANT);
       applyBackgroundVariant(DEFAULT_BACKGROUND_VARIANT);
     }
   }, []);
