@@ -19,13 +19,13 @@ export default async function Dashboard({ searchParams }: DashboardProps) {
             <div className="h-screen w-screen bg-background fixed top-0 left-0 z-10"></div>
             <SidebarProvider>
                 <AppSidebar variant="inset" />
-                <SidebarInset className="z-30">
+                <SidebarInset className="z-30 bg-background-variant rounded-xl">
                     <SiteHeader />
                     <div className="flex flex-1 flex-col">
                         <div className="@container/main flex flex-1 flex-col gap-2">
                             <div className="flex flex-col gap-4 py-4 md:gap-6 md:py-6 px-4 md:px-6">
                                 <SectionRouter section={section} />
-                            </div>
+                            </div>  
                         </div>
                     </div>
                 </SidebarInset>
