@@ -5,10 +5,10 @@ export function Help() {
     <div className="space-y-6">
       <div className="space-y-2">
         <h1 className="text-3xl font-bold tracking-tight">
-          Aide & Support
+          Help & Support
         </h1>
         <p className="text-muted-foreground">
-          Trouvez des solutions aux problèmes courants et aux questions fréquentes.
+          Find solutions to common problems and frequently asked questions.
         </p>
       </div>
 
@@ -65,7 +65,7 @@ export function Help() {
         <div className="rounded-lg border bg-card p-6">
           <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
             <span className="w-2 h-2 bg-purple-500 rounded-full"></span>
-            Autres Problèmes
+            Other Problems
           </h3>
           <ul className="space-y-2 text-sm text-muted-foreground">
             {other.map((item, index) => (
