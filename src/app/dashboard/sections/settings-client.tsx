@@ -40,35 +40,35 @@ export function ThemeSelector() {
   }, []);
 
   const colorThemes: Array<{ value: ColorTheme; label: string; color: string }> = [
-    { value: "blue", label: "Bleu", color: "#5865F2" },
-    { value: "green", label: "Vert", color: "#57F287" },
-    { value: "violet", label: "Violet", color: "#EB459E" },
-    { value: "red", label: "Rouge", color: "#ED4245" },
+    { value: "purple", label: "Purple", color: "#9B51E0" },
+    { value: "green", label: "Green", color: "#57F287" },
+    { value: "blue", label: "Blue", color: "#5865F2" },
+    { value: "red", label: "Red", color: "#ED4245" },
     { value: "orange", label: "Orange", color: "#FAA61A" },
-    { value: "pink", label: "Rose", color: "#FF73FA" },
+    { value: "pink", label: "Pink", color: "#FF73FA" },
     { value: "cyan", label: "Cyan", color: "#00D9FF" },
   ];
 
   const backgroundVariants: Array<{ value: BackgroundVariant; label: string; description: string }> = [
-    { value: "default", label: "Par défaut", description: "Couleur de fond standard" },
-    { value: "dark", label: "Sombre", description: "Fond sombre standard (mode sombre)" },
-    { value: "darker", label: "Plus sombre", description: "Fond plus sombre (mode sombre)" },
-    { value: "darkest", label: "Très sombre", description: "Fond très sombre (mode sombre)" },
-    { value: "amoled", label: "AMOLED", description: "Fond noir pur pour écrans AMOLED (mode sombre)" },
-    { value: "light", label: "Clair", description: "Fond clair (mode clair)" },
-    { value: "lighter", label: "Plus clair", description: "Fond très clair (mode clair)" },
+    { value: "default", label: "Default", description: "Standard background color" },
+    { value: "dark", label: "Dark", description: "Dark background color" },
+    { value: "darker", label: "Darker", description: "Darker background color" },
+    { value: "darkest", label: "Darkest", description: "Darkest background color" },
+    { value: "amoled", label: "AMOLED", description: "Black background color for AMOLED screens" },
+    { value: "light", label: "Light", description: "Light background color" },
+    { value: "lighter", label: "Lighter", description: "Lighter background color" },
   ];
 
   const handleColorThemeChange = (value: string) => {
     setColorTheme(value as ColorTheme);
     const colorThemeLabel = colorThemes.find(t => t.value === value)?.label;
-    toast.success(`Couleur changée en ${colorThemeLabel}`);
+    toast.success(`Color changed to ${colorThemeLabel}`);
   };
 
   const handleBackgroundVariantChange = (value: string) => {
     setBackgroundVariant(value as BackgroundVariant);
     const bgVariantLabel = backgroundVariants.find(t => t.value === value)?.label;
-    toast.success(`Couleur de fond changée en ${bgVariantLabel}`);
+    toast.success(`Background color changed to ${bgVariantLabel}`);
 
     // Forcer le mode clair/sombre selon la variante choisie
     if (value === "light" || value === "lighter") {
@@ -89,7 +89,7 @@ export function ThemeSelector() {
   return (
     <div className="space-y-4">
       <div className="space-y-2">
-        <Label htmlFor="color-theme">Couleur du thème</Label>
+        <Label htmlFor="color-theme">Color Theme</Label>
         {colorMounted && mounted ? (
           <Select value={colorTheme} onValueChange={handleColorThemeChange}>
             <SelectTrigger id="color-theme" className="w-full">
@@ -123,7 +123,7 @@ export function ThemeSelector() {
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="background-variant">Couleur de fond</Label>
+        <Label htmlFor="background-variant">Background Color</Label>
         {bgMounted && mounted ? (
           <Select value={backgroundVariant} onValueChange={handleBackgroundVariantChange}>
             <SelectTrigger id="background-variant" className="w-full">
@@ -151,7 +151,7 @@ export function ThemeSelector() {
       </div>
       
       <div className="space-y-2">
-        <Label htmlFor="compact-mode">Mode Compact</Label>
+        <Label htmlFor="compact-mode">Compact Mode</Label>
         <div className="flex items-center space-x-2">
           <Switch 
             id="compact-mode" 
@@ -159,7 +159,7 @@ export function ThemeSelector() {
             onCheckedChange={setCompactMode}
           />
           <Label htmlFor="compact-mode" className="text-sm text-muted-foreground">
-            Utiliser un espacement compact et un texte plus petit
+            Use a compact spacing and smaller text
           </Label>
         </div>
       </div>

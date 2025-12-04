@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 export type BackgroundVariant = "default" | "dark" | "darker" | "darkest" | "amoled" | "light" | "lighter";
 
 const BACKGROUND_VARIANT_KEY = "background-variant";
-const DEFAULT_BACKGROUND_VARIANT: BackgroundVariant = "default";
+const DEFAULT_BACKGROUND_VARIANT: BackgroundVariant = "darker";
 
 export function useBackgroundVariant() {
   const [backgroundVariant, setBackgroundVariantState] = useState<BackgroundVariant>(DEFAULT_BACKGROUND_VARIANT);
@@ -19,6 +19,9 @@ export function useBackgroundVariant() {
       setBackgroundVariantState(saved);
       applyBackgroundVariant(saved);
     } else {
+      // Initialiser à "darker" dans localStorage si pas présent
+      localStorage.setItem(BACKGROUND_VARIANT_KEY, DEFAULT_BACKGROUND_VARIANT);
+      setBackgroundVariantState(DEFAULT_BACKGROUND_VARIANT);
       applyBackgroundVariant(DEFAULT_BACKGROUND_VARIANT);
     }
   }, []);
