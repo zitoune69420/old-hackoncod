@@ -258,7 +258,7 @@ export function AdminMessengerClient({ session, initialSuggestions }: AdminMesse
 
     setLoading(true);
     try {
-      let requestBody: any = {
+      const requestBody: any = {
         userId: userId.trim(),
       };
 
