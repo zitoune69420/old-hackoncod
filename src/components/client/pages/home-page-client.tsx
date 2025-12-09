@@ -100,10 +100,10 @@ export function HomePageClient() {
   return (
     <div className="bg-white dark:bg-neutral-950 overflow-x-hidden">
       <section ref={heroRef} className="h-screen flex items-center bg-white dark:bg-neutral-950 relative" id="hero">
-        <div className="max-w-[1440px] mx-auto w-full px-8" id="hero-content">
+        <div className="max-w-[1200px] mx-auto w-full px-6" id="hero-content">
           <div className="relative w-full flex justify-between items-end">
             <motion.h1 
-              className="text-[4rem] text-neutral-950 dark:text-neutral-100 font-bold flex flex-col leading-none"
+              className="text-[3rem] text-neutral-950 dark:text-neutral-100 font-bold flex flex-col leading-none"
               initial="hidden"
               animate={heroInView ? "visible" : "hidden"}
               variants={{
@@ -136,7 +136,7 @@ export function HomePageClient() {
               ))}
             </motion.h1>
 
-            <div className="flex gap-12 items-center">
+            <div className="flex gap-8 items-center">
               <motion.div 
                 className="relative group"
                 initial={{ opacity: 0, x: 50, scale: 0.9 }}
@@ -150,7 +150,7 @@ export function HomePageClient() {
                   loop
                   width={1000}
                   height={1000}
-                  className={`rounded-[32px] object-cover h-[500px] transition-all duration-300 cursor-pointer ${imageHover === 1 || imageHover === 0 ? "w-[500px]" : "w-[200px]"}`}
+                  className={`rounded-[24px] object-cover h-[380px] transition-all duration-300 cursor-pointer ${imageHover === 1 || imageHover === 0 ? "w-[380px]" : "w-[150px]"}`}
                   onMouseEnter={() => setImageHover(1)}
                   onMouseLeave={() => setImageHover(0)}
                 />
@@ -179,7 +179,7 @@ export function HomePageClient() {
                   autoPlay
                   muted
                   loop
-                  className={`rounded-[32px] object-cover w-[200px] h-[500px] transition-all duration-300 cursor-pointer ${imageHover === 2 ? "w-[500px]" : "w-[200px]"}`}
+                  className={`rounded-[24px] object-cover w-[150px] h-[380px] transition-all duration-300 cursor-pointer ${imageHover === 2 ? "w-[380px]" : "w-[150px]"}`}
                   onMouseEnter={() => setImageHover(2)}
                   onMouseLeave={() => setImageHover(0)}
                 />
@@ -210,7 +210,7 @@ export function HomePageClient() {
                   loop
                   width={1000}
                   height={1000}
-                  className={`rounded-[32px] object-cover w-[200px] h-[500px] transition-all duration-300 cursor-pointer ${imageHover === 3 ? "w-[500px]" : "w-[200px]"}`}
+                  className={`rounded-[24px] object-cover w-[150px] h-[380px] transition-all duration-300 cursor-pointer ${imageHover === 3 ? "w-[380px]" : "w-[150px]"}`}
                   onMouseEnter={() => setImageHover(3)}
                   onMouseLeave={() => setImageHover(0)}
                 />
@@ -252,7 +252,7 @@ export function HomePageClient() {
          </motion.div>
        </motion.div>
 
-      <section ref={iphoneRef} id="iphone" className="relative bg-white dark:bg-neutral-950 py-16 sm:py-24 lg:py-32">
+      <section ref={iphoneRef} id="iphone" className="relative bg-white dark:bg-neutral-950 py-12 sm:py-16 lg:py-20">
         <motion.div 
           className="absolute left-0 top-1/2 -translate-y-1/2"
           initial={{ opacity: 0, x: -100 }}
@@ -260,24 +260,24 @@ export function HomePageClient() {
           transition={{ duration: 0.8, ease: "easeOut" }}
         >
           {/* Rectangle noir horizontal au-dessus de la vidéo */}
-          <div className="absolute left-0 z-50 w-[200px] h-[30px] sm:h-[30px] lg:h-[30px] bg-black" />
+          <div className="absolute left-0 z-50 w-[150px] h-[24px] sm:h-[24px] lg:h-[24px] bg-black" />
           <video
             src="/videos/blackops3unlock.mp4"
             autoPlay
             muted
             loop
-            className="h-[300px] sm:h-[400px] lg:h-[600px] rounded-r-[20px] sm:rounded-r-[40px] lg:rounded-r-[70px] object-cover relative z-0"
+            className="h-[240px] sm:h-[320px] lg:h-[480px] rounded-r-[16px] sm:rounded-r-[32px] lg:rounded-r-[56px] object-cover relative z-0"
           />
         </motion.div>
-        <div className="max-w-screen mx-auto w-full min-h-[60vh] sm:min-h-[70vh] lg:min-h-[80vh] px-4 sm:px-6 lg:px-8 lg:-mr-[450px] flex items-center">
+        <div className="max-w-screen mx-auto w-full min-h-[50vh] sm:min-h-[60vh] lg:min-h-[70vh] px-4 sm:px-6 lg:px-8 lg:-mr-[360px] flex items-center">
           <motion.div 
-            className="ml-5 sm:ml-[200px] lg:ml-[600px] flex flex-col gap-8 text-center lg:text-left"
+            className="ml-5 sm:ml-[160px] lg:ml-[480px] flex flex-col gap-6 text-center lg:text-left"
             initial={{ opacity: 0, x: 50 }}
             animate={iphoneInView ? { opacity: 1, x: 0 } : { opacity: 0, x: 50 }}
             transition={{ delay: 0.3, duration: 0.8, ease: "easeOut" }}
           >
             <motion.h2 
-              className="text-3xl sm:text-4xl lg:text-5xl font-bold dark:text-neutral-100 pl-8"
+              className="text-2xl sm:text-3xl lg:text-4xl font-bold dark:text-neutral-100 pl-6"
               initial={{ opacity: 0, y: 20 }}
               animate={iphoneInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 20 }}
               transition={{ delay: 0.5, duration: 0.6 }}
@@ -285,7 +285,7 @@ export function HomePageClient() {
               Unlock, Play, Repeat.
             </motion.h2>
             <motion.p 
-              className="text-neutral-500 dark:text-neutral-400 max-w-full sm:max-w-[400px] lg:max-w-[520px] text-sm sm:text-base lg:text-lg pl-8"
+              className="text-neutral-500 dark:text-neutral-400 max-w-full sm:max-w-[320px] lg:max-w-[420px] text-sm sm:text-base lg:text-base pl-6"
               initial={{ opacity: 0, y: 20 }}
               animate={iphoneInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 20 }}
               transition={{ delay: 0.7, duration: 0.6 }}
@@ -296,25 +296,25 @@ export function HomePageClient() {
         </div>
       </section>
 
-      <section ref={specsRef} id="specs" className="py-40 sm:py-50 lg:py-50 mt-10 sm:mt-16 lg:mt-20 bg-background-variant">
-        <div className="max-w-[1440px] mx-auto w-full px-4 sm:px-6 lg:px-8">
+      <section ref={specsRef} id="specs" className="py-24 sm:py-32 lg:py-32 mt-8 sm:mt-12 lg:mt-16 bg-background-variant">
+        <div className="max-w-[1200px] mx-auto w-full px-4 sm:px-6 lg:px-8">
           <motion.div 
-            className="flex flex-col gap-4"
+            className="flex flex-col gap-3"
             initial={{ opacity: 0, y: 30 }}
             animate={specsInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 30 }}
             transition={{ duration: 0.6 }}
           >
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold dark:text-neutral-100 text-center lg:text-left">Quality, Reliability, and Performance.</h2>
+            <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold dark:text-neutral-100 text-center lg:text-left">Quality, Reliability, and Performance.</h2>
           </motion.div>
 
-          <div ref={scrollRef} className="mt-8 sm:mt-12 lg:mt-16 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
-            <div className="flex gap-4 sm:gap-6 w-max">
+          <div ref={scrollRef} className="mt-6 sm:mt-8 lg:mt-12 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+            <div className="flex gap-3 sm:gap-4 w-max">
               {specs.map((spec, index) => {
                 const Icon = spec.icon;
                 return (
                   <motion.div 
                     key={index} 
-                    className="shrink-0 w-[280px] sm:w-[300px] lg:w-[320px] h-[400px] bg-white dark:bg-neutral-800 rounded-[20px] sm:rounded-[24px] lg:rounded-[28px] p-6 sm:p-7 lg:p-8 flex flex-col relative cursor-pointer"
+                    className="shrink-0 w-[240px] sm:w-[260px] lg:w-[280px] h-[380px] bg-white dark:bg-neutral-800 rounded-[16px] sm:rounded-[20px] lg:rounded-[24px] p-5 sm:p-6 lg:p-6 flex flex-col relative cursor-pointer"
                     initial={{ opacity: 0, y: 50, scale: 0.9 }}
                     animate={specsInView ? { opacity: 1, y: 0, scale: 1 } : { opacity: 0, y: 50, scale: 0.9 }}
                     transition={{ 
@@ -329,25 +329,25 @@ export function HomePageClient() {
                     }}
                   >
                     <motion.div 
-                      className="flex-1 items-center gap-2"
+                      className="flex-1 flex flex-col gap-2 pb-12"
                       whileHover={{ x: 5 }}
                       transition={{ type: "spring", stiffness: 300 }}
                     >
                       <motion.div
                         transition={{ duration: 0.5 }}
                       >
-                        <Icon className="text-neutral-950 dark:text-neutral-100 size-8" />
+                        <Icon className="text-neutral-950 dark:text-neutral-100 size-7" />
                       </motion.div>
-                      <p className="text-lg font-bold text-neutral-700 dark:text-neutral-200 mt-4">{spec.title}</p>
-                      <p className="text-neutral-500 dark:text-neutral-400 mt-2">{spec.description}</p>
+                      <p className="text-base font-bold text-neutral-700 dark:text-neutral-200 mt-3">{spec.title}</p>
+                      <p className="text-sm text-neutral-500 dark:text-neutral-400 mt-2 leading-relaxed">{spec.description}</p>
                     </motion.div>
 
                     <motion.div 
-                      className="absolute bottom-6 right-6 sm:bottom-7 sm:right-7 lg:bottom-8 lg:right-8"
+                      className="absolute bottom-5 right-5 sm:bottom-6 sm:right-6 lg:bottom-6 lg:right-6"
                       whileHover={{ x: 5 }}
                       transition={{ type: "spring", stiffness: 300 }}
                     >
-                      <ChevronRight className="text-neutral-800 dark:text-neutral-100 size-10 rounded-full bg-neutral-100 dark:bg-neutral-800 p-2" />
+                      <ChevronRight className="text-neutral-800 dark:text-neutral-100 size-9 rounded-full bg-neutral-100 dark:bg-neutral-800 p-2" />
                     </motion.div>
                   </motion.div>
                 );
@@ -380,11 +380,11 @@ export function HomePageClient() {
         </div>
       </section>
 
-       <section ref={statsRef} className="w-full bg-background py-48">
-         <div className="mx-auto max-w-6xl px-6 text-center">
+       <section ref={statsRef} className="w-full bg-background py-32">
+         <div className="mx-auto max-w-5xl px-6 text-center">
              {/* Titre */}
              <motion.h2 
-               className="text-4xl font-bold text-foreground"
+               className="text-3xl font-bold text-foreground"
                initial={{ opacity: 0, y: 30 }}
                animate={statsInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 30 }}
                transition={{ duration: 0.6 }}
@@ -394,7 +394,7 @@ export function HomePageClient() {
  
              {/* Sous-titre */}
              <motion.p 
-               className="mt-4 text-lg text-muted-foreground"
+               className="mt-3 text-base text-muted-foreground"
                initial={{ opacity: 0, y: 20 }}
                animate={statsInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 20 }}
                transition={{ delay: 0.2, duration: 0.6 }}
@@ -404,21 +404,21 @@ export function HomePageClient() {
  
              {/* Statistiques */}
              <motion.div 
-               className="mt-16 flex flex-row items-center justify-center overflow-hidden bg-background"
+               className="mt-12 flex flex-row items-center justify-center overflow-hidden bg-background"
                initial={{ opacity: 0, y: 50 }}
                animate={statsInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 50 }}
                transition={{ delay: 0.4, duration: 0.6 }}
              >
                 {/* Bloc 1 */}
                 <motion.div 
-                  className="flex flex-1 flex-col items-center justify-center border border-border rounded-l-[20px] px-6 py-10"
+                  className="flex flex-1 flex-col items-center justify-center border border-border rounded-l-[16px] px-5 py-8"
                   initial={{ opacity: 0, scale: 0.8 }}
                   animate={statsInView ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.8 }}
                   transition={{ delay: 0.6, duration: 0.5, type: "spring", stiffness: 100 }}
                   whileHover={{ y: -5 }}
                 >
                     <motion.span 
-                      className="text-4xl font-bold text-foreground"
+                      className="text-3xl font-bold text-foreground"
                       key={statsCounters.stat1}
                       initial={{ scale: 1.2, opacity: 0 }}
                       animate={{ scale: 1, opacity: 1 }}
@@ -426,21 +426,21 @@ export function HomePageClient() {
                     >
                       {statsCounters.stat1.toLocaleString()}+
                     </motion.span>
-                    <span className="mt-2 text-sm text-muted-foreground">
+                    <span className="mt-2 text-xs text-muted-foreground">
                     Members on the platform
                     </span>
                 </motion.div>
     
                 {/* Bloc 2 */}
                 <motion.div 
-                  className="flex flex-1 flex-col items-center justify-center border border-border px-6 py-10"
+                  className="flex flex-1 flex-col items-center justify-center border border-border px-5 py-8"
                   initial={{ opacity: 0, scale: 0.8 }}
                   animate={statsInView ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.8 }}
                   transition={{ delay: 0.7, duration: 0.5, type: "spring", stiffness: 100 }}
                   whileHover={{ y: -5 }}
                 >
                     <motion.span 
-                      className="text-4xl font-bold text-foreground"
+                      className="text-3xl font-bold text-foreground"
                       key={statsCounters.stat2}
                       initial={{ scale: 1.2, opacity: 0 }}
                       animate={{ scale: 1, opacity: 1 }}
@@ -448,21 +448,21 @@ export function HomePageClient() {
                     >
                       {statsCounters.stat2}+
                     </motion.span>
-                    <span className="mt-2 text-sm text-muted-foreground">
+                    <span className="mt-2 text-xs text-muted-foreground">
                     Cheats available
                     </span>
                 </motion.div>
     
                 {/* Bloc 3 */}
                 <motion.div 
-                  className="flex flex-1 flex-col items-center justify-center border border-border px-6 py-10"
+                  className="flex flex-1 flex-col items-center justify-center border border-border px-5 py-8"
                   initial={{ opacity: 0, scale: 0.8 }}
                   animate={statsInView ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.8 }}
                   transition={{ delay: 0.8, duration: 0.5, type: "spring", stiffness: 100 }}
                   whileHover={{ y: -5 }}
                 >
                     <motion.span 
-                      className="text-4xl font-bold text-foreground"
+                      className="text-3xl font-bold text-foreground"
                       key={statsCounters.stat3}
                       initial={{ scale: 1.2, opacity: 0 }}
                       animate={{ scale: 1, opacity: 1 }}
@@ -470,21 +470,21 @@ export function HomePageClient() {
                     >
                       {statsCounters.stat3.toFixed(1)}%
                     </motion.span>
-                    <span className="mt-2 text-sm text-muted-foreground">
+                    <span className="mt-2 text-xs text-muted-foreground">
                     Satisfaction rate
                     </span>
                 </motion.div>
     
                 {/* Bloc 4 */}
                 <motion.div 
-                  className="flex flex-1 flex-col items-center justify-center border border-border rounded-r-2xl px-6 py-10"
+                  className="flex flex-1 flex-col items-center justify-center border border-border rounded-r-2xl px-5 py-8"
                   initial={{ opacity: 0, scale: 0.8 }}
                   animate={statsInView ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.8 }}
                   transition={{ delay: 0.9, duration: 0.5, type: "spring", stiffness: 100 }}
                   whileHover={{ y: -5 }}
                 >
                     <motion.span 
-                      className="text-4xl font-bold text-foreground"
+                      className="text-3xl font-bold text-foreground"
                       key={statsCounters.stat4}
                       initial={{ scale: 1.2, opacity: 0 }}
                       animate={{ scale: 1, opacity: 1 }}
@@ -492,14 +492,14 @@ export function HomePageClient() {
                     >
                       {statsCounters.stat4}x
                     </motion.span>
-                    <span className="mt-2 text-sm text-muted-foreground">
+                    <span className="mt-2 text-xs text-muted-foreground">
                     Faster for you
                     </span>
                 </motion.div>
              </motion.div>
          </div>
          </section>
-        <div className="px-20 pb-32">
+        <div className="px-12 pb-12">
           <Footer />
         </div>
     </div>
