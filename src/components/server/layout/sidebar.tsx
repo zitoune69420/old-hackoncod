@@ -75,6 +75,7 @@ export async function AppSidebar({
                     { title: "Files", section: "admin-files" },
                     { title: "Logs", section: "admin-logs" },
                     { title: "Blacklist", section: "admin-blacklist" },
+                    { title: "Messenger", section: "admin-messenger" },
                 ]
             },
         ],

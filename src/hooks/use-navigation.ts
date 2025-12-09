@@ -18,6 +18,7 @@ export type SectionType =
   | 'admin-files'
   | 'admin-logs'
   | 'admin-blacklist'
+  | 'admin-messenger'
   | 'partners-messages'
   | 'products-purchases'
   | 'products-sales'

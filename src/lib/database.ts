@@ -549,3 +549,117 @@ export async function removeSpecialUser(discordId: string): Promise<void> {
     throw error;
   }
 }
+
+// ===== FONCTIONS DE GESTION DES SUGGESTIONS =====
+
+// Interface pour une suggestion
+export interface Suggestion {
+  id: number;
+  user_id: string;
+  user_name: string | null;
+  thing_to_add: string | null;
+  need_to_add_game: boolean;
+  game_to_add: string | null;
+  suggestion_type: 'cheat' | 'game' | 'other';
+  archived: boolean;
+  created_at: Date;
+  updated_at: Date;
+}
+
+// Fonction pour créer une suggestion
+export async function createSuggestion(data: {
+  user_id: string;
+  user_name?: string | null;
+  thing_to_add?: string | null;
+  need_to_add_game?: boolean;
+  game_to_add?: string | null;
+  suggestion_type: 'cheat' | 'game' | 'other';
+}): Promise<number> {
+  try {
+    const sql = `INSERT INTO suggestions (user_id, user_name, thing_to_add, need_to_add_game, game_to_add, suggestion_type)
+                 VALUES (?, ?, ?, ?, ?, ?)`;
+    const [result] = await pool.execute(sql, [
+      data.user_id,
+      data.user_name || null,
+      data.thing_to_add || null,
+      data.need_to_add_game ? 1 : 0,
+      data.game_to_add || null,
+      data.suggestion_type
+    ]) as any;
+    return result.insertId;
+  } catch (error) {
+    console.error('Error creating suggestion:', error);
+    throw error;
+  }
+}
+
+// Fonction pour récupérer toutes les suggestions (non archivées par défaut)
+export async function getAllSuggestions(includeArchived: boolean = false): Promise<Suggestion[]> {
+  try {
+    const sql = includeArchived 
+      ? 'SELECT * FROM suggestions ORDER BY created_at DESC'
+      : 'SELECT * FROM suggestions WHERE archived = 0 ORDER BY created_at DESC';
+    const [rows] = await pool.execute(sql);
+    return Array.isArray(rows) ? rows.map((row: any) => ({
+      ...row,
+      need_to_add_game: Boolean(row.need_to_add_game),
+      archived: Boolean(row.archived),
+      created_at: new Date(row.created_at),
+      updated_at: new Date(row.updated_at)
+    })) as Suggestion[] : [];
+  } catch (error) {
+    console.error('Error fetching suggestions:', error);
+    return [];
+  }
+}
+
+// Fonction pour récupérer les suggestions archivées
+export async function getArchivedSuggestions(): Promise<Suggestion[]> {
+  try {
+    const sql = 'SELECT * FROM suggestions WHERE archived = 1 ORDER BY created_at DESC';
+    const [rows] = await pool.execute(sql);
+    return Array.isArray(rows) ? rows.map((row: any) => ({
+      ...row,
+      need_to_add_game: Boolean(row.need_to_add_game),
+      archived: Boolean(row.archived),
+      created_at: new Date(row.created_at),
+      updated_at: new Date(row.updated_at)
+    })) as Suggestion[] : [];
+  } catch (error) {
+    console.error('Error fetching archived suggestions:', error);
+    return [];
+  }
+}
+
+// Fonction pour archiver une suggestion
+export async function archiveSuggestion(id: number): Promise<void> {
+  try {
+    const sql = 'UPDATE suggestions SET archived = 1, updated_at = CURRENT_TIMESTAMP WHERE id = ?';
+    await pool.execute(sql, [id]);
+  } catch (error) {
+    console.error('Error archiving suggestion:', error);
+    throw error;
+  }
+}
+
+// Fonction pour récupérer une suggestion par ID
+export async function getSuggestionById(id: number): Promise<Suggestion | null> {
+  try {
+    const sql = 'SELECT * FROM suggestions WHERE id = ?';
+    const [rows] = await pool.execute(sql, [id]);
+    if (Array.isArray(rows) && rows.length > 0) {
+      const row = rows[0] as any;
+      return {
+        ...row,
+        need_to_add_game: Boolean(row.need_to_add_game),
+        archived: Boolean(row.archived),
+        created_at: new Date(row.created_at),
+        updated_at: new Date(row.updated_at)
+      } as Suggestion;
+    }
+    return null;
+  } catch (error) {
+    console.error('Error fetching suggestion by id:', error);
+    return null;
+  }
+}

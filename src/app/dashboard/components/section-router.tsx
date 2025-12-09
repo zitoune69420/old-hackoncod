@@ -19,6 +19,7 @@ import AdminReviews from "../sections/admin-reviews";
 import AdminFiles from "../sections/admin-files";
 import AdminLogs from "../sections/admin-logs";
 import AdminBlacklist from "../sections/admin-blacklist";
+import AdminMessenger from "../sections/admin-messenger";
 
 interface SectionRouterProps {
   section: string;
@@ -66,6 +67,8 @@ export function SectionRouter({ section }: SectionRouterProps) {
             return <AdminLogs />;
           case 'admin-blacklist':
             return <AdminBlacklist />;
+          case 'admin-messenger':
+            return <AdminMessenger />;
           case 'help':
             return <Help />;
           default:

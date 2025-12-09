@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/auth';
+import { createSuggestion } from '@/lib/database';
 
 export async function POST(request: NextRequest) {
   try {
@@ -29,6 +30,21 @@ export async function POST(request: NextRequest) {
       image: session.user.image || null,
       email: session.user.email || null,
     };
+
+    // Sauvegarder la suggestion en base de données
+    try {
+      await createSuggestion({
+        user_id: userInfo.id,
+        user_name: userInfo.name,
+        thing_to_add: suggestion,
+        need_to_add_game: false,
+        game_to_add: null,
+        suggestion_type: 'game'
+      });
+    } catch (dbError) {
+      console.error('Error saving suggestion to database:', dbError);
+      // On continue même si la sauvegarde en DB échoue, pour ne pas casser le flux existant
+    }
 
     // Build Discord embed
     const embed: any = {
