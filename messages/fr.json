@@ -828,6 +828,12 @@
       "errorSending": "Erreur lors de l'envoi du message",
       "errorSendingWithMessage": "Erreur : {{message}}"
     }
+  },
+  "languageDetection": {
+    "title": "Détection de langue",
+    "description": "Nous avons détecté que vous n'êtes pas en France. Souhaitez-vous utiliser le site en anglais ?",
+    "yes": "Oui",
+    "no": "Non"
   }
 }
 
