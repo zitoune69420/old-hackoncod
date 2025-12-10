@@ -14,7 +14,7 @@ export async function logoutAction() {
     if (response.ok) {
       redirect('/dashboard');
     } else {
-      console.error("Error"));
+      console.error("Error");
       redirect('/dashboard');
     }
   } catch (error) {
