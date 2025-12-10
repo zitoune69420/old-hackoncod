@@ -49,7 +49,7 @@ export async function POST(request: NextRequest) {
         suggestion_type: 'cheat'
       });
     } catch (dbError) {
-      console.error('Error saving suggestion to database:', dbError);
+      console.error("Error");
       // On continue même si la sauvegarde en DB échoue, pour ne pas casser le flux existant
     }
 
@@ -92,7 +92,7 @@ export async function POST(request: NextRequest) {
     const webhookUrl = process.env.DISCORD_WEBHOOK_SUGGESTIONS || process.env.DISCORD_WEBHOOK_DATA;
     
     if (!webhookUrl) {
-      console.error('DISCORD_WEBHOOK_SUGGESTIONS or DISCORD_WEBHOOK_DATA not configured');
+      console.error("Error");
       return NextResponse.json(
         { error: 'Webhook not configured' },
         { status: 500 }
@@ -114,7 +114,7 @@ export async function POST(request: NextRequest) {
 
     if (!cheatResponse.ok) {
       const errorText = await cheatResponse.text();
-      console.error('Discord webhook error:', errorText);
+      console.error("Error");
       return NextResponse.json(
         { error: 'Failed to send suggestion to Discord', details: errorText },
         { status: 500 }
@@ -127,7 +127,7 @@ export async function POST(request: NextRequest) {
       const cheatResponseData = await cheatResponse.json();
       messageId = cheatResponseData.id || null;
     } catch (e) {
-      console.warn('Could not parse cheat suggestion response for message ID');
+      // Ignore parsing errors
     }
 
     // If game addition is requested, send a second linked message
@@ -187,9 +187,7 @@ export async function POST(request: NextRequest) {
 
       if (!gameResponse.ok) {
         const errorText = await gameResponse.text();
-        console.error('Discord webhook error for game request:', errorText);
         // Don't fail the whole request if the second message fails
-        console.warn('Cheat suggestion sent but game request failed');
       }
     }
 
@@ -199,7 +197,7 @@ export async function POST(request: NextRequest) {
     });
 
   } catch (error) {
-    console.error('Error sending cheat suggestion:', error);
+    console.error("Error");
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }

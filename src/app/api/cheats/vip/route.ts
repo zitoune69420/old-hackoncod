@@ -37,7 +37,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({ cheats: vipCheats });
   } catch (error) {
-    console.error('Error fetching VIP cheats:', error);
+    console.error("Error");
     return NextResponse.json(
       { error: 'Failed to fetch VIP cheats' },
       { status: 500 }

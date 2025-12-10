@@ -153,7 +153,7 @@ export async function POST(request: NextRequest) {
 
     if (!response.ok) {
       const errorText = await response.text();
-      console.error('Discord webhook error:', errorText);
+      console.error("Error");
       return NextResponse.json(
         { error: 'Failed to send message to Discord', details: errorText },
         { status: 500 }
@@ -167,7 +167,7 @@ export async function POST(request: NextRequest) {
     });
 
   } catch (error) {
-    console.error('Error sending Discord embed:', error);
+    console.error("Error");
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }

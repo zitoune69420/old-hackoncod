@@ -22,7 +22,7 @@ export async function GET() {
     const cheats = await getAllCheats();
     return NextResponse.json({ cheats });
   } catch (error) {
-    console.error('Error fetching cheats:', error);
+    console.error("Error");
     return NextResponse.json(
       { error: 'Failed to fetch cheats' },
       { status: 500 }
@@ -85,7 +85,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true, message: 'Cheat added successfully' });
   } catch (error) {
-    console.error('Error adding cheat:', error);
+    console.error("Error");
     return NextResponse.json(
       { error: 'Failed to add cheat' },
       { status: 500 }
@@ -156,7 +156,7 @@ export async function PUT(request: NextRequest) {
 
     return NextResponse.json({ success: true, message: 'Cheat updated successfully' });
   } catch (error) {
-    console.error('Error updating cheat:', error);
+    console.error("Error");
     return NextResponse.json(
       { error: 'Failed to update cheat' },
       { status: 500 }
@@ -206,7 +206,7 @@ export async function DELETE(request: NextRequest) {
 
     return NextResponse.json({ success: true, message: 'Cheat deleted successfully' });
   } catch (error) {
-    console.error('Error deleting cheat:', error);
+    console.error("Error");
     return NextResponse.json(
       { error: 'Failed to delete cheat' },
       { status: 500 }

@@ -23,7 +23,7 @@ export async function GET() {
     const videos = await getVideos();
     return NextResponse.json({ videos });
   } catch (error) {
-    console.error('Error fetching videos:', error);
+    console.error("Error");
     return NextResponse.json({ error: 'Failed to fetch videos' }, { status: 500 });
   }
 }
@@ -78,7 +78,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ message: 'Video added successfully' }, { status: 201 });
   } catch (error) {
-    console.error('Error adding video:', error);
+    console.error("Error");
     return NextResponse.json({ error: 'Failed to add video' }, { status: 500 });
   }
 }
@@ -136,7 +136,7 @@ export async function PUT(request: NextRequest) {
 
     return NextResponse.json({ message: 'Video updated successfully' });
   } catch (error) {
-    console.error('Error updating video:', error);
+    console.error("Error");
     return NextResponse.json({ error: 'Failed to update video' }, { status: 500 });
   }
 }
@@ -172,7 +172,7 @@ export async function DELETE(request: NextRequest) {
 
     return NextResponse.json({ message: 'Video deleted successfully' });
   } catch (error) {
-    console.error('Error deleting video:', error);
+    console.error("Error");
     return NextResponse.json({ error: 'Failed to delete video' }, { status: 500 });
   }
 }

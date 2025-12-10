@@ -7,8 +7,6 @@ const suggestionsCache = new Map<string, { data: any; timestamp: number }>();
 const SUGGESTIONS_CACHE_TTL = 10 * 60 * 1000; // 10 minutes
 
 export async function GET(request: NextRequest) {
-  const startTime = Date.now();
-  
   try {
     const session = await auth();
     
@@ -25,8 +23,7 @@ export async function GET(request: NextRequest) {
     // Validation et sanitization
     if (!query || query.trim().length < 2) {
       return NextResponse.json({
-        suggestions: [],
-        responseTime: Date.now() - startTime
+        suggestions: []
       });
     }
 
@@ -52,11 +49,9 @@ export async function GET(request: NextRequest) {
     // Vérification du cache
     const cached = suggestionsCache.get(cacheKey);
     if (cached && Date.now() - cached.timestamp < SUGGESTIONS_CACHE_TTL) {
-      console.log(`Cache hit for suggestions: ${Date.now() - startTime}ms`);
       return NextResponse.json({
         ...cached.data,
-        cached: true,
-        responseTime: Date.now() - startTime
+        cached: true
       });
     }
 
@@ -170,7 +165,6 @@ export async function GET(request: NextRequest) {
       query: sanitizedQuery,
       type,
       total: limitedSuggestions.length,
-      responseTime: Date.now() - startTime,
       cached: false
     };
 
@@ -188,16 +182,11 @@ export async function GET(request: NextRequest) {
       entries.slice(0, 200).forEach(([key, value]) => suggestionsCache.set(key, value));
     }
 
-    console.log(`Suggestions query completed: ${responseData.responseTime}ms`);
     return NextResponse.json(responseData);
 
   } catch (error) {
-    console.error('Error fetching suggestions:', error);
     return NextResponse.json(
-      { 
-        error: 'Failed to fetch suggestions',
-        responseTime: Date.now() - startTime
-      },
+      { error: 'Failed to fetch suggestions' },
       { status: 500 }
     );
   }

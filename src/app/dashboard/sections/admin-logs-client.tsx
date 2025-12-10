@@ -59,7 +59,7 @@ export const AdminLogsClient: React.FC<AdminLogsClientProps> = ({ session, initi
       setLogs(items);
       setTotal(typeof data?.total === "number" ? data.total : items.length);
     } catch (e: any) {
-      console.error("Erreur fetchLogs:", e);
+      console.error("Error");
       toast.error(t("toasts.errorRetrievingLogs").replace("{{message}}", e.message));
     } finally {
       setLoading(false);

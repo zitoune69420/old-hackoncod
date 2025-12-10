@@ -46,7 +46,7 @@ export async function GET(
       createdAt: file.createdAt
     });
   } catch (error) {
-    console.error('Error fetching file:', error);
+    console.error("Error");
     return NextResponse.json({ error: 'Failed to fetch file' }, { status: 500 });
   }
 }

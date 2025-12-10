@@ -94,7 +94,7 @@ export async function POST(request: NextRequest) {
 
     if (!createDMResponse.ok) {
       const errorText = await createDMResponse.text();
-      console.error('Discord API error creating DM channel:', errorText);
+      console.error("Error");
       return NextResponse.json(
         { error: 'Failed to create DM channel', details: errorText },
         { status: createDMResponse.status }
@@ -162,7 +162,7 @@ export async function POST(request: NextRequest) {
 
     if (!sendMessageResponse.ok) {
       const errorText = await sendMessageResponse.text();
-      console.error('Discord API error sending message:', errorText);
+      console.error("Error");
       return NextResponse.json(
         { error: 'Failed to send message', details: errorText },
         { status: sendMessageResponse.status }
@@ -179,7 +179,7 @@ export async function POST(request: NextRequest) {
     });
 
   } catch (error) {
-    console.error('Error sending Discord DM:', error);
+    console.error("Error");
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }

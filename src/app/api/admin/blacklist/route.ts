@@ -22,7 +22,7 @@ export async function GET() {
     const users = await getSpecialUsers();
     return NextResponse.json({ users });
   } catch (error) {
-    console.error('Error fetching special users:', error);
+    console.error("Error");
     return NextResponse.json({ error: 'Failed to fetch special users' }, { status: 500 });
   }
 }
@@ -89,7 +89,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true, message: 'User added/updated successfully' });
   } catch (error) {
-    console.error('Error adding/updating special user:', error);
+    console.error("Error");
     return NextResponse.json(
       { error: 'Failed to add/update user' },
       { status: 500 }
@@ -141,7 +141,7 @@ export async function DELETE(request: NextRequest) {
 
     return NextResponse.json({ success: true, message: 'User removed successfully' });
   } catch (error) {
-    console.error('Error removing special user:', error);
+    console.error("Error");
     return NextResponse.json(
       { error: 'Failed to remove user' },
       { status: 500 }

@@ -29,11 +29,9 @@ export async function GET(request: NextRequest) {
     // Vérification du cache
     const cached = statsCache.get(cacheKey);
     if (cached && Date.now() - cached.timestamp < STATS_CACHE_TTL) {
-      console.log(`Cache hit for games stats: ${Date.now() - startTime}ms`);
       return NextResponse.json({
         ...cached.data,
-        cached: true,
-        responseTime: Date.now() - startTime
+        cached: true
       });
     }
 
@@ -102,7 +100,6 @@ export async function GET(request: NextRequest) {
         last7Days,
         totalRecent: recent.reduce((sum: number, item: any) => sum + item.count, 0)
       },
-      responseTime: Date.now() - startTime,
       cached: false
     };
 
@@ -120,16 +117,11 @@ export async function GET(request: NextRequest) {
       entries.slice(0, 20).forEach(([key, value]) => statsCache.set(key, value));
     }
 
-    console.log(`Games stats query completed: ${statsData.responseTime}ms`);
     return NextResponse.json(statsData);
 
   } catch (error) {
-    console.error('Error fetching games stats:', error);
     return NextResponse.json(
-      { 
-        error: 'Failed to fetch games stats',
-        responseTime: Date.now() - startTime
-      },
+      { error: 'Failed to fetch games stats' },
       { status: 500 }
     );
   }

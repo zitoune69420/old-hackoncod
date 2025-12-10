@@ -18,8 +18,6 @@ interface CheatsQueryParams {
 }
 
 export async function GET(request: NextRequest) {
-  const startTime = Date.now();
-  
   try {
     const { searchParams } = new URL(request.url);
     
@@ -52,11 +50,9 @@ export async function GET(request: NextRequest) {
     // Vérification du cache
     const cached = cache.get(cacheKey);
     if (cached && Date.now() - cached.timestamp < CACHE_TTL) {
-      console.log(`Cache hit for cheats: ${Date.now() - startTime}ms`);
       return NextResponse.json({
         ...cached.data,
-        cached: true,
-        responseTime: Date.now() - startTime
+        cached: true
       });
     }
 
@@ -164,7 +160,6 @@ export async function GET(request: NextRequest) {
         field: params.sort,
         order: params.order
       },
-      responseTime: Date.now() - startTime,
       cached: false
     };
 
@@ -182,16 +177,11 @@ export async function GET(request: NextRequest) {
       entries.slice(0, 100).forEach(([key, value]) => cache.set(key, value));
     }
 
-    console.log(`Cheats query completed: ${responseData.responseTime}ms`);
     return NextResponse.json(responseData);
 
   } catch (error) {
-    console.error('Error fetching cheats:', error);
     return NextResponse.json(
-      { 
-        error: 'Failed to fetch cheats',
-        responseTime: Date.now() - startTime
-      },
+      { error: 'Failed to fetch cheats' },
       { status: 500 }
     );
   }

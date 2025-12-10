@@ -23,7 +23,7 @@ export async function GET() {
     const games = await getAllGames();
     return NextResponse.json({ games });
   } catch (error) {
-    console.error('Error fetching games:', error);
+    console.error("Error");
     return NextResponse.json({ error: 'Failed to fetch games' }, { status: 500 });
   }
 }
@@ -72,7 +72,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ message: 'Game added successfully' }, { status: 201 });
   } catch (error) {
-    console.error('Error adding game:', error);
+    console.error("Error");
     return NextResponse.json({ error: 'Failed to add game' }, { status: 500 });
   }
 }
@@ -124,7 +124,7 @@ export async function PUT(request: NextRequest) {
 
     return NextResponse.json({ message: 'Game updated successfully' });
   } catch (error) {
-    console.error('Error updating game:', error);
+    console.error("Error");
     return NextResponse.json({ error: 'Failed to update game' }, { status: 500 });
   }
 }
@@ -160,7 +160,7 @@ export async function DELETE(request: NextRequest) {
 
     return NextResponse.json({ message: 'Game deleted successfully' });
   } catch (error) {
-    console.error('Error deleting game:', error);
+    console.error("Error");
     return NextResponse.json({ error: 'Failed to delete game' }, { status: 500 });
   }
 }

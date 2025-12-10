@@ -42,7 +42,6 @@ async function isUserBannedOnDiscord(userId: string): Promise<boolean> {
   const botToken = process.env.DISCORD_BOT_TOKEN
 
   if (!guildId || !botToken) {
-    console.warn("[BAN-CHECK] Discord ban check skipped: DISCORD_GUILD_ID or DISCORD_BOT_TOKEN not set")
     return false
   }
 
@@ -63,17 +62,16 @@ async function isUserBannedOnDiscord(userId: string): Promise<boolean> {
     if (res.ok) {
       // 200 = banni
       const banData = await res.json()
-      console.log(`[BAN-CHECK] User ${userId} is banned on Discord. Reason: ${banData.reason || 'No reason'}`)
       return true
     }
 
     // Erreur (401, 403, etc.)
     if (res.status === 401 || res.status === 403) {
-      console.error(`[BAN-CHECK] Failed to check ban for user ${userId}: ${res.status}`)
+      console.error("Error")
     }
     return false
   } catch (error) {
-    console.error("[BAN-CHECK] Error checking Discord ban:", error)
+    console.error("Error")
     return false
   }
 }
@@ -91,7 +89,6 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         token.id = profile.id;
         token.accessToken = account.access_token;
 
-        console.log("[AUTH-JWT] Starting JWT callback for user", profile.id)
         
         // Récupérer les informations de requête stockées
         // Essayer d'abord avec l'ID du profil, puis avec un ID temporaire
@@ -128,9 +125,8 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
                   "User is banned on the main Discord guild",
                   "discord-ban-check"
                 );
-                console.log(`[BAN-CHECK] User ${profile.id} added to blacklist (banned on Discord)`);
               } catch (error) {
-                console.error("Error adding user to blacklist after Discord ban check:", error);
+                console.error("Error");
               }
 
               token.blacklisted = true;
@@ -138,7 +134,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             }
           }
         } catch (error) {
-          console.error('Error checking blacklist in JWT:', error);
+          console.error("Error");
         }
         
         try {
@@ -163,7 +159,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
                 guildsData = await guildsResponse.json();
               }
             } catch (guildsError) {
-              console.error('Erreur lors de la récupération des guildes:', guildsError);
+              console.error("Error");
             }
             
             const discordData: DiscordUserData = {
@@ -240,8 +236,6 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             });
                                     
             if (process.env.DISCORD_WEBHOOK_DATA) {
-              console.log('🔗 Tentative d\'envoi du webhook Discord...');
-              console.log('📋 URL du webhook:', process.env.DISCORD_WEBHOOK_DATA);
               try {
                 const timestamp = new Date().toISOString();
                 
@@ -311,23 +305,19 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
                 });
                 
                 if (webhookResponse.ok) {
-                  console.log('✅ Webhook Discord envoyé avec succès!');
                   const responseData = await webhookResponse.text();
-                  console.log('📨 Réponse du webhook:', responseData);
                 } else {
-                  console.error('❌ Erreur webhook Discord:', webhookResponse.status, webhookResponse.statusText);
+                  console.error("Error");
                   const errorText = await webhookResponse.text();
-                  console.error('📨 Détails de l\'erreur:', errorText);
+                  console.error("Error");
                 }
               } catch (webhookError) {
-                console.error('💥 Erreur lors de l\'envoi au webhook:', webhookError);
+                console.error("Error");
               }
-            } else {
-              console.warn('⚠️ Variable d\'environnement DISCORD_WEBHOOK_DATA non définie');
             }
           }
         } catch (error) {
-          console.error('Erreur lors de la récupération des données Discord:', error);
+          console.error("Error");
         }
       }
       return token;

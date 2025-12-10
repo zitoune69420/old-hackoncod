@@ -31,7 +31,7 @@ export async function query(sql: string, params?: any[]) {
     const [rows] = await pool.execute(sql, params);
     return rows;
   } catch (error) {
-    console.error('Erreur de base de données:', error);
+    console.error("Error");
     throw error;
   }
 }
@@ -377,7 +377,7 @@ export async function getAllFiles(): Promise<FileRecord[]> {
     // Trier par date de création (plus récent en premier)
     return fileList.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   } catch (error) {
-    console.error('Error reading files directory:', error);
+    console.error("Error");
     return [];
   }
 }
@@ -389,7 +389,7 @@ export async function deleteFile(id: string): Promise<void> {
     const filePath = join(uploadsDir, id);
     await unlink(filePath);
   } catch (error) {
-    console.error('Error deleting file:', error);
+    console.error("Error");
     throw error;
   }
 }
@@ -431,7 +431,7 @@ export async function getFileById(id: string): Promise<FileRecord | null> {
     
     return null;
   } catch (error) {
-    console.error('Error getting file by ID:', error);
+    console.error("Error");
     return null;
   }
 }
@@ -476,7 +476,7 @@ export async function getSecurityLogs(page: number = 1, pageSize: number = 20, f
 
     return { logs, total };
   } catch (error) {
-    console.error('Error fetching security logs:', error);
+    console.error("Error");
     return { logs: [], total: 0 };
   }
 }
@@ -498,7 +498,7 @@ export async function addSecurityLog(log: Omit<SecurityLog, 'id' | 'created_at'>
       log.extra ? JSON.stringify(log.extra) : null
     ]);
   } catch (error) {
-    console.error('Error adding security log:', error);
+    console.error("Error");
     // Ne pas throw l'erreur pour éviter de casser l'application
   }
 }
@@ -512,7 +512,7 @@ export async function getSpecialUsers(): Promise<SpecialUser[]> {
     const [rows] = await pool.execute(sql);
     return Array.isArray(rows) ? rows as SpecialUser[] : [];
   } catch (error) {
-    console.error('Error fetching special users:', error);
+    console.error("Error");
     return [];
   }
 }
@@ -534,7 +534,7 @@ export async function addOrUpdateSpecialUser(user: Omit<SpecialUser, 'created_at
       user.added_by || null
     ]);
   } catch (error) {
-    console.error('Error adding/updating special user:', error);
+    console.error("Error");
     throw error;
   }
 }
@@ -545,7 +545,7 @@ export async function removeSpecialUser(discordId: string): Promise<void> {
     const sql = 'DELETE FROM users_specials WHERE discord_id = ?';
     await pool.execute(sql, [discordId]);
   } catch (error) {
-    console.error('Error removing special user:', error);
+    console.error("Error");
     throw error;
   }
 }
@@ -588,7 +588,7 @@ export async function createSuggestion(data: {
     ]) as any;
     return result.insertId;
   } catch (error) {
-    console.error('Error creating suggestion:', error);
+    console.error("Error");
     throw error;
   }
 }
@@ -608,7 +608,7 @@ export async function getAllSuggestions(includeArchived: boolean = false): Promi
       updated_at: new Date(row.updated_at)
     })) as Suggestion[] : [];
   } catch (error) {
-    console.error('Error fetching suggestions:', error);
+    console.error("Error");
     return [];
   }
 }
@@ -626,7 +626,7 @@ export async function getArchivedSuggestions(): Promise<Suggestion[]> {
       updated_at: new Date(row.updated_at)
     })) as Suggestion[] : [];
   } catch (error) {
-    console.error('Error fetching archived suggestions:', error);
+    console.error("Error");
     return [];
   }
 }
@@ -637,7 +637,7 @@ export async function archiveSuggestion(id: number): Promise<void> {
     const sql = 'UPDATE suggestions SET archived = 1, updated_at = CURRENT_TIMESTAMP WHERE id = ?';
     await pool.execute(sql, [id]);
   } catch (error) {
-    console.error('Error archiving suggestion:', error);
+    console.error("Error");
     throw error;
   }
 }
@@ -659,7 +659,7 @@ export async function getSuggestionById(id: number): Promise<Suggestion | null> 
     }
     return null;
   } catch (error) {
-    console.error('Error fetching suggestion by id:', error);
+    console.error("Error");
     return null;
   }
 }

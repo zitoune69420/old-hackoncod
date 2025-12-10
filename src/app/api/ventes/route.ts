@@ -22,7 +22,7 @@ export async function GET(request: NextRequest) {
 
     // Vérifier que la base de données est accessible
     if (!db) {
-      console.error("Base de données non initialisée");
+      console.error("Error");
       return NextResponse.json({ error: "Erreur de configuration de la base de données" }, { status: 500 });
     }
 
@@ -102,7 +102,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(ventesWithDetails);
   } catch (error) {
-    console.error("Erreur lors de la récupération des ventes:", error);
+    console.error("Error");
     return NextResponse.json(
       { error: "Erreur interne du serveur" },
       { status: 500 }
@@ -219,7 +219,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true, id: venteId });
   } catch (error) {
-    console.error("Erreur lors de la création de la vente:", error);
+    console.error("Error");
     return NextResponse.json(
       { error: "Erreur interne du serveur" },
       { status: 500 }

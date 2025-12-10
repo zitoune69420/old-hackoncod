@@ -77,13 +77,12 @@ export async function logSecurityEvent(
     
     // Rate limiting
     if (shouldRateLimit(logData.ip || 'unknown')) {
-      console.log('Security log rate limited for IP:', logData.ip);
       return;
     }
     
     await addSecurityLog(logData);
   } catch (error) {
-    console.error('Error logging security event:', error);
+    console.error("Error");
   }
 }
 
@@ -94,7 +93,7 @@ export async function logSecurityEventServer(
   try {
     await logSecurityEvent(context);
   } catch (error) {
-    console.error('Error logging security event from server:', error);
+    console.error("Error");
   }
 }
 
@@ -106,7 +105,7 @@ export async function logSecurityEventAPI(
   try {
     await logSecurityEvent(context, request);
   } catch (error) {
-    console.error('Error logging security event from API:', error);
+    console.error("Error");
   }
 }
 

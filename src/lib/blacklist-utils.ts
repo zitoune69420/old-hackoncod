@@ -12,9 +12,8 @@ export interface BlacklistEntry {
 export async function blacklistUser(userId: string, reason?: string, addedBy?: string): Promise<void> {
   try {
     await addUserToBlacklist(userId, reason, addedBy);
-    console.log(`✅ User ${userId} added to blacklist. Reason: ${reason || 'No reason provided'}`);
   } catch (error) {
-    console.error(`❌ Error adding user ${userId} to blacklist:`, error);
+    console.error("Error");
     throw error;
   }
 }
@@ -25,9 +24,8 @@ export async function blacklistUser(userId: string, reason?: string, addedBy?: s
 export async function unblacklistUser(userId: string): Promise<void> {
   try {
     await removeUserFromBlacklist(userId);
-    console.log(`✅ User ${userId} removed from blacklist`);
   } catch (error) {
-    console.error(`❌ Error removing user ${userId} from blacklist:`, error);
+    console.error("Error");
     throw error;
   }
 }
@@ -39,7 +37,7 @@ export async function isUserBlacklisted(userId: string): Promise<boolean> {
   try {
     return await getUserFromBlacklist(userId);
   } catch (error) {
-    console.error(`❌ Error checking blacklist for user ${userId}:`, error);
+    console.error("Error");
     return false;
   }
 }
@@ -51,7 +49,7 @@ export async function getUserStatus(userId: string): Promise<any> {
   try {
     return await getUserSpecialStatus(userId);
   } catch (error) {
-    console.error(`❌ Error getting user status for ${userId}:`, error);
+    console.error("Error");
     return null;
   }
 }
@@ -69,10 +67,6 @@ if (require.main === module) {
   const reason = args[2];
 
   if (!command || !userId) {
-    console.log('Usage:');
-    console.log('  npx tsx src/lib/blacklist-utils.ts add <userId> [reason]');
-    console.log('  npx tsx src/lib/blacklist-utils.ts remove <userId>');
-    console.log('  npx tsx src/lib/blacklist-utils.ts check <userId>');
     process.exit(1);
   }
 
@@ -88,17 +82,14 @@ if (require.main === module) {
         case 'check':
           const isBlacklisted = await isUserBlacklisted(userId);
           const userStatus = await getUserStatus(userId);
-          console.log(`User ${userId} is ${isBlacklisted ? 'BLACKLISTED' : 'NOT blacklisted'}`);
           if (userStatus) {
-            console.log('Status details:', userStatus);
           }
           break;
         default:
-          console.log('Invalid command. Use: add, remove, or check');
           process.exit(1);
       }
     } catch (error) {
-      console.error('Script failed:', error);
+      console.error("Error");
       process.exit(1);
     }
   })();

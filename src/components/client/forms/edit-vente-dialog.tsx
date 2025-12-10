@@ -96,7 +96,7 @@ export function EditVenteDialog({
       await onEditVente(editVente, editingVente.id);
       onOpenChange(false);
     } catch (error) {
-      console.error('Error editing vente:', error);
+      console.error("Error");
     } finally {
       setIsSubmitting(false);
     }

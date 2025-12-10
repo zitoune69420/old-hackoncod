@@ -42,7 +42,7 @@ export async function POST(request: NextRequest) {
         suggestion_type: 'game'
       });
     } catch (dbError) {
-      console.error('Error saving suggestion to database:', dbError);
+      console.error("Error");
       // On continue même si la sauvegarde en DB échoue, pour ne pas casser le flux existant
     }
 
@@ -77,7 +77,7 @@ export async function POST(request: NextRequest) {
     const webhookUrl = process.env.DISCORD_WEBHOOK_SUGGESTIONS || process.env.DISCORD_WEBHOOK_DATA;
     
     if (!webhookUrl) {
-      console.error('DISCORD_WEBHOOK_SUGGESTIONS or DISCORD_WEBHOOK_DATA not configured');
+      console.error("Error");
       return NextResponse.json(
         { error: 'Webhook not configured' },
         { status: 500 }
@@ -98,7 +98,7 @@ export async function POST(request: NextRequest) {
 
     if (!response.ok) {
       const errorText = await response.text();
-      console.error('Discord webhook error:', errorText);
+      console.error("Error");
       return NextResponse.json(
         { error: 'Failed to send suggestion to Discord', details: errorText },
         { status: 500 }
@@ -111,7 +111,7 @@ export async function POST(request: NextRequest) {
     });
 
   } catch (error) {
-    console.error('Error sending game suggestion:', error);
+    console.error("Error");
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }

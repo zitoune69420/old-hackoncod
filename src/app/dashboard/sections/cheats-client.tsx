@@ -190,7 +190,7 @@ function useCheatsCache() {
         }
       }
     } catch (error) {
-      console.error('Error reading cheats cache:', error);
+      console.error("Error");
       localStorage.removeItem(`${CACHE_KEY}_${game}`);
     }
     return null;
@@ -201,7 +201,7 @@ function useCheatsCache() {
       const cacheData = { data, timestamp: Date.now() };
       localStorage.setItem(`${CACHE_KEY}_${game}`, JSON.stringify(cacheData));
     } catch (error) {
-      console.error('Error caching cheats data:', error);
+      console.error("Error");
     }
   }, []);
 
@@ -213,7 +213,7 @@ function useCheatsCache() {
         }
       });
     } catch (error) {
-      console.error('Error clearing cheats cache:', error);
+      console.error("Error");
     }
   }, []);
 
@@ -277,7 +277,7 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
       setAllCheats(data.cheats);
       setCachedCheats(game, data.cheats);
     } catch (error) {
-      console.error('Error loading cheats:', error);
+      console.error("Error");
       setAllCheats([]);
       toast.error("Error loading cheats");
     } finally {

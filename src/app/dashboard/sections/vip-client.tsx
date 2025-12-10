@@ -68,7 +68,7 @@ function useVipCheatsCache() {
         }
       }
     } catch (error) {
-      console.error('Error reading VIP cheats cache:', error);
+      console.error("Error");
       localStorage.removeItem(CACHE_KEY);
     }
     return null;
@@ -79,7 +79,7 @@ function useVipCheatsCache() {
       const cacheData = { data, timestamp: Date.now() };
       localStorage.setItem(CACHE_KEY, JSON.stringify(cacheData));
     } catch (error) {
-      console.error('Error caching VIP cheats data:', error);
+      console.error("Error");
     }
   }, []);
 
@@ -87,7 +87,7 @@ function useVipCheatsCache() {
     try {
       localStorage.removeItem(CACHE_KEY);
     } catch (error) {
-      console.error('Error clearing VIP cheats cache:', error);
+      console.error("Error");
     }
   }, []);
 
@@ -133,7 +133,7 @@ export function VipClient({ userRoles }: VipClientProps) {
       setVipCheats(data.cheats || []);
       setCachedCheats(data.cheats || []);
     } catch (error) {
-      console.error('Error loading VIP cheats:', error);
+      console.error("Error");
       setVipCheats([]);
       toast.error(t("toasts.errorLoading"));
     } finally {

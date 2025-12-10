@@ -102,7 +102,7 @@ const MembersManagementContent: React.FC<MembersManagementClientProps> = ({ user
       setMembers(populatedMembers);
       
     } catch (error) {
-      console.error('Erreur lors du chargement des membres:', error);
+      console.error("Error");
       const errorMessage = error instanceof Error ? error.message : 'Erreur inconnue';
       setError(errorMessage);
       toast.error(t("toasts.errorLoading"));

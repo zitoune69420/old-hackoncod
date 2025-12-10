@@ -47,7 +47,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(availableUsers);
   } catch (error) {
-    console.error("Erreur lors de la récupération des utilisateurs:", error);
+    console.error("Error");
     return NextResponse.json(
       { error: "Erreur interne du serveur" },
       { status: 500 }

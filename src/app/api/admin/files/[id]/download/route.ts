@@ -59,7 +59,7 @@ export async function GET(
       },
     });
   } catch (error) {
-    console.error('Error downloading file:', error);
+    console.error("Error");
     return NextResponse.json({ error: 'Failed to download file' }, { status: 500 });
   }
 }

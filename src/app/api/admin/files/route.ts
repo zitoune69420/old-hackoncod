@@ -91,7 +91,7 @@ export async function GET() {
     const files = await getAllFiles();
     return NextResponse.json({ files });
   } catch (error) {
-    console.error('Error fetching files:', error);
+    console.error("Error");
     return NextResponse.json({ error: 'Failed to fetch files' }, { status: 500 });
   }
 }
@@ -168,7 +168,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ message: 'File uploaded successfully' }, { status: 201 });
   } catch (error) {
-    console.error('Error uploading file:', error);
+    console.error("Error");
     return NextResponse.json({ error: 'Failed to upload file' }, { status: 500 });
   }
 }
@@ -210,7 +210,7 @@ export async function DELETE(request: NextRequest) {
 
     return NextResponse.json({ message: 'File deleted successfully' });
   } catch (error) {
-    console.error('Error deleting file:', error);
+    console.error("Error");
     return NextResponse.json({ error: 'Failed to delete file' }, { status: 500 });
   }
 }

@@ -321,7 +321,7 @@ const ProductsSalesContent: React.FC<ProductsSalesClientProps> = ({ userRoles })
       toast.success(t("toasts.saleDeleted"));
       setVentes(ventes.filter(vente => vente.id !== id));
     } catch (error) {
-      console.error('Error deleting sale:', error);
+      console.error("Error");
       toast.error(t("toasts.errorDeleting") || 'Error deleting sale');
     }
   }, [ventes, t]);
@@ -355,7 +355,7 @@ const ProductsSalesContent: React.FC<ProductsSalesClientProps> = ({ userRoles })
 
       setAvailableUsers(populatedUsers);
     } catch (error) {
-      console.error("Error loading users:", error);
+      console.error("Error");
       toast.error(t("toasts.errorLoadingUsers"));
       throw error;
     } finally {
@@ -392,7 +392,7 @@ const ProductsSalesContent: React.FC<ProductsSalesClientProps> = ({ userRoles })
       setVentes([{ ...addedVente, sellerInfo: sellerInfo || undefined, buyerInfo: buyerInfo || undefined }, ...ventes]);
       toast.success(t("toasts.saleAdded"));
     } catch (error) {
-      console.error('Error adding vente:', error);
+      console.error("Error");
       toast.error(t("toasts.errorAdding"));
       throw error;
     }
@@ -430,7 +430,7 @@ const ProductsSalesContent: React.FC<ProductsSalesClientProps> = ({ userRoles })
 
       toast.success(t("toasts.saleEdited"));
     } catch (error) {
-      console.error('Error editing vente:', error);
+      console.error("Error");
       toast.error(t("toasts.errorEditing"));
       throw error;
     }
@@ -488,7 +488,7 @@ const ProductsSalesContent: React.FC<ProductsSalesClientProps> = ({ userRoles })
         setVentes(populatedVentes);
         setHasLoadedVentes(true);
       } catch (error) {
-        console.error("Error fetchVentes:", error);
+        console.error("Error");
         toast.error(t("toasts.errorLoadingSales"));
       } finally {
         setLoading(false);

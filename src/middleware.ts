@@ -31,7 +31,7 @@ export default auth(async (req) => {
         }
       }
     } catch (error) {
-      console.error('Error checking blacklist:', error)
+      console.error("Error")
     }
   }
 

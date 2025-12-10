@@ -24,9 +24,6 @@ export async function GET(request: NextRequest) {
       }, { status: 500 });
     }
 
-    console.log('🧪 Test du webhook Discord...');
-    console.log('📋 URL:', process.env.DISCORD_WEBHOOK_DATA);
-
     const testData = {
       content: `🧪 **Test du webhook Discord**`,
       embeds: [
@@ -59,7 +56,6 @@ export async function GET(request: NextRequest) {
 
     if (response.ok) {
       const responseText = await response.text();
-      console.log('✅ Test webhook réussi!');
       return NextResponse.json({ 
         success: true, 
         message: 'Webhook testé avec succès',
@@ -67,7 +63,6 @@ export async function GET(request: NextRequest) {
       });
     } else {
       const errorText = await response.text();
-      console.error('❌ Erreur test webhook:', response.status, errorText);
       return NextResponse.json({ 
         error: 'Erreur lors du test du webhook',
         status: response.status,
@@ -75,7 +70,6 @@ export async function GET(request: NextRequest) {
       }, { status: 500 });
     }
   } catch (error) {
-    console.error('💥 Erreur test webhook:', error);
     return NextResponse.json({ 
       error: 'Erreur lors du test du webhook',
       details: error instanceof Error ? error.message : 'Erreur inconnue'

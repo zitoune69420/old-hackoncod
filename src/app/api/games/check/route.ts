@@ -46,7 +46,7 @@ export async function GET(request: NextRequest) {
     });
 
   } catch (error) {
-    console.error('Error checking game:', error);
+    console.error("Error");
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }

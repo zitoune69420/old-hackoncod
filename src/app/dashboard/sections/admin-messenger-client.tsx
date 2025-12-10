@@ -96,7 +96,7 @@ export function AdminMessengerClient({ session, initialSuggestions }: AdminMesse
         });
       }
     } catch (error) {
-      console.error("Error loading draft:", error);
+      console.error("Error");
     }
   }, [AUTO_FOOTER]);
 
@@ -111,7 +111,7 @@ export function AdminMessengerClient({ session, initialSuggestions }: AdminMesse
     try {
       localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(draft));
     } catch (error) {
-      console.error("Error saving draft:", error);
+      console.error("Error");
     }
   }, [messageType, userId, simpleContent, embed]);
 
@@ -133,7 +133,7 @@ export function AdminMessengerClient({ session, initialSuggestions }: AdminMesse
         setArchivedSuggestions(data.suggestions || []);
       }
     } catch (error) {
-      console.error("Error loading suggestions:", error);
+      console.error("Error");
     }
   };
 

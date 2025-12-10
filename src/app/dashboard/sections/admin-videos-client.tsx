@@ -128,7 +128,7 @@ export const AdminVideosClient: React.FC<AdminVideosClientProps> = ({ session, i
         const response = await getVideos();
         setVideos(response);
       } catch (error) {
-        console.error("Error adding video:", error);
+        console.error("Error");
         toast.error(t("toasts.errorAdding"));
       }
     } else {

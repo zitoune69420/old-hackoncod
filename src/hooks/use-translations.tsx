@@ -26,7 +26,6 @@ export function useTranslations(namespace?: string) {
   // Utiliser useMemo pour mémoriser la fonction de traduction
   return useMemo(() => {
     if (!messages) {
-      console.warn('MessagesContext not found. Make sure MessagesProvider is set up.');
       return (key: string) => namespace ? `${namespace}.${key}` : key;
     }
 

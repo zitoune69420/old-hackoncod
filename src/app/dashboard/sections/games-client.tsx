@@ -156,7 +156,7 @@ function useGamesCache() {
         }
       }
     } catch (error) {
-      console.error('Error reading games cache:', error);
+      console.error("Error");
       localStorage.removeItem(CACHE_KEY);
     }
     return null;
@@ -168,7 +168,7 @@ function useGamesCache() {
       const cacheData = { data, timestamp: Date.now() };
       localStorage.setItem(CACHE_KEY, JSON.stringify(cacheData));
     } catch (error) {
-      console.error('Error caching games data:', error);
+      console.error("Error");
     }
   }, []);
 
@@ -177,7 +177,7 @@ function useGamesCache() {
     try {
       localStorage.removeItem(CACHE_KEY);
     } catch (error) {
-      console.error('Error clearing games cache:', error);
+      console.error("Error");
     }
   }, []);
 
@@ -251,12 +251,12 @@ export function GamesClient({ userRoles, session }: GamesClientProps) {
         const gamesLoadedText = t("toasts.gamesLoaded");
         toast.success(`${data.games.length} ${gamesLoadedText}`);
       } else {
-        console.error('Invalid API response format:', data);
+        console.error("Error");
         setAllGames([]);
         toast.error(t("toasts.noGamesData"));
       }
     } catch (error) {
-      console.error('Error loading games:', error);
+      console.error("Error");
       toast.error(t("toasts.errorLoading"));
       setAllGames([]);
     } finally {

@@ -14,11 +14,11 @@ export async function logoutAction() {
     if (response.ok) {
       redirect('/dashboard');
     } else {
-      console.error('Logout failed:', await response.text());
+      console.error("Error"));
       redirect('/dashboard');
     }
   } catch (error) {
-    console.error('Logout error:', error);
+    console.error("Error");
     redirect('/dashboard');
   }
 }

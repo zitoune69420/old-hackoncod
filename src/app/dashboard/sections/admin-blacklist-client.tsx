@@ -131,7 +131,7 @@ export const AdminBlacklistClient: React.FC<AdminBlacklistClientProps> = ({ sess
       
       setItems(populatedUsers);
     } catch (e: any) {
-      console.error("Erreur fetchList:", e);
+      console.error("Error");
       toast.error(t("toasts.errorRetrievingList").replace("{{message}}", e.message));
     } finally {
       setLoading(false);
@@ -154,7 +154,7 @@ export const AdminBlacklistClient: React.FC<AdminBlacklistClientProps> = ({ sess
       setForm({ discord_id: '', status: 'black', reason: '' });
       fetchList();
     } catch (e: any) {
-      console.error("Erreur submitAdd:", e);
+      console.error("Error");
       toast.error(t("toasts.errorAdding").replace("{{message}}", e.message));
     }
   };

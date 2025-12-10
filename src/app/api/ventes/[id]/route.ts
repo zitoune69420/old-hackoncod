@@ -104,7 +104,7 @@ export async function GET(
       cheat
     });
   } catch (error) {
-    console.error("Erreur lors de la récupération de la vente:", error);
+    console.error("Error");
     return NextResponse.json(
       { error: "Erreur interne du serveur" },
       { status: 500 }
@@ -235,7 +235,7 @@ export async function PUT(
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error("Erreur lors de la mise à jour de la vente:", error);
+    console.error("Error");
     return NextResponse.json(
       { error: "Erreur interne du serveur" },
       { status: 500 }
@@ -276,7 +276,7 @@ export async function DELETE(
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error("Erreur lors de la suppression de la vente:", error);
+    console.error("Error");
     return NextResponse.json(
       { error: "Erreur interne du serveur" },
       { status: 500 }

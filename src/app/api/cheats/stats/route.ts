@@ -10,8 +10,6 @@ const statsCache = new Map<string, { data: any; timestamp: number }>();
 const STATS_CACHE_TTL = 2 * 60 * 1000; // 2 minutes
 
 export async function GET(request: NextRequest) {
-  const startTime = Date.now();
-  
   try {
     const session = await auth();
     
@@ -34,11 +32,9 @@ export async function GET(request: NextRequest) {
     // Vérification du cache
     const cached = statsCache.get(cacheKey);
     if (cached && Date.now() - cached.timestamp < STATS_CACHE_TTL) {
-      console.log(`Cache hit for cheats stats: ${Date.now() - startTime}ms`);
       return NextResponse.json({
         ...cached.data,
-        cached: true,
-        responseTime: Date.now() - startTime
+        cached: true
       });
     }
 
@@ -143,7 +139,6 @@ export async function GET(request: NextRequest) {
         last7Days,
         totalRecent: recentCount
       },
-      responseTime: Date.now() - startTime,
       cached: false
     };
 
@@ -161,16 +156,11 @@ export async function GET(request: NextRequest) {
       entries.slice(0, 50).forEach(([key, value]) => statsCache.set(key, value));
     }
 
-    console.log(`Cheats stats query completed: ${statsData.responseTime}ms`);
     return NextResponse.json(statsData);
 
   } catch (error) {
-    console.error('Error fetching cheats stats:', error);
     return NextResponse.json(
-      { 
-        error: 'Failed to fetch cheats stats',
-        responseTime: Date.now() - startTime
-      },
+      { error: 'Failed to fetch cheats stats' },
       { status: 500 }
     );
   }

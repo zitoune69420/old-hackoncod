@@ -23,7 +23,7 @@ export async function GET() {
     const reviews = await getAllReviews();
     return NextResponse.json({ reviews });
   } catch (error) {
-    console.error('Error fetching reviews:', error);
+    console.error("Error");
     return NextResponse.json({ error: 'Failed to fetch reviews' }, { status: 500 });
   }
 }
@@ -71,7 +71,7 @@ export async function PUT(request: NextRequest) {
 
     return NextResponse.json({ message: 'Review updated successfully' });
   } catch (error) {
-    console.error('Error updating review:', error);
+    console.error("Error");
     return NextResponse.json({ error: 'Failed to update review' }, { status: 500 });
   }
 }
@@ -107,7 +107,7 @@ export async function DELETE(request: NextRequest) {
 
     return NextResponse.json({ message: 'Review deleted successfully' });
   } catch (error) {
-    console.error('Error deleting review:', error);
+    console.error("Error");
     return NextResponse.json({ error: 'Failed to delete review' }, { status: 500 });
   }
 }

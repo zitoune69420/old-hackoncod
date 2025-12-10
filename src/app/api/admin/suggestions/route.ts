@@ -38,7 +38,7 @@ export async function GET(request: NextRequest) {
     });
 
   } catch (error) {
-    console.error('Error fetching suggestions:', error);
+    console.error("Error");
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }
@@ -99,7 +99,7 @@ export async function PATCH(request: NextRequest) {
     );
 
   } catch (error) {
-    console.error('Error updating suggestion:', error);
+    console.error("Error");
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }

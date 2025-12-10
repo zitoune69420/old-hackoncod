@@ -6,7 +6,7 @@ async function loadMessages(locale: Locale) {
   try {
     return (await import(`../../messages/${locale}.json`)).default;
   } catch (error) {
-    console.error(`Failed to load messages for locale ${locale}:`, error);
+    console.error("Error");
     // Fallback sur la locale par défaut
     return (await import(`../../messages/${defaultLocale}.json`)).default;
   }

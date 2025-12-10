@@ -132,7 +132,7 @@ export const AdminGamesClient: React.FC<AdminGamesClientProps> = ({ session, ini
         const response = await getAllGames();
         setGames(response);
       } catch (error) {
-        console.error("Error adding game:", error);
+        console.error("Error");
         toast.error(t("toasts.errorAdding"));
       }
     } else {

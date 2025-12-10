@@ -62,7 +62,7 @@ export function ProductsPurchasesClient({ session }: ProductsPurchasesClientProp
 							return venteDetails;
 
 						} catch (error) {
-							console.error("Erreur lors du chargement des détails de la vente:", error);
+							console.error("Error");
 							return vente;
 						}
 					})
