@@ -3,6 +3,7 @@
 import React, { useState, useMemo } from "react";
 import { Video } from "@/types/video";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useTranslations } from "@/hooks/use-translations";
 import {
   Dialog,
   DialogContent,
@@ -69,6 +70,7 @@ interface AdminVideosClientProps {
 }
 
 export const AdminVideosClient: React.FC<AdminVideosClientProps> = ({ session, initialVideos }) => {
+  const t = useTranslations("adminVideos");
   const [videos, setVideos] = useState<Video[]>(initialVideos);
   const [loading, setLoading] = useState(false);
   const [selectedVideo, setSelectedVideo] = useState<Video | null>(null);
@@ -91,9 +93,9 @@ export const AdminVideosClient: React.FC<AdminVideosClientProps> = ({ session, i
     try {
       await deleteVideo(id);
       setVideos(videos.filter((video) => Number(video.id) !== id));
-      toast.success("Video deleted successfully");
+      toast.success(t("toasts.videoDeleted"));
     } catch (error) {
-      toast.error("Error deleting video");
+      toast.error(t("toasts.errorDeleting"));
     }
   };
 
@@ -121,16 +123,16 @@ export const AdminVideosClient: React.FC<AdminVideosClientProps> = ({ session, i
     if (session?.user) {
       try {
         await addVideo(video);
-        toast.success("Video added successfully");
+        toast.success(t("toasts.videoAdded"));
         handleClose();
         const response = await getVideos();
         setVideos(response);
       } catch (error) {
         console.error("Error adding video:", error);
-        toast.error("Error adding video");
+        toast.error(t("toasts.errorAdding"));
       }
     } else {
-      toast.error("You are not logged in");
+      toast.error(t("toasts.notLoggedIn"));
     }
   };
 
@@ -138,15 +140,15 @@ export const AdminVideosClient: React.FC<AdminVideosClientProps> = ({ session, i
     if (session?.user && selectedVideo) {
       try {
         await updateVideo(Number(selectedVideo.id), selectedVideo);
-        toast.success("Video updated successfully");
+        toast.success(t("toasts.videoUpdated"));
         handleEditClose();
         const response = await getVideos();
         setVideos(response);
       } catch (error) {
-        toast.error("Error updating video");
+        toast.error(t("toasts.errorUpdating"));
       }
     } else {
-      toast.error("You are not logged in");
+      toast.error(t("toasts.notLoggedIn"));
     }
   };
 
@@ -213,17 +215,17 @@ export const AdminVideosClient: React.FC<AdminVideosClientProps> = ({ session, i
             </DialogTrigger>
             <DialogContent className="sm:max-w-[425px] z-[9999]">
               <DialogHeader>
-                <DialogTitle>Add Video</DialogTitle>
+                <DialogTitle>{t("addVideoTitle")}</DialogTitle>
                 <DialogDescription>
-                  Add a new video to the list.
+                  {t("addVideoDescription")}
                 </DialogDescription>
               </DialogHeader>
               <div className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="title">Title</Label>
+                  <Label htmlFor="title">{t("form.title")}</Label>
                   <Input
                     id="title"
-                    placeholder="Enter title"
+                    placeholder={t("form.titlePlaceholder")}
                     value={video.title}
                     onChange={(e) =>
                       updateVideoPopup({ title: e.target.value })
@@ -231,10 +233,10 @@ export const AdminVideosClient: React.FC<AdminVideosClientProps> = ({ session, i
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="description">Description</Label>
+                  <Label htmlFor="description">{t("form.description")}</Label>
                   <Textarea
                     id="description"
-                    placeholder="Enter description"
+                    placeholder={t("form.descriptionPlaceholder")}
                     value={video.description}
                     onChange={(e) =>
                       updateVideoPopup({ description: e.target.value })
@@ -242,10 +244,10 @@ export const AdminVideosClient: React.FC<AdminVideosClientProps> = ({ session, i
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="thumbnail">Thumbnail</Label>
+                  <Label htmlFor="thumbnail">{t("form.thumbnail")}</Label>
                   <Input
                     id="thumbnail"
-                    placeholder="Enter thumbnail URL"
+                    placeholder={t("form.thumbnailPlaceholder")}
                     value={video.img}
                     onChange={(e) =>
                       updateVideoPopup({ img: e.target.value })
@@ -253,10 +255,10 @@ export const AdminVideosClient: React.FC<AdminVideosClientProps> = ({ session, i
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="video_url">Video URL</Label>
+                  <Label htmlFor="video_url">{t("form.videoUrl")}</Label>
                   <Input
                     id="video_url"
-                    placeholder="Enter video URL"
+                    placeholder={t("form.videoUrlPlaceholder")}
                     value={video.link}
                     onChange={(e) =>
                       updateVideoPopup({ link: e.target.value })
@@ -266,9 +268,9 @@ export const AdminVideosClient: React.FC<AdminVideosClientProps> = ({ session, i
               </div>
               <div className="flex justify-end gap-2 mt-6">
                 <Button variant="outline" onClick={handleClose}>
-                  Cancel
+                  {t("form.cancel")}
                 </Button>
-                <Button onClick={addVideoFromPopup}>Add</Button>
+                <Button onClick={addVideoFromPopup}>{t("form.add")}</Button>
               </div>
             </DialogContent>
           </Dialog>
@@ -345,16 +347,16 @@ export const AdminVideosClient: React.FC<AdminVideosClientProps> = ({ session, i
       <Dialog open={isEditVideoOpen} onOpenChange={handleEditClose}>
         <DialogContent className="sm:max-w-[425px] z-[9999]">
           <DialogHeader>
-            <DialogTitle>Edit Video</DialogTitle>
-            <DialogDescription>Edit video information.</DialogDescription>
+            <DialogTitle>{t("editVideoTitle")}</DialogTitle>
+            <DialogDescription>{t("editVideoDescription")}</DialogDescription>
           </DialogHeader>
           {selectedVideo && (
             <div className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="edit-title">Title</Label>
+                <Label htmlFor="edit-title">{t("form.title")}</Label>
                 <Input
                   id="edit-title"
-                  placeholder="Enter title"
+                  placeholder={t("form.titlePlaceholder")}
                   value={selectedVideo.title}
                   onChange={(e) =>
                     updateSelectedVideo({ title: e.target.value })
@@ -362,10 +364,10 @@ export const AdminVideosClient: React.FC<AdminVideosClientProps> = ({ session, i
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="edit-description">Description</Label>
+                <Label htmlFor="edit-description">{t("form.description")}</Label>
                 <Textarea
                   id="edit-description"
-                  placeholder="Enter description"
+                  placeholder={t("form.descriptionPlaceholder")}
                   value={selectedVideo.description}
                   onChange={(e) =>
                     updateSelectedVideo({ description: e.target.value })
@@ -373,19 +375,19 @@ export const AdminVideosClient: React.FC<AdminVideosClientProps> = ({ session, i
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="edit-thumbnail">Thumbnail</Label>
+                <Label htmlFor="edit-thumbnail">{t("form.thumbnail")}</Label>
                 <Input
                   id="edit-thumbnail"
-                  placeholder="Enter thumbnail URL"
+                  placeholder={t("form.thumbnailPlaceholder")}
                   value={selectedVideo.img}
                   onChange={(e) => updateSelectedVideo({ img: e.target.value })}
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="edit-video_url">Video URL</Label>
+                <Label htmlFor="edit-video_url">{t("form.videoUrl")}</Label>
                 <Input
                   id="edit-video_url"
-                  placeholder="Enter video URL"
+                  placeholder={t("form.videoUrlPlaceholder")}
                   value={selectedVideo.link}
                   onChange={(e) =>
                     updateSelectedVideo({ link: e.target.value })
@@ -396,9 +398,9 @@ export const AdminVideosClient: React.FC<AdminVideosClientProps> = ({ session, i
           )}
           <div className="flex justify-end gap-2 mt-6">
             <Button variant="outline" onClick={handleEditClose}>
-              Cancel
+              {t("form.cancel")}
             </Button>
-            <Button onClick={updateVideoFromPopup}>Save</Button>
+            <Button onClick={updateVideoFromPopup}>{t("form.save")}</Button>
           </div>
         </DialogContent>
       </Dialog>

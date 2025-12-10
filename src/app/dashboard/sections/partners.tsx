@@ -1,8 +1,9 @@
 import { hasRole } from "@/lib/roles";
+import { getTranslations } from "@/lib/i18n";
 import PartnersClient from "./partners-client";
 
 export async function Partners() {  
-  
+  const t: (key: string) => string = await getTranslations("partners");
   const [isAdmin, isVip, isPartner] = await Promise.all([
     hasRole('1182229673405599744'), 
     hasRole('1410028698136084571'), 
@@ -13,10 +14,10 @@ export async function Partners() {
     <div className="space-y-6">
       <div className="space-y-2">
         <h1 className="text-3xl font-bold tracking-tight">
-          Partners
+          {t("title")}
         </h1>
         <p className="text-muted-foreground">
-          Manage Discord messages and partner communications
+          {t("description")}
         </p>
       </div>
 

@@ -24,9 +24,11 @@ import Link from "next/link";
 import Image from "next/image";
 import { MessageCircleDashed, User } from "lucide-react";
 import { DiscordLogo } from "./discord-logo";
+import { getTranslations } from "@/lib/i18n";
 
 export async function NavUser() {
   const session = await auth();
+  const t = await getTranslations("sidebar");
   
   if (!session?.user) {
     return (
@@ -43,7 +45,7 @@ export async function NavUser() {
               <Avatar className="h-8 w-8 rounded-lg">
                 <Image
                   src="/avatars/default.jpg"
-                  alt="User"
+                  alt={t("user")}
                   width={32}
                   height={32}
                   className="rounded-lg"
@@ -52,7 +54,7 @@ export async function NavUser() {
               </Avatar>
               <div className="grid flex-1 text-left text-sm leading-tight">
                 <span className="truncate font-semibold flex items-center gap-2">
-                  Log in with
+                  {t("loginWith")}
                   <DiscordLogo width={60} height={20} className="mt-1" inverted />
                 </span>
               </div>
@@ -76,7 +78,7 @@ export async function NavUser() {
               <Avatar className="h-8 w-8 rounded-lg">
                 <Image
                   src={session.user.image || "/avatars/omega-avatar.png"}
-                  alt={session.user.name || "User"}
+                  alt={session.user.name || t("user")}
                   width={32}
                   height={32}
                   className="rounded-lg"
@@ -105,7 +107,7 @@ export async function NavUser() {
                 <Avatar className="h-8 w-8 rounded-lg">
                   <Image
                     src={session.user.image || "/avatars/omega-avatar.png"}
-                    alt={session.user.name || "User"}
+                    alt={session.user.name || t("user")}
                     width={32}
                     height={32}
                     className="rounded-lg"
@@ -127,13 +129,13 @@ export async function NavUser() {
               <DropdownMenuItem asChild>
                 <Link href="/dashboard?section=settings">
                   <User className="ml-1 mr-1 h-4 w-4" />
-                  <span>My Account</span>
+                  <span>{t("myAccount")}</span>
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuItem asChild>
                 <Link href="/dashboard?section=help">
                   <MessageCircleDashed className="ml-1 mr-1 h-4 w-4" />
-                  <span>Help</span>
+                  <span>{t("help")}</span>
                 </Link>
               </DropdownMenuItem>
             </DropdownMenuGroup>
@@ -145,7 +147,7 @@ export async function NavUser() {
               }}>
                 <Button variant="ghost" className="justify-start p-0 h-auto w-full">
                   <ArrowRightOnRectangleIcon className="-ml-2 mr-1 h-4 w-4" />
-                  <span className="font-normal">Disconnect</span>
+                  <span className="font-normal">{t("disconnect")}</span>
                 </Button>
               </form>
             </DropdownMenuItem>

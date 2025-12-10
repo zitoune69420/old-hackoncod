@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "@/hooks/use-translations";
+
 // Fonctions d'API pour l'administration des cheats
 const getAllCheats = async () => {
   const response = await fetch('/api/admin/cheats');
@@ -93,6 +95,7 @@ interface AdminCheatsClientProps {
 }
 
 export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, initialCheats }) => {
+  const t = useTranslations("adminCheats");
   const [cheats, setCheats] = useState<Cheat[]>(initialCheats);
   const [loading, setLoading] = useState(false);
   const [selectedCheat, setSelectedCheat] = useState<Cheat | null>(null);
@@ -128,9 +131,9 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
     try {
       await deleteCheat(id);
       setCheats(cheats.filter((cheat) => Number(cheat.id) !== id));
-      toast.success("Cheat deleted successfully");
+      toast.success(t("toasts.cheatDeleted"));
     } catch (error) {
-      toast.error("Error deleting cheat");
+      toast.error(t("toasts.errorDeleting"));
     }
   };
 
@@ -188,16 +191,16 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
         };
         
         await addCheat(cheatToAdd as Cheat);
-        toast.success("Cheat added successfully");
+        toast.success(t("toasts.cheatAdded"));
         handleClose();
         const response = await getAllCheats();
         setCheats(response);
       } catch (error) {
         console.error("Error adding cheat:", error); // Debug log
-        toast.error("Error adding cheat");
+        toast.error(t("toasts.errorAdding"));
       }
     } else {
-      toast.error("You are not logged in");
+      toast.error(t("toasts.notLoggedIn"));
     }
   };
 
@@ -211,15 +214,15 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
         };
         
         await updateCheat(Number(selectedCheat.id), finalCheat);
-        toast.success("Cheat updated successfully");
+        toast.success(t("toasts.cheatUpdated"));
         handleEditClose();
         const response = await getAllCheats();
         setCheats(response);
       } catch (error) {
-        toast.error("Error updating cheat");
+        toast.error(t("toasts.errorUpdating"));
       }
     } else {
-      toast.error("You are not logged in");
+      toast.error(t("toasts.notLoggedIn"));
     }
   };
 
@@ -301,17 +304,17 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
             </DialogTrigger>
             <DialogContent className="sm:max-w-[425px] z-[9999]">
               <DialogHeader>
-                <DialogTitle>Add Cheat</DialogTitle>
+                <DialogTitle>{t("addCheatTitle")}</DialogTitle>
                 <DialogDescription>
-                  Add a new cheat to the list.
+                  {t("addCheatDescription")}
                 </DialogDescription>
               </DialogHeader>
               <div className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="name">Name</Label>
+                  <Label htmlFor="name">{t("form.name")}</Label>
                   <Input
                     id="name"
-                    placeholder="Enter name"
+                    placeholder={t("form.namePlaceholder")}
                     value={cheat.name}
                     onChange={(e) =>
                       updateCheatPopup({ name: e.target.value })
@@ -319,7 +322,7 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="mode">Mode</Label>
+                  <Label htmlFor="mode">{t("form.mode")}</Label>
                   <Select
                     value={cheat.mode}
                     onValueChange={(value) =>
@@ -328,7 +331,7 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
                   >
                     <SelectTrigger className="w-full">
                       <SelectValue
-                        placeholder="Select mode"
+                        placeholder={t("form.modePlaceholder")}
                         className="w-full"
                       />
                     </SelectTrigger>
@@ -347,7 +350,7 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="call_of_duty">Call of Duty</Label>
+                  <Label htmlFor="call_of_duty">{t("form.callOfDuty")}</Label>
                   <Select
                     value={cheat.call_of_duty}
                     onValueChange={(value) =>
@@ -356,7 +359,7 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
                   >
                     <SelectTrigger className="w-full">
                       <SelectValue
-                        placeholder="Select game"
+                        placeholder={t("form.gamePlaceholder")}
                         className="w-full"
                       />
                     </SelectTrigger>
@@ -406,10 +409,10 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
                 </div>
                 {cheat.call_of_duty === "Other" && (
                   <div className="space-y-2">
-                    <Label htmlFor="other">Other</Label>
+                    <Label htmlFor="other">{t("form.other")}</Label>
                     <Input
                       id="other"
-                      placeholder="Enter game name"
+                      placeholder={t("form.otherGamePlaceholder")}
                       onChange={(e) =>
                         updateCheatPopup({ call_of_duty: e.target.value })
                       }
@@ -417,7 +420,7 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
                   </div>
                 )}
                 <div className="space-y-2">
-                  <Label htmlFor="extension">Extension</Label>
+                  <Label htmlFor="extension">{t("form.extension")}</Label>
                   <Select
                     value={cheat.extension}
                     onValueChange={(value) =>
@@ -426,7 +429,7 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
                   >
                     <SelectTrigger className="w-full">
                       <SelectValue
-                        placeholder="Select extension"
+                        placeholder={t("form.extensionPlaceholder")}
                         className="w-full"
                       />
                     </SelectTrigger>
@@ -438,7 +441,7 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="statut">Status</Label>
+                  <Label htmlFor="statut">{t("form.status")}</Label>
                   <Select
                     value={cheat.statut}
                     onValueChange={(value) =>
@@ -447,7 +450,7 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
                   >
                     <SelectTrigger className="w-full">
                       <SelectValue
-                        placeholder="Select status"
+                        placeholder={t("form.statusPlaceholder")}
                         className="w-full"
                       />
                     </SelectTrigger>
@@ -468,7 +471,7 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
                         updateCheatPopup({ crack: checked as boolean });
                       }}
                     />
-                    <Label htmlFor="crack">Crack</Label>
+                    <Label htmlFor="crack">{t("form.crack")}</Label>
                   </div>
                   <div className="flex items-center space-x-2">
                     <Checkbox
@@ -478,7 +481,7 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
                         updateCheatPopup({ client: checked as boolean });
                       }}
                     />
-                    <Label htmlFor="client">Client</Label>
+                    <Label htmlFor="client">{t("form.client")}</Label>
                   </div>
                   <div className="flex items-center space-x-2">
                     <Checkbox
@@ -488,14 +491,14 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
                         updateCheatPopup({ vip: checked as boolean });
                       }}
                     />
-                    <Label htmlFor="vip">VIP</Label>
+                    <Label htmlFor="vip">{t("form.vip")}</Label>
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="link">Link</Label>
+                  <Label htmlFor="link">{t("form.link")}</Label>
                   <Input
                     id="link"
-                    placeholder="Enter link"
+                    placeholder={t("form.linkPlaceholder")}
                     value={cheat.link}
                     onChange={(e) =>
                       updateCheatPopup({ link: e.target.value })
@@ -505,9 +508,9 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
               </div>
               <div className="flex justify-end gap-2 mt-6">
                 <Button variant="outline" onClick={handleClose}>
-                  Cancel
+                  {t("form.cancel")}
                 </Button>
-                <Button onClick={addCheatFromPopup}>Add</Button>
+                <Button onClick={addCheatFromPopup}>{t("form.add")}</Button>
               </div>
             </DialogContent>
           </Dialog>
@@ -658,16 +661,16 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
       <Dialog open={isEditCheatOpen} onOpenChange={handleEditClose}>
         <DialogContent className="sm:max-w-[425px] z-[9999]">
           <DialogHeader>
-            <DialogTitle>Edit Cheat</DialogTitle>
-            <DialogDescription>Edit cheat information.</DialogDescription>
+            <DialogTitle>{t("editCheatTitle")}</DialogTitle>
+            <DialogDescription>{t("editCheatDescription")}</DialogDescription>
           </DialogHeader>
           {selectedCheat && (
             <div className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="edit-name">Name</Label>
+                <Label htmlFor="edit-name">{t("form.name")}</Label>
                 <Input
                   id="edit-name"
-                  placeholder="Enter name"
+                  placeholder={t("form.namePlaceholder")}
                   value={selectedCheat.name}
                   onChange={(e) =>
                     updateSelectedCheat({ name: e.target.value })
@@ -675,7 +678,7 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="edit-mode">Mode</Label>
+                <Label htmlFor="edit-mode">{t("form.mode")}</Label>
                 <Select
                   value={selectedCheat.mode}
                   onValueChange={(value) =>
@@ -683,7 +686,7 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
                   }
                 >
                   <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Select mode" className="w-full" />
+                    <SelectValue placeholder={t("form.modePlaceholder")} className="w-full" />
                   </SelectTrigger>
                   <SelectContent className="z-[9999]">
                     <SelectItem value="Zombies">Zombies</SelectItem>
@@ -698,7 +701,7 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="edit-call_of_duty">Call of Duty</Label>
+                <Label htmlFor="edit-call_of_duty">{t("form.callOfDuty")}</Label>
                 <Select
                   value={selectedCheat.call_of_duty}
                   onValueChange={(value) =>
@@ -706,7 +709,7 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
                   }
                 >
                   <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Select game" className="w-full" />
+                    <SelectValue placeholder={t("form.gamePlaceholder")} className="w-full" />
                   </SelectTrigger>
                   <SelectContent className="z-[9999]">
                     <SelectItem value="Call of Duty: Advanced Warfare">
@@ -754,17 +757,17 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
               </div>
               {selectedCheat.call_of_duty === "Other" && (
                 <div className="space-y-2">
-                  <Label htmlFor="edit-other">Other Game</Label>
+                  <Label htmlFor="edit-other">{t("form.otherGame")}</Label>
                   <Input
                     id="edit-other"
-                    placeholder="Enter game name"
+                    placeholder={t("form.otherGamePlaceholder")}
                     value={editCustomGame}
                     onChange={(e) => setEditCustomGame(e.target.value)}
                   />
                 </div>
               )}
               <div className="space-y-2">
-                <Label htmlFor="edit-extension">Extension</Label>
+                <Label htmlFor="edit-extension">{t("form.extension")}</Label>
                 <Select
                   value={selectedCheat.extension}
                   onValueChange={(value) =>
@@ -773,7 +776,7 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
                 >
                   <SelectTrigger className="w-full">
                     <SelectValue
-                      placeholder="Select extension"
+                      placeholder={t("form.extensionPlaceholder")}
                       className="w-full"
                     />
                   </SelectTrigger>
@@ -785,7 +788,7 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="edit-statut">Status</Label>
+                <Label htmlFor="edit-statut">{t("form.status")}</Label>
                 <Select
                   value={selectedCheat.statut}
                   onValueChange={(value) =>
@@ -794,7 +797,7 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
                 >
                   <SelectTrigger className="w-full">
                     <SelectValue
-                      placeholder="Select status"
+                      placeholder={t("form.statusPlaceholder")}
                       className="w-full"
                     />
                   </SelectTrigger>
@@ -815,7 +818,7 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
                       updateSelectedCheat({ crack: checked as boolean });
                     }}
                   />
-                  <Label htmlFor="edit-crack">Crack</Label>
+                  <Label htmlFor="edit-crack">{t("form.crack")}</Label>
                 </div>
                 <div className="flex items-center space-x-2">
                   <Checkbox
@@ -825,7 +828,7 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
                       updateSelectedCheat({ client: checked as boolean });
                     }}
                   />
-                  <Label htmlFor="edit-client">Client</Label>
+                  <Label htmlFor="edit-client">{t("form.client")}</Label>
                 </div>
                 <div className="flex items-center space-x-2">
                   <Checkbox
@@ -835,14 +838,14 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
                       updateSelectedCheat({ vip: checked as boolean });
                     }}
                   />
-                  <Label htmlFor="edit-vip">VIP</Label>
+                  <Label htmlFor="edit-vip">{t("form.vip")}</Label>
                 </div>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="edit-link">Link</Label>
+                <Label htmlFor="edit-link">{t("form.link")}</Label>
                 <Input
                   id="edit-link"
-                  placeholder="Enter link"
+                  placeholder={t("form.linkPlaceholder")}
                   value={selectedCheat.link}
                   onChange={(e) =>
                     updateSelectedCheat({ link: e.target.value })
@@ -853,9 +856,9 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
           )}
           <div className="flex justify-end gap-2 mt-6">
             <Button variant="outline" onClick={handleEditClose}>
-              Cancel
+              {t("form.cancel")}
             </Button>
-            <Button onClick={updateCheatFromPopup}>Save</Button>
+            <Button onClick={updateCheatFromPopup}>{t("form.save")}</Button>
           </div>
         </DialogContent>
       </Dialog>

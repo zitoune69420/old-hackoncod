@@ -1,3 +1,5 @@
+"use client";
+
 import { FileRecord } from "@/types/file";
 import {
   Table,
@@ -15,6 +17,7 @@ import {
 } from "@heroicons/react/24/outline";
 import { Button } from "@/components/ui/button";
 import React from "react";
+import { useTranslations } from "@/hooks/use-translations";
 
 interface FilesTableProps {
   files: FileRecord[];
@@ -35,10 +38,12 @@ export function FilesTable({
   onCopyLink,
   onDelete
 }: FilesTableProps) {
+  const t = useTranslations("adminFiles");
+  
   const formatFileSize = (bytes: number) => {
-    if (bytes === 0) return "0 Bytes";
+    if (bytes === 0) return `0 ${t("fileSize.bytes")}`;
     const k = 1024;
-    const sizes = ["Bytes", "KB", "MB", "GB"];
+    const sizes = [t("fileSize.bytes"), t("fileSize.kb"), t("fileSize.mb"), t("fileSize.gb")];
     const i = Math.floor(Math.log(bytes) / Math.log(k));
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i];
   };
@@ -63,7 +68,7 @@ export function FilesTable({
               onClick={() => onSort("id")}
               className="flex items-center gap-1"
             >
-            ID
+            {t("tableHeaders.id")}
             <ArrowsUpDownIcon className="h-4 w-4" />
             </Button>
           </TableHead>
@@ -73,7 +78,7 @@ export function FilesTable({
               onClick={() => onSort("name")}
               className="flex items-center gap-1"
             >
-              Name
+              {t("tableHeaders.name")}
               <ArrowsUpDownIcon className="h-4 w-4" />
             </Button>
           </TableHead>
@@ -83,7 +88,7 @@ export function FilesTable({
               onClick={() => onSort("type")}
               className="flex items-center gap-1"
             >
-              Type
+              {t("tableHeaders.type")}
               <ArrowsUpDownIcon className="h-4 w-4" />
             </Button>
           </TableHead>
@@ -93,7 +98,7 @@ export function FilesTable({
               onClick={() => onSort("size")}
               className="flex items-center gap-1"
             >
-              Size
+              {t("tableHeaders.size")}
               <ArrowsUpDownIcon className="h-4 w-4" />
             </Button>
           </TableHead>
@@ -103,11 +108,11 @@ export function FilesTable({
               onClick={() => onSort("createdAt")}
               className="flex items-center gap-1"
             >
-              Date of creation
+              {t("tableHeaders.dateOfCreation")}
               <ArrowsUpDownIcon className="h-4 w-4" />
             </Button>
           </TableHead>
-          <TableHead>Actions</TableHead>
+          <TableHead>{t("tableHeaders.actions")}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>

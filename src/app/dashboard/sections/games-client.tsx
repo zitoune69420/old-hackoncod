@@ -33,6 +33,7 @@ import {
 import { toast } from "sonner";
 import { SuggestDialog } from "@/components/client/forms/suggest-dialog";
 import { LoginDialog } from "@/components/client/forms/login-dialog";
+import { useTranslations } from "@/hooks/use-translations";
 
 import { Game } from "@/types/game";
 
@@ -58,12 +59,14 @@ export function SearchAndFilters({
   onSearchChange: (query: string) => void; 
   onRefresh: () => void; 
 }) {
+  const t = useTranslations("games");
+  
   return (
     <div className="flex gap-3 w-1/2">
       <div className="relative flex-1">
         <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
         <Input
-          placeholder="Search games by title or description..."
+          placeholder={t("searchPlaceholder")}
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
           className="pl-10"
@@ -76,7 +79,7 @@ export function SearchAndFilters({
         className="flex items-center gap-2"
       >
         <RotateCw className="h-4 w-4" />
-        Refresh
+        {t("refresh")}
       </Button>
     </div>
   );
@@ -199,6 +202,7 @@ function useDebounce<T>(value: T, delay: number): T {
 }
 
 export function GamesClient({ userRoles, session }: GamesClientProps) {
+  const t = useTranslations("games");
   const [allGames, setAllGames] = useState<Game[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isFromCache, setIsFromCache] = useState(false);
@@ -244,20 +248,21 @@ export function GamesClient({ userRoles, session }: GamesClientProps) {
         setAllGames(data.games);
         setCachedData(data.games);
         setIsFromCache(false);
-        toast.success(`${data.games.length} games loaded successfully`);
+        const gamesLoadedText = t("toasts.gamesLoaded");
+        toast.success(`${data.games.length} ${gamesLoadedText}`);
       } else {
         console.error('Invalid API response format:', data);
         setAllGames([]);
-        toast.error("No games data received");
+        toast.error(t("toasts.noGamesData"));
       }
     } catch (error) {
       console.error('Error loading games:', error);
-      toast.error("Error loading games");
+      toast.error(t("toasts.errorLoading"));
       setAllGames([]);
     } finally {
       setIsLoading(false);
     }
-  }, [getCachedData, setCachedData]);
+  }, [getCachedData, setCachedData, t]);
 
   useEffect(() => {
     loadGames();
@@ -327,17 +332,23 @@ export function GamesClient({ userRoles, session }: GamesClientProps) {
   };
 
   const handleSubmitSuggestion = async (suggestion: string, game?: string) => {
-    const response = await fetch('/api/games/suggest', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ suggestion }),
-    });
+    try {
+      const response = await fetch('/api/games/suggest', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ suggestion }),
+      });
 
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.error || 'Failed to submit suggestion');
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || t("toasts.suggestionError"));
+      }
+      toast.success(t("toasts.suggestionSubmitted"));
+    } catch (error) {
+      toast.error(t("toasts.suggestionError"));
+      throw error;
     }
   };
 
@@ -353,10 +364,10 @@ export function GamesClient({ userRoles, session }: GamesClientProps) {
         <Table>
           <TableHeader>
           <TableRow>
-            <TableHead>#</TableHead>
-            <TableHead>Title</TableHead>
-            <TableHead>Description</TableHead>
-            <TableHead>Action</TableHead>
+            <TableHead>{t("tableHeaders.id")}</TableHead>
+            <TableHead>{t("tableHeaders.title")}</TableHead>
+            <TableHead>{t("tableHeaders.description")}</TableHead>
+            <TableHead>{t("tableHeaders.action")}</TableHead>
           </TableRow>
           </TableHeader>
           <TableBody>
@@ -388,7 +399,7 @@ export function GamesClient({ userRoles, session }: GamesClientProps) {
             className="flex items-center gap-2 whitespace-nowrap"
           >
             <Lightbulb className="h-4 w-4" />
-            Suggest a Game
+            {t("suggestGame")}
           </Button>
         </div>
 
@@ -412,7 +423,7 @@ export function GamesClient({ userRoles, session }: GamesClientProps) {
                     onClick={() => handleSort("id")}
                     className="flex items-center gap-1 cursor-pointer hover:text-primary"
                   >
-                    #
+                    {t("tableHeaders.id")}
                     <ArrowUpDownIcon className="h-4 w-4" />
                   </div>
                 </TableHead>
@@ -421,7 +432,7 @@ export function GamesClient({ userRoles, session }: GamesClientProps) {
                     onClick={() => handleSort("title")}
                     className="flex items-center gap-1 cursor-pointer hover:text-primary"
                   >
-                    Title
+                    {t("tableHeaders.title")}
                     <ArrowUpDownIcon className="h-4 w-4" />
                   </div>
                 </TableHead>
@@ -429,11 +440,11 @@ export function GamesClient({ userRoles, session }: GamesClientProps) {
                   <div
                     className="flex items-center gap-1 cursor-pointer hover:text-primary"
                   >
-                    Description
+                    {t("tableHeaders.description")}
                     <ArrowUpDownIcon className="h-4 w-4" />
                   </div>
                 </TableHead>
-                <TableHead className="px-20">Action</TableHead>
+                <TableHead className="px-20">{t("tableHeaders.action")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -442,7 +453,7 @@ export function GamesClient({ userRoles, session }: GamesClientProps) {
                   <TableCell colSpan={5} className="text-center py-8">
                     <div className="flex flex-col items-center gap-2">
                       <Gamepad2 className="h-8 w-8 text-muted-foreground" />
-                      <p className="text-muted-foreground">No games found</p>
+                      <p className="text-muted-foreground">{t("noGamesFound")}</p>
                     </div>
                   </TableCell>
                 </TableRow>
@@ -464,7 +475,7 @@ export function GamesClient({ userRoles, session }: GamesClientProps) {
                             className="flex items-center gap-2"
                           >
                             <Download className="h-4 w-4" />
-                            Steam
+                            {t("steam")}
                           </Button>
                         )}
                         {game.download_link && (
@@ -475,7 +486,7 @@ export function GamesClient({ userRoles, session }: GamesClientProps) {
                             className="flex items-center gap-2"
                           >
                             <Download className="h-4 w-4" />
-                            Download
+                            {t("download")}
                           </Button>
                         )}
                         {game.client_link && (
@@ -486,7 +497,7 @@ export function GamesClient({ userRoles, session }: GamesClientProps) {
                             className="flex items-center gap-2"
                           >
                             <Download className="h-4 w-4" />
-                            Client
+                            {t("client")}
                           </Button>
                         )}
                       </div>

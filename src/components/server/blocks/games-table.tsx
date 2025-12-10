@@ -1,3 +1,5 @@
+"use client";
+
 import { Game } from "@/types/game";
 import {
   Table,
@@ -13,6 +15,7 @@ import {
   TrashIcon,
 } from "@heroicons/react/24/outline";
 import React from "react";
+import { useTranslations } from "@/hooks/use-translations";
 
 interface GamesTableProps {
   games: Game[];
@@ -31,6 +34,8 @@ export function GamesTable({
   onEdit,
   onDelete
 }: GamesTableProps) {
+  const t = useTranslations("adminGames");
+  
   const truncateText = (text: string | undefined, maxLength: number = 20) => {
     if (!text) return "";
     return text.length > maxLength
@@ -47,7 +52,7 @@ export function GamesTable({
             onClick={() => onSort("id")}
           >
             <div className="flex items-center gap-1">
-              #
+              {t("tableHeaders.id")}
               <ArrowsUpDownIcon className="h-4 w-4" />
             </div>
           </TableHead>
@@ -56,16 +61,16 @@ export function GamesTable({
             onClick={() => onSort("title")}
           >
             <div className="flex items-center gap-1">
-              Title
+              {t("tableHeaders.title")}
               <ArrowsUpDownIcon className="h-4 w-4" />
             </div>
           </TableHead>
-          <TableHead>Description</TableHead>
-          <TableHead>Image</TableHead>
-          <TableHead>Steam Link</TableHead>
-          <TableHead>Download Link</TableHead>
-          <TableHead>Client Link</TableHead>
-          <TableHead>Actions</TableHead>
+          <TableHead>{t("tableHeaders.description")}</TableHead>
+          <TableHead>{t("tableHeaders.image")}</TableHead>
+          <TableHead>{t("tableHeaders.steamLink")}</TableHead>
+          <TableHead>{t("tableHeaders.downloadLink")}</TableHead>
+          <TableHead>{t("tableHeaders.clientLink")}</TableHead>
+          <TableHead>{t("tableHeaders.actions")}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>

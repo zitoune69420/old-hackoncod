@@ -1,3 +1,5 @@
+"use client";
+
 import { Review } from "@/types/review";
 import {
   Table,
@@ -13,6 +15,7 @@ import {
 } from "@heroicons/react/24/outline";
 import { Button } from "@/components/ui/button";
 import React from "react";
+import { useTranslations } from "@/hooks/use-translations";
 
 type SortField = "id" | "user_name" | "message" | "note" | "date_created";
 type SortOrder = "asc" | "desc";
@@ -34,6 +37,8 @@ export function ReviewsTable({
   onEdit,
   onDelete
 }: ReviewsTableProps) {
+  const t = useTranslations("adminReviews");
+  
   return (
     <Table>
       <TableHeader>
@@ -44,7 +49,7 @@ export function ReviewsTable({
               onClick={() => onSort("id")}
               className="flex items-center gap-1"
             >
-              ID
+              {t("tableHeaders.id")}
               <ArrowsUpDownIcon className="h-4 w-4" />
             </Button>
           </TableHead>
@@ -54,7 +59,7 @@ export function ReviewsTable({
               onClick={() => onSort("user_name")}
               className="flex items-center gap-1"
             >
-              Username
+              {t("tableHeaders.username")}
               <ArrowsUpDownIcon className="h-4 w-4" />
             </Button>
           </TableHead>
@@ -64,7 +69,7 @@ export function ReviewsTable({
               onClick={() => onSort("message")}
               className="flex items-center gap-1"
             >
-              Message
+              {t("tableHeaders.message")}
               <ArrowsUpDownIcon className="h-4 w-4" />
             </Button>
           </TableHead>
@@ -74,7 +79,7 @@ export function ReviewsTable({
               onClick={() => onSort("note")}
               className="flex items-center gap-1"
             >
-              Rating
+              {t("tableHeaders.rating")}
               <ArrowsUpDownIcon className="h-4 w-4" />
             </Button>
           </TableHead>
@@ -84,11 +89,11 @@ export function ReviewsTable({
               onClick={() => onSort("date_created")}
               className="flex items-center gap-1"
             >
-              Date
+              {t("tableHeaders.date")}
               <ArrowsUpDownIcon className="h-4 w-4" />
             </Button>
           </TableHead>
-          <TableHead>Actions</TableHead>
+          <TableHead>{t("tableHeaders.actions")}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -124,14 +129,14 @@ export function ReviewsTable({
                   size="sm"
                   onClick={() => onEdit(review)}
                 >
-                  Edit
+                  {t("edit")}
                 </Button>
                 <Button
                   variant="destructive"
                   size="sm"
                   onClick={() => onDelete(Number(review.id))}
                 >
-                  Delete
+                  {t("delete")}
                 </Button>
               </div>
             </TableCell>

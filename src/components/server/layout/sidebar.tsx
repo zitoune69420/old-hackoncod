@@ -14,83 +14,85 @@ import { NavSecondary } from "@/components/server/layout/nav-secondary"
 import { NavUser } from "@/components/server/layout/nav-user"
 import { hasRole } from "@/lib/roles";
 import { DISCORD_ROLES } from "@/lib/config/roles";
+import { getTranslations } from "@/lib/i18n";
 
 export async function AppSidebar({
     ...props
 }: React.ComponentProps<typeof Sidebar>) {
     
-    const [userIsAdmin, userIsVip, userIsPartner] = await Promise.all([
+    const [userIsAdmin, userIsVip, userIsPartner, t] = await Promise.all([
         hasRole(DISCORD_ROLES.ADMIN),
         hasRole(DISCORD_ROLES.VIP),
         hasRole(DISCORD_ROLES.PARTNER),
+        getTranslations("sidebar"),
     ]);
     
     const data = {
         navMain: [
             { 
-                title: "Content", 
+                title: t("content"), 
                 section: "downloads", 
                 icon: "Folder",
                 items: [
-                    { title: "Cheats", section: "cheats" },
-                    { title: "Games", section: "games" },
-                    { title: "Misc.", section: "misc" },
+                    { title: t("cheats"), section: "cheats" },
+                    { title: t("games"), section: "games" },
+                    { title: t("misc"), section: "misc" },
                 ]
             },
         ],
         socials: [
             { 
-                title: "Community", 
+                title: t("community"), 
                 section: "socials", 
                 icon: "Users",
                 items: [
-                    { title: "Videos", section: "videos" },
-                    { title: "Reviews", section: "reviews" },
-                    { title: "Forum", section: "forum" },
+                    { title: t("videos"), section: "videos" },
+                    { title: t("reviews"), section: "reviews" },
+                    { title: t("forum"), section: "forum" },
                 ]
             },
         ],
         navProducts: [
             { 
-                title: "Management", 
+                title: t("management"), 
                 section: "products", 
                 icon: "BarChart3",
                 items: [
-                    { title: "Purchases", section: "products-purchases" },
-                    { title: "Members", section: "members-management", requiredRole: "ADMIN" },
-                    { title: "Sales", section: "products-sales", requiredRole: "ADMIN" },
+                    { title: t("purchases"), section: "products-purchases" },
+                    { title: t("members"), section: "members-management", requiredRole: "ADMIN" },
+                    { title: t("sales"), section: "products-sales", requiredRole: "ADMIN" },
                 ]
             },
         ],
         navAdmin: [
             { 
-                title: "Administration", 
+                title: t("administration"), 
                 section: "admin", 
                 icon: "ShieldAlert",
                 items: [
-                    { title: "Cheats", section: "admin-cheats" },
-                    { title: "Games", section: "admin-games" },
-                    { title: "Videos", section: "admin-videos" },
-                    { title: "Reviews", section: "admin-reviews" },
-                    { title: "Files", section: "admin-files" },
-                    { title: "Logs", section: "admin-logs" },
-                    { title: "Blacklist", section: "admin-blacklist" },
-                    { title: "Messenger", section: "admin-messenger" },
+                    { title: t("cheats"), section: "admin-cheats" },
+                    { title: t("games"), section: "admin-games" },
+                    { title: t("videos"), section: "admin-videos" },
+                    { title: t("reviews"), section: "admin-reviews" },
+                    { title: t("files"), section: "admin-files" },
+                    { title: t("logs"), section: "admin-logs" },
+                    { title: t("blacklist"), section: "admin-blacklist" },
+                    { title: t("messenger"), section: "admin-messenger" },
                 ]
             },
         ],
         navSecondary: [
-            { title: "Settings", section: "settings", icon: "Settings" },
-            { title: "Get Help", section: "help", icon: "BadgeInfo" },
+            { title: t("settings"), section: "settings", icon: "Settings" },
+            { title: t("getHelp"), section: "help", icon: "BadgeInfo" },
         ],
         navPremium: [
             { 
-                title: "Exclusive", 
+                title: t("exclusive"), 
                 section: "premium", 
                 icon: "Crown",
                 items: [
-                    { title: "V.I.P", section: "vip", requiredRole: "VIP" },
-                    { title: "Partners", section: "partners", requiredRole: "PARTNER" },
+                    { title: t("vip"), section: "vip", requiredRole: "VIP" },
+                    { title: t("partners"), section: "partners", requiredRole: "PARTNER" },
                 ]
             },
         ],

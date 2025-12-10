@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { ThemeProvider } from "@/components/providers/theme";
+import { IntlProviderWrapper } from "@/components/providers/intl-provider-wrapper";
 import "../globals.css";
 import { Toaster } from "@/components/ui/sonner";
 
@@ -80,13 +81,28 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="fr">
       <head>
         <script
           dangerouslySetInnerHTML={{
             __html: `
               (function() {
                 try {
+                  // Gérer la locale
+                  function getCookie(name) {
+                    const value = "; " + document.cookie;
+                    const parts = value.split("; " + name + "=");
+                    if (parts.length === 2) return parts.pop().split(";").shift();
+                  }
+                  const savedLocale = getCookie('locale');
+                  const validLocales = ['fr', 'en'];
+                  const locale = validLocales.includes(savedLocale) ? savedLocale : 'fr';
+                  if (!savedLocale) {
+                    document.cookie = 'locale=' + locale + '; path=/; max-age=31536000; SameSite=Lax';
+                  }
+                  document.documentElement.setAttribute('lang', locale);
+                  
+                  // Gérer le thème de couleur
                   const savedColor = localStorage.getItem('color-theme');
                   const validColorThemes = ['blue', 'green', 'purple', 'red', 'orange', 'pink', 'cyan'];
                   let colorTheme = validColorThemes.includes(savedColor) ? savedColor : 'purple';
@@ -95,6 +111,7 @@ export default function RootLayout({
                   }
                   document.documentElement.classList.add('theme-' + colorTheme);
                   
+                  // Gérer la variante de fond
                   const savedBg = localStorage.getItem('background-variant');
                   const validBgVariants = ['default', 'dark', 'darker', 'darkest', 'amoled', 'light', 'lighter'];
                   let bgVariant = validBgVariants.includes(savedBg) ? savedBg : 'darker';
@@ -106,6 +123,7 @@ export default function RootLayout({
                   }
                 } catch (e) {
                   document.documentElement.classList.add('theme-blue');
+                  document.documentElement.setAttribute('lang', 'fr');
                 }
               })();
             `,
@@ -121,8 +139,10 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-          <Toaster />
-          {children}
+          <IntlProviderWrapper>
+            <Toaster />
+            {children}
+          </IntlProviderWrapper>
         </ThemeProvider>
       </body>
     </html>

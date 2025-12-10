@@ -9,8 +9,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { toast } from "sonner";
 import { PaperAirplaneIcon } from "@heroicons/react/24/outline";
 import { DiscordEmbed, EmbedField, MessageHistory, PartnersClientProps } from "@/types/partners";
+import { useTranslations } from "@/hooks/use-translations";
 
 export default function PartnersClient({ userRoles }: PartnersClientProps) {
+    const t = useTranslations("partners");
     const [loading, setLoading] = useState(false);
     const [messageHistory, setMessageHistory] = useState<MessageHistory[]>([]);
     const [mentionEveryone, setMentionEveryone] = useState(false);
@@ -78,7 +80,7 @@ export default function PartnersClient({ userRoles }: PartnersClientProps) {
 
     const handleSendEmbed = async () => {
         if (!embed.title && !embed.description) {
-            toast.error("Title or description required");
+            toast.error(t("toasts.titleOrDescriptionRequired"));
             return;
         }
 
@@ -94,17 +96,17 @@ export default function PartnersClient({ userRoles }: PartnersClientProps) {
         };
 
         if (embed.thumbnail && !validateUrl(embed.thumbnail)) {
-            toast.error("Invalid thumbnail URL");
+            toast.error(t("toasts.invalidThumbnailUrl"));
             return;
         }
 
         if (embed.image && !validateUrl(embed.image)) {
-            toast.error("Invalid image URL");
+            toast.error(t("toasts.invalidImageUrl"));
             return;
         }
 
         if (embed.author?.icon_url && !validateUrl(embed.author.icon_url)) {
-            toast.error("Invalid avatar URL");
+            toast.error(t("toasts.invalidAvatarUrl"));
             return;
         }
 
@@ -140,13 +142,13 @@ export default function PartnersClient({ userRoles }: PartnersClientProps) {
             });
 
             if (response.ok) {
-                toast.success("Message sent successfully!");
+                toast.success(t("toasts.messageSent"));
                 
                 // Ajouter à l'historique
                 setMessageHistory(prev => [{
                     id: Date.now().toString(),
-                    title: embed.title || "Message without title",
-                    description: embed.description || "Message without description",
+                    title: embed.title || t("messageWithoutTitle"),
+                    description: embed.description || t("messageWithoutDescription"),
                     timestamp: new Date(),
                     status: 'success'
                 }, ...prev]);
@@ -166,19 +168,20 @@ export default function PartnersClient({ userRoles }: PartnersClientProps) {
                 setSelectedPartner("infarcted");
             } else {
                 const error = await response.json();
-                toast.error(`Error: ${error.message || "Error sending message"}`);
+                const errorMessage = error.message || t("toasts.errorSending");
+                toast.error(`${t("toasts.errorSendingWithMessage").replace("{{message}}", errorMessage)}`);
                 
                 // Ajouter à l'historique même en cas d'erreur
                 setMessageHistory(prev => [{
                     id: Date.now().toString(),
-                    title: embed.title || "Message without title",
-                    description: embed.description || "Message without description",
+                    title: embed.title || t("messageWithoutTitle"),
+                    description: embed.description || t("messageWithoutDescription"),
                     timestamp: new Date(),
                     status: 'error'
                 }, ...prev]);
             }
         } catch (error) {
-            toast.error("Error sending message");
+            toast.error(t("toasts.errorSending"));
         } finally {
             setLoading(false);
         }
@@ -188,9 +191,9 @@ export default function PartnersClient({ userRoles }: PartnersClientProps) {
         return (
             <div className="space-y-6">
                 <div className="flex flex-col items-center justify-center py-12">
-                    <h1 className="text-2xl font-bold mb-4">Access denied</h1>
+                    <h1 className="text-2xl font-bold mb-4">{t("accessDenied")}</h1>
                     <p className="text-center text-muted-foreground">
-                        You must be a partner or an administrator to access this section.
+                        {t("accessDeniedDescription")}
                     </p>
                 </div>
             </div>
@@ -202,11 +205,11 @@ export default function PartnersClient({ userRoles }: PartnersClientProps) {
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <div className="lg:col-span-1">
                     <div className="space-y-4">
-                        <h2 className="text-xl font-semibold">Create a message</h2>
+                        <h2 className="text-xl font-semibold">{t("createMessage")}</h2>
                         
                         {userRoles.isAdmin && (
                             <div className="space-y-2">
-                                <Label htmlFor="partner">Partner</Label>
+                                <Label htmlFor="partner">{t("partner")}</Label>
                                 <Select value={selectedPartner} onValueChange={setSelectedPartner}>
                                     <SelectTrigger className="w-full">
                                         <SelectValue />
@@ -222,20 +225,20 @@ export default function PartnersClient({ userRoles }: PartnersClientProps) {
                         )}
                         
                         <div className="space-y-2">
-                            <Label htmlFor="title">Title</Label>
+                            <Label htmlFor="title">{t("titleLabel")}</Label>
                             <Input
                                 id="title"
-                                placeholder="Title of the message"
+                                placeholder={t("titlePlaceholder")}
                                 value={embed.title}
                                 onChange={(e) => setEmbed(prev => ({ ...prev, title: e.target.value }))}
                             />
                         </div>
 
                         <div className="space-y-2">
-                            <Label htmlFor="description">Description</Label>
+                            <Label htmlFor="description">{t("descriptionLabel")}</Label>
                             <Textarea
                                 id="description"
-                                placeholder="Description of the message"
+                                placeholder={t("descriptionPlaceholder")}
                                 value={embed.description}
                                 onChange={(e) => setEmbed(prev => ({ ...prev, description: e.target.value }))}
                                 rows={4}
@@ -243,7 +246,7 @@ export default function PartnersClient({ userRoles }: PartnersClientProps) {
                         </div>
 
                         <div className="space-y-2">
-                            <Label htmlFor="color">Color</Label>
+                            <Label htmlFor="color">{t("colorLabel")}</Label>
                             <Input
                                 id="color"
                                 type="color"
@@ -259,47 +262,47 @@ export default function PartnersClient({ userRoles }: PartnersClientProps) {
                                     checked={mentionEveryone}
                                     onChange={(e) => setMentionEveryone(e.target.checked)}
                                 />
-                                <span className="text-sm">Mention @everyone</span>
+                                <span className="text-sm">{t("mentionEveryone")}</span>
                             </label>
                         </div>
 
                         <div className="space-y-2">
-                            <Label htmlFor="footer">Footer</Label>
+                            <Label htmlFor="footer">{t("footerLabel")}</Label>
                             <Input
                                 id="footer"
-                                placeholder="Text of the footer"
+                                placeholder={t("footerPlaceholder")}
                                 value={embed.footer}
                                 onChange={(e) => setEmbed(prev => ({ ...prev, footer: e.target.value }))}
                             />
                         </div>
 
                         <div className="space-y-2">
-                            <Label htmlFor="thumbnail">URL Thumbnail</Label>
+                            <Label htmlFor="thumbnail">{t("thumbnailLabel")}</Label>
                             <Input
                                 id="thumbnail"
                                 type="url"
-                                placeholder="https://..."
+                                placeholder={t("thumbnailPlaceholder")}
                                 value={embed.thumbnail}
                                 onChange={(e) => setEmbed(prev => ({ ...prev, thumbnail: e.target.value }))}
                             />
                         </div>
 
                         <div className="space-y-2">
-                            <Label htmlFor="image">URL Image</Label>
+                            <Label htmlFor="image">{t("imageLabel")}</Label>
                             <Input
                                 id="image"
                                 type="url"
-                                placeholder="https://..."
+                                placeholder={t("imagePlaceholder")}
                                 value={embed.image}
                                 onChange={(e) => setEmbed(prev => ({ ...prev, image: e.target.value }))}
                             />
                         </div>
 
                         <div className="space-y-2">
-                            <Label>Author</Label>
+                            <Label>{t("authorLabel")}</Label>
                             <div className="space-y-2">
                                 <Input
-                                    placeholder="Name of the author"
+                                    placeholder={t("authorNamePlaceholder")}
                                     value={embed.author?.name || ""}
                                     onChange={(e) => setEmbed(prev => ({ 
                                         ...prev, 
@@ -307,7 +310,7 @@ export default function PartnersClient({ userRoles }: PartnersClientProps) {
                                     }))}
                                 />
                                 <Input
-                                    placeholder="Avatar URL of the author"
+                                    placeholder={t("authorAvatarPlaceholder")}
                                     value={embed.author?.icon_url || ""}
                                     onChange={(e) => setEmbed(prev => ({ 
                                         ...prev, 
@@ -319,20 +322,20 @@ export default function PartnersClient({ userRoles }: PartnersClientProps) {
 
                         <div className="space-y-2">
                             <div className="flex items-center justify-between">
-                                <Label>Fields</Label>
+                                <Label>{t("fieldsLabel")}</Label>
                                 <Button 
                                     type="button" 
                                     variant="outline" 
                                     size="sm"
                                     onClick={handleAddField}
                                 >
-                                    Add
+                                    {t("addField")}
                                 </Button>
                             </div>
                             {embed.fields?.map((field, index) => (
                                 <div key={index} className="border rounded-md p-3 space-y-2">
                                     <div className="flex items-center justify-between">
-                                        <span className="text-sm font-medium">Field {index + 1}</span>
+                                        <span className="text-sm font-medium">{t("field")} {index + 1}</span>
                                         <Button 
                                             type="button" 
                                             variant="destructive" 
@@ -343,12 +346,12 @@ export default function PartnersClient({ userRoles }: PartnersClientProps) {
                                         </Button>
                                     </div>
                                     <Input
-                                        placeholder="Name of the field"
+                                        placeholder={t("fieldNamePlaceholder")}
                                         value={field.name}
                                         onChange={(e) => handleFieldChange(index, 'name', e.target.value)}
                                     />
                                     <Textarea
-                                        placeholder="Value of the field"
+                                        placeholder={t("fieldValuePlaceholder")}
                                         value={field.value}
                                         onChange={(e) => handleFieldChange(index, 'value', e.target.value)}
                                         rows={2}
@@ -359,7 +362,7 @@ export default function PartnersClient({ userRoles }: PartnersClientProps) {
                                             checked={field.inline || false}
                                             onChange={(e) => handleFieldChange(index, 'inline', e.target.checked)}
                                         />
-                                        <span className="text-sm">Inline</span>
+                                        <span className="text-sm">{t("inline")}</span>
                                     </label>
                                 </div>
                             ))}
@@ -371,7 +374,7 @@ export default function PartnersClient({ userRoles }: PartnersClientProps) {
                             className="w-full flex items-center gap-2"
                         >
                             <PaperAirplaneIcon className="h-4 w-4" />
-                            {loading ? "Sending..." : "Send"}
+                            {loading ? t("sending") : t("send")}
                         </Button>
                     </div>
                 </div>
@@ -380,7 +383,7 @@ export default function PartnersClient({ userRoles }: PartnersClientProps) {
                     <div className="space-y-6">
                         {/* Section Prévisualisation */}
                         <div className="space-y-4">
-                            <h2 className="text-xl font-semibold">Preview</h2>
+                            <h2 className="text-xl font-semibold">{t("preview")}</h2>
                             {mentionEveryone && (
                                 <div className="mb-2 text-blue-500 text-sm font-medium">
                                     @everyone
@@ -449,10 +452,10 @@ export default function PartnersClient({ userRoles }: PartnersClientProps) {
 
                         {/* Section Historique */}
                         <div className="space-y-4">
-                            <h2 className="text-xl font-semibold">History of messages</h2>
+                            <h2 className="text-xl font-semibold">{t("historyTitle")}</h2>
 
                             {messageHistory.length === 0 ? (
-                                <p className="text-muted-foreground">No message sent yet.</p>
+                                <p className="text-muted-foreground">{t("noMessages")}</p>
                             ) : (
                                 <div className="space-y-3 max-h-96 overflow-y-auto">
                                     {messageHistory.map((message) => (
@@ -465,7 +468,7 @@ export default function PartnersClient({ userRoles }: PartnersClientProps) {
                                                             ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300'
                                                             : 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300'
                                                     }`}>
-                                                        {message.status === 'success' ? 'Sent' : 'Error'}
+                                                        {message.status === 'success' ? t("sent") : t("error")}
                                                     </span>
                                                     <span className="text-xs text-muted-foreground">
                                                         {message.timestamp.toLocaleString('en-US')}

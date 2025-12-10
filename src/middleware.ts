@@ -2,12 +2,14 @@ import { auth } from "@/auth"
 import { NextResponse } from "next/server"
 
 export default auth(async (req) => {
+  // Gérer les routes API et statiques
   if (req.nextUrl.pathname === '/blocked' || req.nextUrl.pathname.startsWith('/api')) {
     const response = NextResponse.next()
     response.headers.set('x-url', req.url)
     return response
   }
 
+  // Vérifier la blacklist pour les utilisateurs authentifiés
   if (req.auth?.user?.id) {
     try {
       // Utiliser l'API interne pour vérifier la blacklist

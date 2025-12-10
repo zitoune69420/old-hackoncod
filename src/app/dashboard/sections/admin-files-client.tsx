@@ -3,6 +3,7 @@
 import React, { useState, useMemo } from "react";
 import { FileRecord } from "@/types/file";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useTranslations } from "@/hooks/use-translations";
 import {
   Dialog,
   DialogContent,
@@ -71,6 +72,7 @@ interface AdminFilesClientProps {
 }
 
 export const AdminFilesClient: React.FC<AdminFilesClientProps> = ({ session, initialFiles }) => {
+  const t = useTranslations("adminFiles");
   const [files, setFiles] = useState<FileRecord[]>(initialFiles);
   const [loading, setLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
@@ -93,9 +95,9 @@ export const AdminFilesClient: React.FC<AdminFilesClientProps> = ({ session, ini
     try {
       await deleteFile(id);
       setFiles(files.filter((file) => file.id !== id));
-      toast.success("File deleted successfully");
+      toast.success(t("toasts.fileDeleted"));
     } catch (error) {
-      toast.error("Error deleting file");
+      toast.error(t("toasts.errorDeleting"));
     }
   };
 
@@ -111,7 +113,7 @@ export const AdminFilesClient: React.FC<AdminFilesClientProps> = ({ session, ini
       window.URL.revokeObjectURL(url);
       document.body.removeChild(a);
     } catch (error) {
-      toast.error("Error downloading file");
+      toast.error(t("toasts.errorDownloading"));
     }
   };
 
@@ -120,21 +122,21 @@ export const AdminFilesClient: React.FC<AdminFilesClientProps> = ({ session, ini
       const url = await copyFileLink(file.id);
       const fullUrl = `${window.location.origin}${url}`;
       await navigator.clipboard.writeText(fullUrl);
-      toast.success("Link copied to clipboard");
+      toast.success(t("toasts.linkCopied"));
     } catch (error) {
-      toast.error("Error copying link");
+      toast.error(t("toasts.errorCopyingLink"));
     }
   };
 
   const handleUpload = async (file: globalThis.File) => {
     try {
       await uploadFile(file);
-      toast.success("File uploaded successfully");
+      toast.success(t("toasts.fileUploaded"));
       setIsUploadOpen(false);
       const response = await getAllFiles();
       setFiles(response);
     } catch (error) {
-      toast.error("Error uploading file");
+      toast.error(t("toasts.errorUploading"));
     }
   };
 
@@ -185,7 +187,7 @@ export const AdminFilesClient: React.FC<AdminFilesClientProps> = ({ session, ini
             </DialogTrigger>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>Upload file</DialogTitle>
+                <DialogTitle>{t("uploadFileTitle")}</DialogTitle>
               </DialogHeader>
               <div className="mt-4">
                 <Input

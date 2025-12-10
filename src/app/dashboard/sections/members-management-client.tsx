@@ -11,8 +11,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { toast } from "sonner";
 import { TrashIcon, MagnifyingGlassIcon, PlusIcon } from "@heroicons/react/24/outline";
 import { APIMember, MembersManagementClientProps } from "@/types/members-management";
+import { useTranslations } from "@/hooks/use-translations";
 
 const MembersManagementContent: React.FC<MembersManagementClientProps> = ({ userRoles }) => {
+  const t = useTranslations("members");
   const isAdmin = userRoles.isAdmin;
   
   const [members, setMembers] = useState<APIMember[]>([]);
@@ -103,7 +105,7 @@ const MembersManagementContent: React.FC<MembersManagementClientProps> = ({ user
       console.error('Erreur lors du chargement des membres:', error);
       const errorMessage = error instanceof Error ? error.message : 'Erreur inconnue';
       setError(errorMessage);
-      toast.error("Erreur lors du chargement des membres");
+      toast.error(t("toasts.errorLoading"));
       setMembers([]);
     } finally {
       setLoading(false);
@@ -112,7 +114,7 @@ const MembersManagementContent: React.FC<MembersManagementClientProps> = ({ user
 
   const handleAddMember = async (input: string) => {
     if (!input.trim()) {
-      toast.error("Le nom d'utilisateur est requis");
+      toast.error(t("toasts.usernameRequired"));
       return;
     }
 
@@ -128,17 +130,17 @@ const MembersManagementContent: React.FC<MembersManagementClientProps> = ({ user
 
       if (!response.ok) throw new Error("Erreur lors de l'ajout");
       
-      toast.success("Membre ajouté avec succès");
+      toast.success(t("toasts.memberAdded"));
       setOpenAddDialog(false);
       resetForm();
       fetchMembers();
     } catch (error) {
-      toast.error("Impossible d'ajouter le membre");
+      toast.error(t("toasts.errorAdding"));
     }
   };
 
   const handleDeleteMember = async (id: number) => {
-    if (!confirm("Êtes-vous sûr de vouloir supprimer ce membre ?")) return;
+    if (!confirm(t("confirmDelete"))) return;
 
     try {
       const response = await fetch(`https://api-hackoncod.vercel.app/api/users-sales/${id}`, {
@@ -147,10 +149,10 @@ const MembersManagementContent: React.FC<MembersManagementClientProps> = ({ user
 
       if (!response.ok) throw new Error("Erreur lors de la suppression");
       
-      toast.success("Membre supprimé avec succès");
+      toast.success(t("toasts.memberDeleted"));
       fetchMembers();
     } catch (error) {
-      toast.error("Impossible de supprimer le membre");
+      toast.error(t("toasts.errorDeleting"));
     }
   };
 
@@ -166,7 +168,7 @@ const MembersManagementContent: React.FC<MembersManagementClientProps> = ({ user
   if (!isAdmin) {
     return (
       <div className="p-6">
-        <p className="text-sm text-muted-foreground">Accès refusé.</p>
+        <p className="text-sm text-muted-foreground">{t("accessDenied")}</p>
       </div>
     );
   }
@@ -175,13 +177,13 @@ const MembersManagementContent: React.FC<MembersManagementClientProps> = ({ user
     return (
       <div className="p-6">
         <div className="text-center space-y-4">
-          <p className="text-red-500">Une erreur est survenue lors du chargement des données.</p>
+          <p className="text-red-500">{t("errorLoading")}</p>
           <p className="text-sm text-muted-foreground">{error}</p>
           <Button onClick={() => {
             setError(null);
             fetchMembers();
           }}>
-            Réessayer
+            {t("retry")}
           </Button>
         </div>
       </div>
@@ -210,29 +212,29 @@ const MembersManagementContent: React.FC<MembersManagementClientProps> = ({ user
           <DialogTrigger asChild>
             <Button onClick={() => resetForm()}>
               <PlusIcon className="h-4 w-4 mr-2" />
-              Ajouter un membre
+              {t("addMember")}
             </Button>
           </DialogTrigger>
           <DialogContent className="max-w-sm">
             <DialogHeader>
-              <DialogTitle>Ajouter un nouveau membre</DialogTitle>
+              <DialogTitle>{t("addNewMember")}</DialogTitle>
             </DialogHeader>
             <div className="space-y-4 mt-2">
               <div>
-                <Label htmlFor="username">ID Discord</Label>
+                <Label htmlFor="username">{t("discordId")}</Label>
                 <Input
                   id="username"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  placeholder="979889668818628608"
+                  placeholder={t("discordIdPlaceholder")}
                   className="mt-2"
                 />
               </div>
               <div className="flex justify-end space-x-2">
                 <Button variant="outline" onClick={() => setOpenAddDialog(false)}>
-                  Annuler
+                  {t("cancel")}
                 </Button>
-                <Button onClick={() => handleAddMember(username)}>Ajouter</Button>
+                <Button onClick={() => handleAddMember(username)}>{t("add")}</Button>
               </div>
             </div>
           </DialogContent>
@@ -241,21 +243,21 @@ const MembersManagementContent: React.FC<MembersManagementClientProps> = ({ user
 
       <Card className="bg-neutral-100 border-neutral-200 dark:bg-neutral-900 dark:border-neutral-800/50">
         <CardHeader>
-          <CardTitle>List of Members</CardTitle>
+          <CardTitle>{t("listTitle")}</CardTitle>
         </CardHeader>
         <CardContent>
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>ID</TableHead>
-                <TableHead>Member</TableHead>
-                <TableHead>Username</TableHead>
-                <TableHead>Discord ID</TableHead>
-                <TableHead>Added by</TableHead>
-                <TableHead>Date of addition</TableHead>
-                <TableHead>Account created on</TableHead>
-                <TableHead>Flags</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
+                <TableHead>{t("tableHeaders.id")}</TableHead>
+                <TableHead>{t("tableHeaders.member")}</TableHead>
+                <TableHead>{t("tableHeaders.username")}</TableHead>
+                <TableHead>{t("tableHeaders.discordId")}</TableHead>
+                <TableHead>{t("tableHeaders.addedBy")}</TableHead>
+                <TableHead>{t("tableHeaders.dateOfAddition")}</TableHead>
+                <TableHead>{t("tableHeaders.accountCreatedOn")}</TableHead>
+                <TableHead>{t("tableHeaders.flags")}</TableHead>
+                <TableHead className="text-right">{t("tableHeaders.actions")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -289,7 +291,7 @@ const MembersManagementContent: React.FC<MembersManagementClientProps> = ({ user
                     <span className="text-sm font-mono">
                       {(() => {
                         const discordInfo = member.discord_info || discordCache.current[member.name];
-                        return discordInfo?.username || "Not found";
+                        return discordInfo?.username || t("notFound");
                       })()}
                     </span>
                   </TableCell>
@@ -319,12 +321,12 @@ const MembersManagementContent: React.FC<MembersManagementClientProps> = ({ user
                         day: '2-digit',
                         month: '2-digit',
                         year: 'numeric'
-                      }) || "Unknown date"}
+                      }) || t("unknownDate")}
                     </span>
                   </TableCell>
                   <TableCell>
                     <span className="text-sm">
-                      {member.discord_info?.raw?.flags || "None"}
+                      {member.discord_info?.raw?.flags || t("none")}
                     </span>
                   </TableCell>
                   <TableCell className="text-right space-x-2">
@@ -363,7 +365,7 @@ const MembersManagementContent: React.FC<MembersManagementClientProps> = ({ user
                   className="w-10 h-10 rounded-full"
                 />
               )}
-              Informations Discord - {selectedMember?.name}
+              {t("dialog.title")} - {selectedMember?.name}
             </DialogTitle>
           </DialogHeader>
           
@@ -372,35 +374,35 @@ const MembersManagementContent: React.FC<MembersManagementClientProps> = ({ user
               {/* Informations de base */}
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label className="text-sm font-medium text-muted-foreground">Username</Label>
+                  <Label className="text-sm font-medium text-muted-foreground">{t("dialog.username")}</Label>
                   <p className="text-sm">{selectedMember.discord_info.username}</p>
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-sm font-medium text-muted-foreground">Global name</Label>
+                  <Label className="text-sm font-medium text-muted-foreground">{t("dialog.globalName")}</Label>
                   <p className="text-sm">{selectedMember.discord_info.global_name}</p>
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-sm font-medium text-muted-foreground">Discriminator</Label>
+                  <Label className="text-sm font-medium text-muted-foreground">{t("dialog.discriminator")}</Label>
                   <p className="text-sm">#{selectedMember.discord_info.discriminator}</p>
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-sm font-medium text-muted-foreground">Discord ID</Label>
+                  <Label className="text-sm font-medium text-muted-foreground">{t("dialog.discordId")}</Label>
                   <p className="text-sm font-mono">{selectedMember.discord_info.id}</p>
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-sm font-medium text-muted-foreground">Public flags</Label>
-                  <p className="text-sm">{selectedMember.discord_info.raw?.public_flags || 'Aucun'}</p>
+                  <Label className="text-sm font-medium text-muted-foreground">{t("dialog.publicFlags")}</Label>
+                  <p className="text-sm">{selectedMember.discord_info.raw?.public_flags || t("none")}</p>
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-sm font-medium text-muted-foreground">Animated avatar</Label>
-                  <p className="text-sm">{selectedMember.discord_info.avatar?.is_animated ? 'Yes' : 'No'}</p>
+                  <Label className="text-sm font-medium text-muted-foreground">{t("dialog.animatedAvatar")}</Label>
+                  <p className="text-sm">{selectedMember.discord_info.avatar?.is_animated ? t("dialog.yes") : t("dialog.no")}</p>
                 </div>
               </div>
 
               {/* Avatar et décoration */}
               {selectedMember.discord_info.avatar && (
                 <div className="space-y-3">
-                  <Label className="text-sm font-medium text-muted-foreground">Avatar</Label>
+                  <Label className="text-sm font-medium text-muted-foreground">{t("dialog.avatar")}</Label>
                   <div className="flex items-center gap-4">
                     <img 
                       src={selectedMember.discord_info.avatar.link} 
@@ -409,7 +411,7 @@ const MembersManagementContent: React.FC<MembersManagementClientProps> = ({ user
                     />
                     <div className="space-y-1 text-xs">
                       <div>ID: {selectedMember.discord_info.avatar.id}</div>
-                      <div>Animated: {selectedMember.discord_info.avatar.is_animated ? 'Yes' : 'No'}</div>
+                      <div>{t("dialog.animatedAvatar")}: {selectedMember.discord_info.avatar.is_animated ? t("dialog.yes") : t("dialog.no")}</div>
                     </div>
                   </div>
                 </div>
@@ -417,11 +419,11 @@ const MembersManagementContent: React.FC<MembersManagementClientProps> = ({ user
 
               {/* Couleurs */}
               <div className="space-y-3">
-                <Label className="text-sm font-medium text-muted-foreground">Colors</Label>
+                <Label className="text-sm font-medium text-muted-foreground">{t("dialog.colors")}</Label>
                 <div className="grid grid-cols-2 gap-4">
                   {selectedMember.discord_info.banner_color ? (
                     <div className="space-y-2">
-                      <Label className="text-xs text-muted-foreground">Banner color</Label>
+                      <Label className="text-xs text-muted-foreground">{t("dialog.bannerColor")}</Label>
                       <div className="flex items-center gap-2">
                         <div 
                           className="w-6 h-6 rounded border"
@@ -432,14 +434,14 @@ const MembersManagementContent: React.FC<MembersManagementClientProps> = ({ user
                     </div>
                   ) : (
                     <div className="space-y-2">
-                      <Label className="text-xs text-muted-foreground">Banner color</Label>
-                      <span className="text-xs text-neutral-700">None</span>
+                      <Label className="text-xs text-muted-foreground">{t("dialog.bannerColor")}</Label>
+                      <span className="text-xs text-neutral-700">{t("none")}</span>
                     </div>
                   )}
                   
                   {selectedMember.discord_info.accent_color ? (
                     <div className="space-y-2">
-                      <Label className="text-xs text-muted-foreground">Accent color</Label>
+                      <Label className="text-xs text-muted-foreground">{t("dialog.accentColor")}</Label>
                       <div className="flex items-center gap-2">
                         <div 
                           className="w-6 h-6 rounded border"
@@ -450,8 +452,8 @@ const MembersManagementContent: React.FC<MembersManagementClientProps> = ({ user
                     </div>
                   ) : (
                     <div className="space-y-2">
-                      <Label className="text-xs text-muted-foreground">Accent color</Label>
-                      <span className="text-xs text-neutral-700">None</span>
+                      <Label className="text-xs text-muted-foreground">{t("dialog.accentColor")}</Label>
+                      <span className="text-xs text-neutral-700">{t("none")}</span>
                     </div>
                   )}
                 </div>
@@ -460,7 +462,7 @@ const MembersManagementContent: React.FC<MembersManagementClientProps> = ({ user
               {/* Badges */}
               {selectedMember.discord_info.badges && selectedMember.discord_info.badges.length > 0 && (
                 <div className="space-y-3">
-                  <Label className="text-sm font-medium text-muted-foreground">Badges</Label>
+                  <Label className="text-sm font-medium text-muted-foreground">{t("dialog.badges")}</Label>
                   <div className="space-y-2">
                     {selectedMember.discord_info.badges.map((badge: any, index) => {											
                       return (
@@ -477,10 +479,10 @@ const MembersManagementContent: React.FC<MembersManagementClientProps> = ({ user
 
               {/* Informations de création */}
               <div className="space-y-3">
-                <Label className="text-sm font-medium text-muted-foreground">Creation information</Label>
+                <Label className="text-sm font-medium text-muted-foreground">{t("dialog.creationInformation")}</Label>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label className="text-xs text-muted-foreground">Account created on</Label>
+                    <Label className="text-xs text-muted-foreground">{t("dialog.accountCreatedOn")}</Label>
                     <p className="text-sm">
                       {selectedMember.discord_info.created_at ? 
                         new Date(selectedMember.discord_info.created_at).toLocaleDateString('fr-FR', {
@@ -489,16 +491,16 @@ const MembersManagementContent: React.FC<MembersManagementClientProps> = ({ user
                           day: 'numeric',
                           hour: '2-digit',
                           minute: '2-digit'
-                        }) : 'Unknown date'
+                        }) : t("unknownDate")
                       }
                     </p>
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-xs text-muted-foreground">Clan</Label>
+                    <Label className="text-xs text-muted-foreground">{t("dialog.clan")}</Label>
                     <p className="text-sm">
                       {typeof selectedMember.discord_info.clan === 'string' 
                         ? selectedMember.discord_info.clan 
-                        : 'None'
+                        : t("none")
                       }
                     </p>
                   </div>
@@ -508,21 +510,21 @@ const MembersManagementContent: React.FC<MembersManagementClientProps> = ({ user
               {/* Serveur principal */}
               {selectedMember.discord_info.primary_guild && (
                 <div className="space-y-3">
-                  <Label className="text-sm font-medium text-muted-foreground">Main server</Label>
+                  <Label className="text-sm font-medium text-muted-foreground">{t("dialog.mainServer")}</Label>
                   <div className="p-3 border rounded text-xs bg-neutral-50 dark:bg-neutral-800">
                     {typeof selectedMember.discord_info.primary_guild === 'string' ? (
                       <p className="text-sm">{selectedMember.discord_info.primary_guild}</p>
                     ) : (
                       <div>
                         <div className="font-medium text-blue-600 dark:text-blue-400 mb-1">
-                          {(selectedMember.discord_info.primary_guild as { tag?: string })?.tag || 'Server'}
+                          {(selectedMember.discord_info.primary_guild as { tag?: string })?.tag || t("dialog.server")}
                         </div>
                         <div className="text-muted-foreground text-xs">
                           {(selectedMember.discord_info.primary_guild as { identity_guild_id?: string })?.identity_guild_id && (
                             <div>ID: {(selectedMember.discord_info.primary_guild as { identity_guild_id?: string }).identity_guild_id}</div>
                           )}
                           {(selectedMember.discord_info.primary_guild as { identity_enabled?: boolean })?.identity_enabled !== undefined && (
-                            <div>Activé: {(selectedMember.discord_info.primary_guild as { identity_enabled?: boolean })?.identity_enabled ? 'Oui' : 'Non'}</div>
+                            <div>{t("dialog.enabled")}: {(selectedMember.discord_info.primary_guild as { identity_enabled?: boolean })?.identity_enabled ? t("dialog.yes") : t("dialog.no")}</div>
                           )}
                         </div>
                       </div>
@@ -533,7 +535,7 @@ const MembersManagementContent: React.FC<MembersManagementClientProps> = ({ user
             </div>
           ) : (
             <div className="text-center py-8">
-              <p className="text-muted-foreground">No Discord information available for this member.</p>
+              <p className="text-muted-foreground">{t("dialog.noDiscordInfo")}</p>
             </div>
           )}
         </DialogContent>

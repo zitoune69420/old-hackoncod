@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/pagination";
 import { toast } from "sonner";
 import { VipClientProps, SortField, SortOrder } from "@/types/vip";
+import { useTranslations } from "@/hooks/use-translations";
 
 // Hook personnalisé pour le debounce
 function useDebounce<T>(value: T, delay: number): T {
@@ -94,6 +95,7 @@ function useVipCheatsCache() {
 }
 
 export function VipClient({ userRoles }: VipClientProps) {
+  const t = useTranslations("vip");
   const [searchQuery, setSearchQuery] = useState("");
   const [sortField, setSortField] = useState<SortField>("name");
   const [sortOrder, setSortOrder] = useState<SortOrder>("asc");
@@ -133,20 +135,20 @@ export function VipClient({ userRoles }: VipClientProps) {
     } catch (error) {
       console.error('Error loading VIP cheats:', error);
       setVipCheats([]);
-      toast.error("Error loading VIP cheats");
+      toast.error(t("toasts.errorLoading"));
     } finally {
       setIsLoading(false);
     }
-  }, [hasVipAccess, getCachedCheats, setCachedCheats]);
+  }, [hasVipAccess, getCachedCheats, setCachedCheats, t]);
 
   useEffect(() => {
     loadVipCheats();
   }, [loadVipCheats]);
 
-  const handleDownloadClick = (cheat: Cheat) => {
+  const handleDownloadClick = useCallback((cheat: Cheat) => {
     window.open(cheat.link, "_blank", "noopener,noreferrer");
-    toast.success("Download started...");
-  };
+    toast.success(t("toasts.downloadStarted"));
+  }, [t]);
 
   const handleSort = (field: SortField) => {
     if (field === sortField) {
@@ -191,24 +193,24 @@ export function VipClient({ userRoles }: VipClientProps) {
 
   const totalPages = Math.ceil(filteredAndSortedCheats.length / itemsPerPage);
 
-  const handleRefresh = () => {
+  const handleRefresh = useCallback(() => {
     clearCache();
     loadVipCheats();
-    toast.success("Cache cleared and data refreshed");
-  };
+    toast.success(t("toasts.cacheCleared"));
+  }, [clearCache, loadVipCheats, t]);
 
   // Si l'utilisateur n'a pas accès VIP
   if (!hasVipAccess) {
     return (
       <div className="grid grid-cols-1 gap-4 px-4 lg:px-6">
         <div className="flex flex-col items-center justify-center py-12">
-          <h1 className="text-2xl font-bold mb-4">VIP Access Required</h1>
+          <h1 className="text-2xl font-bold mb-4">{t("accessRequired")}</h1>
           <p className="text-muted-foreground text-center mb-6">
-            You must have VIP permissions to access this section.
+            {t("accessRequiredDescription")}
           </p>
           <div className="bg-yellow-100 border border-yellow-400 text-yellow-700 px-4 py-3 rounded">
             <p className="text-sm">
-              <strong>Note :</strong> This section is reserved for VIP members with the appropriate Discord roles.
+              <strong>{t("accessRequiredNote")}</strong>
             </p>
           </div>
         </div>
@@ -223,7 +225,7 @@ export function VipClient({ userRoles }: VipClientProps) {
           <div className="relative">
             <MagnifyingGlassIcon className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Search VIP cheats..."
+              placeholder={t("searchPlaceholder")}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="pl-8 w-[200px]"
@@ -235,7 +237,7 @@ export function VipClient({ userRoles }: VipClientProps) {
             className="flex items-center gap-2"
           >
             <RotateCw className="h-4 w-4" />
-            Refresh
+            {t("refresh")}
           </Button>
         </div>
       </div>
@@ -263,7 +265,7 @@ export function VipClient({ userRoles }: VipClientProps) {
                     onClick={() => handleSort("id")}
                   >
                     <div className="flex items-center gap-1">
-                      ID
+                      {t("tableHeaders.id")}
                       <ArrowsUpDownIcon className="h-4 w-4" />
                     </div>
                   </TableHead>
@@ -272,7 +274,7 @@ export function VipClient({ userRoles }: VipClientProps) {
                     onClick={() => handleSort("name")}
                   >
                     <div className="flex items-center gap-1">
-                      Name
+                      {t("tableHeaders.name")}
                       <ArrowsUpDownIcon className="h-4 w-4" />
                     </div>
                   </TableHead>
@@ -281,7 +283,7 @@ export function VipClient({ userRoles }: VipClientProps) {
                     onClick={() => handleSort("call_of_duty")}
                   >
                     <div className="flex items-center gap-1">
-                      Game
+                      {t("tableHeaders.game")}
                       <ArrowsUpDownIcon className="h-4 w-4" />
                     </div>
                   </TableHead>
@@ -290,7 +292,7 @@ export function VipClient({ userRoles }: VipClientProps) {
                     onClick={() => handleSort("mode")}
                   >
                     <div className="flex items-center gap-1">
-                      Mode
+                      {t("tableHeaders.mode")}
                       <ArrowsUpDownIcon className="h-4 w-4" />
                     </div>
                   </TableHead>
@@ -299,7 +301,7 @@ export function VipClient({ userRoles }: VipClientProps) {
                     onClick={() => handleSort("extension")}
                   >
                     <div className="flex items-center gap-1">
-                      Extension
+                      {t("tableHeaders.extension")}
                       <ArrowsUpDownIcon className="h-4 w-4" />
                     </div>
                   </TableHead>
@@ -308,7 +310,7 @@ export function VipClient({ userRoles }: VipClientProps) {
                     onClick={() => handleSort("crack")}
                   >
                     <div className="flex items-center gap-1">
-                      Crack
+                      {t("tableHeaders.crack")}
                       <ArrowsUpDownIcon className="h-4 w-4" />
                     </div>
                   </TableHead>
@@ -317,11 +319,11 @@ export function VipClient({ userRoles }: VipClientProps) {
                     onClick={() => handleSort("client")}
                   >
                     <div className="flex items-center gap-1">
-                      Client
+                      {t("tableHeaders.client")}
                       <ArrowsUpDownIcon className="h-4 w-4" />
                     </div>
                   </TableHead>
-                  <TableHead>Download</TableHead>
+                  <TableHead>{t("tableHeaders.download")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -329,7 +331,7 @@ export function VipClient({ userRoles }: VipClientProps) {
                   <TableRow>
                     <TableCell colSpan={8} className="text-center py-8">
                       <div className="flex flex-col items-center gap-2">
-                        <p className="text-muted-foreground">No VIP cheats found</p>
+                        <p className="text-muted-foreground">{t("noCheatsFound")}</p>
                       </div>
                     </TableCell>
                   </TableRow>
@@ -363,7 +365,7 @@ export function VipClient({ userRoles }: VipClientProps) {
                           className="flex items-center gap-2"
                         >
                           <ArrowDownTrayIcon className="h-4 w-4" />
-                          Download
+                          {t("download")}
                         </Button>
                       </TableCell>
                     </TableRow>

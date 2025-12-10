@@ -12,6 +12,7 @@ import { SmartPagination } from "@/components/ui/smart-pagination";
 import { PlusIcon } from "@heroicons/react/24/outline";
 import { toast } from "sonner";
 import { SpecialUser } from "@/types/special-user";
+import { useTranslations } from "@/hooks/use-translations";
 
 // Cache persistant avec localStorage pour survivre aux refreshs
 const DISCORD_CACHE_KEY = 'FEGYIUfegbhdzFDegfyhfesHBYFUDESZGybuFEZDbsdhuicq';
@@ -45,6 +46,7 @@ interface AdminBlacklistClientProps {
 }
 
 export const AdminBlacklistClient: React.FC<AdminBlacklistClientProps> = ({ session, initialUsers }) => {
+  const t = useTranslations("adminBlacklist");
   const [items, setItems] = useState<SpecialUser[]>(initialUsers);
   const [loading, setLoading] = useState(false);
   const [openAdd, setOpenAdd] = useState(false);
@@ -105,7 +107,7 @@ export const AdminBlacklistClient: React.FC<AdminBlacklistClientProps> = ({ sess
       const arr: SpecialUser[] = Array.isArray(data?.users) ? data.users : [];
       
       if (arr.length === 0) {
-        toast.info("No user in the blacklist/whitelist");
+        toast.info(t("toasts.noUsers"));
         setItems([]);
         return;
       }
@@ -130,7 +132,7 @@ export const AdminBlacklistClient: React.FC<AdminBlacklistClientProps> = ({ sess
       setItems(populatedUsers);
     } catch (e: any) {
       console.error("Erreur fetchList:", e);
-      toast.error(`Impossible to retrieve the list: ${e.message}`);
+      toast.error(t("toasts.errorRetrievingList").replace("{{message}}", e.message));
     } finally {
       setLoading(false);
     }
@@ -147,13 +149,13 @@ export const AdminBlacklistClient: React.FC<AdminBlacklistClientProps> = ({ sess
         const errorText = await resp.text();
         throw new Error(`HTTP ${resp.status}: ${errorText.substring(0, 200)}`);
       }
-      toast.success('User added/updated');
+      toast.success(t("toasts.userAdded"));
       setOpenAdd(false);
       setForm({ discord_id: '', status: 'black', reason: '' });
       fetchList();
     } catch (e: any) {
       console.error("Erreur submitAdd:", e);
-      toast.error(`Failure to add: ${e.message}`);
+      toast.error(t("toasts.errorAdding").replace("{{message}}", e.message));
     }
   };
 
@@ -192,39 +194,39 @@ export const AdminBlacklistClient: React.FC<AdminBlacklistClientProps> = ({ sess
   const paginated = useMemo(() => items.slice((currentPage - 1) * pageSize, currentPage * pageSize), [items, currentPage]);
 
   return (
-    <div className="space-y-6 p-6">
+      <div className="space-y-6 p-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold">Blacklist / Whitelist</h1>
-          <p className="text-sm text-muted-foreground">Management read + add</p>
+          <h1 className="text-3xl font-bold">{t("title")}</h1>
+          <p className="text-sm text-muted-foreground">{t("description")}</p>
         </div>
         <div>
           <Button onClick={() => setOpenAdd(true)} className="flex items-center gap-2">
             <PlusIcon className="h-4 w-4" />
-            Add
+            {t("add")}
           </Button>
         </div>
       </div>
 
       <Card className="bg-neutral-100 border-neutral-200 dark:bg-neutral-900 dark:border-neutral-800/50">
         <CardHeader>
-          <CardTitle>List</CardTitle>
+          <CardTitle>{t("list")}</CardTitle>
         </CardHeader>
         <CardContent>
           {loading ? (
-            <div className="py-8 text-center text-sm text-muted-foreground">Loading…</div>
+            <div className="py-8 text-center text-sm text-muted-foreground">{t("loading")}</div>
           ) : (
             <>
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>User</TableHead>
-                    <TableHead>Username</TableHead>
-                    <TableHead>Discord ID</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Reason</TableHead>
-                    <TableHead>Added by</TableHead>
-                    <TableHead>Created</TableHead>
+                    <TableHead>{t("tableHeaders.user")}</TableHead>
+                    <TableHead>{t("tableHeaders.username")}</TableHead>
+                    <TableHead>{t("tableHeaders.discordId")}</TableHead>
+                    <TableHead>{t("tableHeaders.status")}</TableHead>
+                    <TableHead>{t("tableHeaders.reason")}</TableHead>
+                    <TableHead>{t("tableHeaders.addedBy")}</TableHead>
+                    <TableHead>{t("tableHeaders.created")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -257,7 +259,7 @@ export const AdminBlacklistClient: React.FC<AdminBlacklistClientProps> = ({ sess
                         <span className="text-sm font-mono">
                           {(() => {
                             const discordInfo = u.discord_info || globalDiscordCache[u.discord_id];
-                            return discordInfo?.username || "Not found";
+                            return discordInfo?.username || t("notFound");
                           })()}
                         </span>
                       </TableCell>
@@ -268,7 +270,7 @@ export const AdminBlacklistClient: React.FC<AdminBlacklistClientProps> = ({ sess
                             ? 'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400' 
                             : 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400'
                         }`}>
-                          {u.status === 'black' ? 'Black' : 'White'}
+                          {u.status === 'black' ? t("status.black") : t("status.white")}
                         </span>
                       </TableCell>
                       <TableCell className="truncate max-w-[260px]" title={u.reason || undefined}>{u.reason || '-'}</TableCell>
@@ -292,46 +294,46 @@ export const AdminBlacklistClient: React.FC<AdminBlacklistClientProps> = ({ sess
       <Dialog open={openAdd} onOpenChange={setOpenAdd}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>Add / Update</DialogTitle>
+            <DialogTitle>{t("addUpdateTitle")}</DialogTitle>
           </DialogHeader>
 
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="discord_id">Discord ID</Label>
+              <Label htmlFor="discord_id">{t("form.discordId")}</Label>
               <Input 
                 id="discord_id" 
                 value={form.discord_id} 
                 onChange={(e) => setForm({ ...form, discord_id: e.target.value })} 
-                placeholder="ex: 123456..." 
+                placeholder={t("form.discordIdPlaceholder")} 
               />
             </div>
 
             <div className="space-y-2">
-              <Label>Status</Label>
+              <Label>{t("form.status")}</Label>
               <Select value={form.status} onValueChange={(v: 'black' | 'white') => setForm({ ...form, status: v })}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="black">Black</SelectItem>
-                  <SelectItem value="white">White</SelectItem>
+                  <SelectItem value="black">{t("status.black")}</SelectItem>
+                  <SelectItem value="white">{t("status.white")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="reason">Reason</Label>
+              <Label htmlFor="reason">{t("form.reason")}</Label>
               <Input 
                 id="reason" 
                 value={form.reason || ''} 
                 onChange={(e) => setForm({ ...form, reason: e.target.value })} 
-                placeholder="Optional" 
+                placeholder={t("form.reasonPlaceholder")} 
               />
             </div>
 
             <div className="flex justify-end gap-2">
-              <Button variant="outline" onClick={() => setOpenAdd(false)}>Cancel</Button>
-              <Button onClick={submitAdd} disabled={!form.discord_id}>Save</Button>
+              <Button variant="outline" onClick={() => setOpenAdd(false)}>{t("form.cancel")}</Button>
+              <Button onClick={submitAdd} disabled={!form.discord_id}>{t("form.save")}</Button>
             </div>
           </div>
         </DialogContent>

@@ -3,6 +3,7 @@
 import React, { useState, useMemo } from "react";
 import { Review } from "@/types/review";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useTranslations } from "@/hooks/use-translations";
 import {
   Dialog,
   DialogContent,
@@ -62,6 +63,7 @@ interface AdminReviewsClientProps {
 }
 
 export const AdminReviewsClient: React.FC<AdminReviewsClientProps> = ({ session, initialReviews }) => {
+  const t = useTranslations("adminReviews");
   const [reviews, setReviews] = useState<Review[]>(initialReviews);
   const [loading, setLoading] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
@@ -77,12 +79,12 @@ export const AdminReviewsClient: React.FC<AdminReviewsClientProps> = ({ session,
 
     try {
       await updateReview(Number(selectedReview.id), selectedReview);
-      toast.success("Review updated successfully");
+      toast.success(t("toasts.reviewUpdated"));
       setIsEditOpen(false);
       const response = await getAllReviews();
       setReviews(response);
     } catch (error) {
-      toast.error("Error updating review");
+      toast.error(t("toasts.errorUpdating"));
     }
   };
 
@@ -91,9 +93,9 @@ export const AdminReviewsClient: React.FC<AdminReviewsClientProps> = ({ session,
     try {
       await deleteReview(id);
       setReviews(reviews.filter((review) => Number(review.id) !== id));
-      toast.success("Review deleted successfully");
+      toast.success(t("toasts.reviewDeleted"));
     } catch (error) {
-      toast.error("Error deleting review");
+      toast.error(t("toasts.errorDeleting"));
     }
   };
 
@@ -299,13 +301,13 @@ export const AdminReviewsClient: React.FC<AdminReviewsClientProps> = ({ session,
       <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
         <DialogContent className="sm:max-w-[425px]">
           <DialogHeader>
-            <DialogTitle>Edit Review</DialogTitle>
-            <DialogDescription>Modify review information.</DialogDescription>
+            <DialogTitle>{t("editReviewTitle")}</DialogTitle>
+            <DialogDescription>{t("editReviewDescription")}</DialogDescription>
           </DialogHeader>
           {selectedReview && (
             <div className="grid gap-4 py-4">
               <div className="grid gap-2">
-                <Label htmlFor="user_name">Username</Label>
+                <Label htmlFor="user_name">{t("form.username")}</Label>
                 <Input
                   id="user_name"
                   value={selectedReview.user_name}
@@ -318,7 +320,7 @@ export const AdminReviewsClient: React.FC<AdminReviewsClientProps> = ({ session,
                 />
               </div>
               <div className="grid gap-2">
-                <Label htmlFor="message">Message</Label>
+                <Label htmlFor="message">{t("form.message")}</Label>
                 <Textarea
                   id="message"
                   value={selectedReview.message}
@@ -331,7 +333,7 @@ export const AdminReviewsClient: React.FC<AdminReviewsClientProps> = ({ session,
                 />
               </div>
               <div className="grid gap-2">
-                <Label>Rating</Label>
+                <Label>{t("form.rating")}</Label>
                 <div className="flex gap-0.5">
                   {Array.from({ length: 5 }).map((_, index) => (
                     <button
@@ -359,9 +361,9 @@ export const AdminReviewsClient: React.FC<AdminReviewsClientProps> = ({ session,
           )}
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={() => setIsEditOpen(false)}>
-              Cancel
+              {t("form.cancel")}
             </Button>
-            <Button onClick={handleUpdate}>Save</Button>
+            <Button onClick={handleUpdate}>{t("form.save")}</Button>
           </div>
         </DialogContent>
       </Dialog>

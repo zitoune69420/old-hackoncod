@@ -19,6 +19,7 @@ import { ViewVenteDialog } from "@/components/client/blocks/view-vente-dialog";
 import { AddVenteDialog } from "@/components/client/forms/add-vente-dialog";
 import { EditVenteDialog } from "@/components/client/forms/edit-vente-dialog";
 import { StatsSection } from "@/components/client/blocks/stats-section";
+import { useTranslations } from "@/hooks/use-translations";
 
 
 // Composant pour une ligne de vente (mémorisé)
@@ -27,13 +28,15 @@ const VenteRow = React.memo(({
   discordCache, 
   onOpenInfo, 
   onOpenEdit, 
-  onDelete 
+  onDelete,
+  t
 }: { 
   vente: Vente; 
   discordCache: React.MutableRefObject<Record<string, DiscordUser>>;
   onOpenInfo: (vente: Vente) => void;
   onOpenEdit: (vente: Vente) => void;
   onDelete: (id: number) => void;
+  t: (key: string) => string;
 }) => (
   <TableRow className="hover:bg-neutral-200 dark:hover:bg-neutral-900/50">
     <TableCell className="font-mono text-sm">#{vente.id}</TableCell>
@@ -49,7 +52,7 @@ const VenteRow = React.memo(({
     </TableCell>
     <TableCell>
       <Badge variant={vente.type === 'compte' ? 'default' : 'secondary'}>
-        {vente.type === 'compte' ? 'Account' : 'Cheat'}
+        {vente.type === 'compte' ? t("types.account") : t("types.cheat")}
       </Badge>
     </TableCell>
     <TableCell>
@@ -119,11 +122,11 @@ const VenteRow = React.memo(({
     <TableCell>
       {vente.buy_by ? (
         <Badge variant="default" className="bg-green-500/20 text-green-400 border-green-500/30">
-          Vendu
+          {t("status.sold")}
         </Badge>
       ) : (
         <Badge variant="outline" className="text-yellow-500 border-yellow-500/30">
-          En attente
+          {t("status.pending")}
         </Badge>
       )}
     </TableCell>
@@ -160,6 +163,7 @@ VenteRow.displayName = 'VenteRow';
 
 // Composant principal optimisé
 const ProductsSalesContent: React.FC<ProductsSalesClientProps> = ({ userRoles }) => {
+  const t = useTranslations("sales");
   const isAdmin = userRoles.isAdmin;
 
   const [ventes, setVentes] = useState<Vente[]>([]);
@@ -302,9 +306,9 @@ const ProductsSalesContent: React.FC<ProductsSalesClientProps> = ({ userRoles })
       }
     });
 
-    toast.success('Sale deleted successfully');
+    toast.success(t("toasts.saleDeleted"));
     setVentes(ventes.filter(vente => vente.id !== id));
-  }, [ventes]);
+  }, [ventes, t]);
 
   const refreshVentes = useCallback(() => {
     setHasLoadedVentes(false);
@@ -336,12 +340,12 @@ const ProductsSalesContent: React.FC<ProductsSalesClientProps> = ({ userRoles })
       setAvailableUsers(populatedUsers);
     } catch (error) {
       console.error("Error loading users:", error);
-      toast.error("Error loading users");
+      toast.error(t("toasts.errorLoadingUsers"));
       throw error;
     } finally {
       setLoadingUsers(false);
     }
-  }, [availableUsers.length, fetchDiscordUser, sleep]);
+  }, [availableUsers.length, fetchDiscordUser, sleep, t]);
 
   const handleAddVente = useCallback(async (venteData: NewVenteForm) => {
     try {
@@ -370,13 +374,13 @@ const ProductsSalesContent: React.FC<ProductsSalesClientProps> = ({ userRoles })
       const buyerInfo = addedVente.buy_by ? await fetchDiscordUser(addedVente.buy_by) : null;
 
       setVentes([{ ...addedVente, sellerInfo: sellerInfo || undefined, buyerInfo: buyerInfo || undefined }, ...ventes]);
-      toast.success('Sale added successfully');
+      toast.success(t("toasts.saleAdded"));
     } catch (error) {
       console.error('Error adding vente:', error);
-      toast.error("Error adding sale");
+      toast.error(t("toasts.errorAdding"));
       throw error;
     }
-  }, [ventes, fetchDiscordUser]);
+  }, [ventes, fetchDiscordUser, t]);
 
   const handleEditVente = useCallback(async (venteData: NewVenteForm, venteId: number) => {
     try {
@@ -408,13 +412,13 @@ const ProductsSalesContent: React.FC<ProductsSalesClientProps> = ({ userRoles })
         buyerInfo: v.buyerInfo
       } : v));
 
-      toast.success('Sale edited successfully');
+      toast.success(t("toasts.saleEdited"));
     } catch (error) {
       console.error('Error editing vente:', error);
-      toast.error("Error editing sale");
+      toast.error(t("toasts.errorEditing"));
       throw error;
     }
-  }, [ventes]);
+  }, [ventes, t]);
 
   // Effects
   useEffect(() => {
@@ -426,11 +430,11 @@ const ProductsSalesContent: React.FC<ProductsSalesClientProps> = ({ userRoles })
         const data = await res.json();
         setRecentVentes(Array.isArray(data) ? data : []);
       } catch (e) {
-        toast.error("Error loading stats");
+        toast.error(t("toasts.errorLoadingStats"));
       }
     };
     fetchRecent();
-  }, [isAdmin]);
+  }, [isAdmin, t]);
 
   useEffect(() => {
     if (!isAdmin) return;
@@ -469,19 +473,19 @@ const ProductsSalesContent: React.FC<ProductsSalesClientProps> = ({ userRoles })
         setHasLoadedVentes(true);
       } catch (error) {
         console.error("Error fetchVentes:", error);
-        toast.error("Error loading sales");
+        toast.error(t("toasts.errorLoadingSales"));
       } finally {
         setLoading(false);
       }
     };
 
     fetchVentes();
-  }, [isAdmin, hasLoadedVentes, ventes.length, fetchDiscordUser, sleep]);
+  }, [isAdmin, hasLoadedVentes, ventes.length, fetchDiscordUser, sleep, t]);
 
   if (!isAdmin) {
     return (
       <div className="p-6">
-        <p className="text-sm text-muted-foreground">Access denied.</p>
+        <p className="text-sm text-muted-foreground">{t("accessDenied")}</p>
       </div>
     );
   }
@@ -508,7 +512,7 @@ const ProductsSalesContent: React.FC<ProductsSalesClientProps> = ({ userRoles })
             <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
             </svg>
-            Refresh
+            {t("refresh")}
           </Button>
           <Button
             onClick={async () => {
@@ -527,12 +531,12 @@ const ProductsSalesContent: React.FC<ProductsSalesClientProps> = ({ userRoles })
             {isOpeningAddDialog ? (
               <>
                 <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent text-white" />
-                Loading...
+                {t("loading")}
               </>
             ) : (
               <>
                 <PlusIcon className="h-4 w-4" />
-                Add a sale
+                {t("addSale")}
               </>
             )}
           </Button>
@@ -547,11 +551,11 @@ const ProductsSalesContent: React.FC<ProductsSalesClientProps> = ({ userRoles })
             <div className="col-span-3">
               <Card className="bg-neutral-100 border-neutral-200 dark:bg-neutral-900 dark:border-neutral-800/50 h-full w-full">
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-base">Sales of the last 7 days</CardTitle>
+                  <CardTitle className="text-base">{t("salesLast7Days")}</CardTitle>
                 </CardHeader>
                 <CardContent className="w-full px-4">
                   <div className="flex items-center justify-center h-32">
-                    <div className="text-sm text-muted-foreground">Loading stats...</div>
+                    <div className="text-sm text-muted-foreground">{t("loadingStats")}</div>
                   </div>
                 </CardContent>
               </Card>
@@ -559,22 +563,22 @@ const ProductsSalesContent: React.FC<ProductsSalesClientProps> = ({ userRoles })
             <div className="flex flex-col gap-1 h-full">
               <Card className="bg-neutral-100 border-neutral-200 dark:bg-neutral-900 dark:border-neutral-800/50 p-3 flex-1">
                 <div className="flex items-center gap-2 h-full">
-                  <p className="text-2xl font-bold ml-3">- <span className="text-xs text-muted-foreground">Sales</span></p>
+                  <p className="text-2xl font-bold ml-3">- <span className="text-xs text-muted-foreground">{t("stats.sales")}</span></p>
                 </div>
               </Card>
               <Card className="bg-neutral-100 border-neutral-200 dark:bg-neutral-900 dark:border-neutral-800/50 p-3 flex-1">
                 <div className="flex items-center gap-2 h-full">
-                  <p className="text-2xl font-bold ml-3">€0.00 <span className="text-xs text-muted-foreground">Total price</span></p>
+                  <p className="text-2xl font-bold ml-3">€0.00 <span className="text-xs text-muted-foreground">{t("stats.totalPrice")}</span></p>
                 </div>
               </Card>
               <Card className="bg-neutral-100 border-neutral-200 dark:bg-neutral-900 dark:border-neutral-800/50 p-3 flex-1">
                 <div className="flex items-center gap-2 h-full">
-                  <p className="text-2xl font-bold ml-3 text-green-500">€0.00 <span className="text-xs text-muted-foreground">Benefit</span></p>
+                  <p className="text-2xl font-bold ml-3 text-green-500">€0.00 <span className="text-xs text-muted-foreground">{t("stats.benefit")}</span></p>
                 </div>
               </Card>
               <Card className="bg-neutral-100 border-neutral-200 dark:bg-neutral-900 dark:border-neutral-800/50 p-3 flex-1">
                 <div className="flex items-center gap-2 h-full">
-                  <p className="text-2xl font-bold ml-3">- <span className="text-xs text-muted-foreground">Today</span></p>
+                  <p className="text-2xl font-bold ml-3">- <span className="text-xs text-muted-foreground">{t("stats.today")}</span></p>
                 </div>
               </Card>
             </div>
@@ -584,26 +588,26 @@ const ProductsSalesContent: React.FC<ProductsSalesClientProps> = ({ userRoles })
 
       <Card className="bg-neutral-100 border-neutral-200 dark:bg-neutral-900 dark:border-neutral-800/50">
         <CardHeader>
-          <CardTitle>List of Sales</CardTitle>
+          <CardTitle>{t("listTitle")}</CardTitle>
         </CardHeader>
         <CardContent>
           {!hasLoadedVentes ? (
-            <div className="py-10 text-center text-sm text-muted-foreground">Loading sales…</div>
+            <div className="py-10 text-center text-sm text-muted-foreground">{t("loadingSales")}</div>
           ) : (
             <>
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>ID</TableHead>
-                    <TableHead>Title</TableHead>
-                    <TableHead>Type</TableHead>
-                    <TableHead>Price</TableHead>
-                    <TableHead>Benefit</TableHead>
-                    <TableHead>Seller</TableHead>
-                    <TableHead>Buyer</TableHead>
-                    <TableHead>Date</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
+                    <TableHead>{t("tableHeaders.id")}</TableHead>
+                    <TableHead>{t("tableHeaders.title")}</TableHead>
+                    <TableHead>{t("tableHeaders.type")}</TableHead>
+                    <TableHead>{t("tableHeaders.price")}</TableHead>
+                    <TableHead>{t("tableHeaders.benefit")}</TableHead>
+                    <TableHead>{t("tableHeaders.seller")}</TableHead>
+                    <TableHead>{t("tableHeaders.buyer")}</TableHead>
+                    <TableHead>{t("tableHeaders.date")}</TableHead>
+                    <TableHead>{t("tableHeaders.status")}</TableHead>
+                    <TableHead className="text-right">{t("tableHeaders.actions")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -615,6 +619,7 @@ const ProductsSalesContent: React.FC<ProductsSalesClientProps> = ({ userRoles })
                       onOpenInfo={openInfo}
                       onOpenEdit={openEdit}
                       onDelete={handleDelete}
+                      t={t}
                     />
                   ))}
                 </TableBody>

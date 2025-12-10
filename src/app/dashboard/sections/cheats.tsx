@@ -1,5 +1,6 @@
 import { auth } from "@/auth";
 import { hasRole } from "@/lib/roles";
+import { getTranslations } from "@/lib/i18n";
 import CheatsClient from "./cheats-client";
 
 const GAMES = [
@@ -19,6 +20,7 @@ const GAMES = [
 
 export async function Cheats() {
   const session = await auth();
+  const t: (key: string) => string = await getTranslations("cheats");
   
   const [isAdmin, isVip, isPartner] = await Promise.all([
     hasRole('1182229673405599744'), 
@@ -30,10 +32,10 @@ export async function Cheats() {
     <div className="space-y-6">
       <div className="space-y-2">
         <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
-          Cheats
+          {t("title")}
         </h1>
         <p className="text-muted-foreground">
-          Browse and download cheats for Call of Duty games
+          {t("description")}
         </p>
       </div>
 

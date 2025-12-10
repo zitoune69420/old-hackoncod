@@ -42,6 +42,12 @@ import { toast } from "sonner";
 import { SuggestDialog } from "@/components/client/forms/suggest-dialog";
 import { LoginDialog } from "@/components/client/forms/login-dialog";
 import { Cheat } from "@/types/cheat";
+import { useTranslations } from "@/hooks/use-translations";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 type SortField = "id" | "name" | "mode" | "extension";
 type SortOrder = "asc" | "desc";
@@ -73,11 +79,13 @@ export function SearchAndFilters({
   onSearchChange: (query: string) => void; 
   onRefresh: () => void; 
 }) {
+  const t = useTranslations("cheats");
+  
   return (
     <div className="flex gap-3 w-1/2">
       <Select onValueChange={onGameChange} value={selectedGame}>
         <SelectTrigger className="w-[280px]">
-          <SelectValue placeholder="Select a game..." />
+          <SelectValue placeholder={t("selectGame")} />
         </SelectTrigger>
         <SelectContent position="popper" className="z-50">
           {games.map((game) => (
@@ -91,7 +99,7 @@ export function SearchAndFilters({
       <div className="relative flex-1">
         <MagnifyingGlassIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
         <Input
-          placeholder="Search cheats by name or mode..."
+          placeholder={t("searchPlaceholder")}
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
           className="pl-10"
@@ -104,7 +112,7 @@ export function SearchAndFilters({
         className="flex items-center gap-2"
       >
         <RotateCw className="h-4 w-4" />
-        Refresh
+        {t("refresh")}
       </Button>
     </div>
   );
@@ -231,6 +239,7 @@ function useDebounce<T>(value: T, delay: number): T {
 
 // Composant principal
 export default function CheatsClient({ games, userRoles, session }: CheatsClientProps) {
+  const t = useTranslations("cheats");
   const [selectedGame, setSelectedGame] = useState<string>("");
   const [searchQuery, setSearchQuery] = useState("");
   const [sortField, setSortField] = useState<SortField>("name");
@@ -280,10 +289,10 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
     loadCheats(selectedGame);
   }, [selectedGame, loadCheats]);
 
-  const handleDownloadClick = (cheat: Cheat) => {
+  const handleDownloadClick = useCallback((cheat: Cheat) => {
     window.open(cheat.link, "_blank", "noopener,noreferrer");
-    toast.success("Download started...");
-  };
+    toast.success(t("toasts.downloadStarted"));
+  }, [t]);
 
   const handleSort = (field: SortField) => {
     if (field === sortField) {
@@ -322,13 +331,13 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
 
   const totalPages = Math.ceil(processedCheats.total / itemsPerPage);
 
-  const handleRefresh = () => {
+  const handleRefresh = useCallback(() => {
     clearCache();
     if (selectedGame) {
       loadCheats(selectedGame);
     }
-    toast.success("Cache cleared and data refreshed");
-  };
+    toast.success(t("toasts.cacheCleared"));
+  }, [clearCache, selectedGame, loadCheats, t]);
 
   const handleSuggestClick = () => {
     if (!session?.user) {
@@ -339,17 +348,23 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
   };
 
   const handleSubmitSuggestion = async (suggestion: string, game?: string, requestGameAddition?: boolean) => {
-    const response = await fetch('/api/cheats/suggest', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ suggestion, game, requestGameAddition }),
-    });
+    try {
+      const response = await fetch('/api/cheats/suggest', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ suggestion, game, requestGameAddition }),
+      });
 
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.error || 'Failed to submit suggestion');
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || t("toasts.suggestionError"));
+      }
+      toast.success(t("toasts.suggestionSubmitted"));
+    } catch (error) {
+      toast.error(t("toasts.suggestionError"));
+      throw error;
     }
   };
 
@@ -368,13 +383,13 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>#</TableHead>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Mode</TableHead>
-                  <TableHead>Extension</TableHead>
-                  <TableHead>Crack</TableHead>
-                  <TableHead>Client</TableHead>
-                  <TableHead className="text-right">Action</TableHead>
+                  <TableHead>{t("tableHeaders.id")}</TableHead>
+                  <TableHead>{t("tableHeaders.name")}</TableHead>
+                  <TableHead>{t("tableHeaders.mode")}</TableHead>
+                  <TableHead>{t("tableHeaders.extension")}</TableHead>
+                  <TableHead>{t("tableHeaders.crack")}</TableHead>
+                  <TableHead>{t("tableHeaders.client")}</TableHead>
+                  <TableHead className="text-right">{t("tableHeaders.action")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -412,7 +427,7 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
           className="flex items-center gap-2 whitespace-nowrap"
         >
           <Lightbulb className="h-4 w-4" />
-          Suggest a Cheat
+          {t("suggestCheat")}
         </Button>
       </div>
 
@@ -437,7 +452,7 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
                     onClick={() => handleSort("id")}
                     className="flex items-center gap-1 cursor-pointer hover:text-primary"
                   >
-                    #
+                    {t("tableHeaders.id")}
                     <ArrowsUpDownIcon className="h-4 w-4" />
                   </div>
                 </TableHead>
@@ -446,7 +461,7 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
                     onClick={() => handleSort("name")}
                     className="flex items-center gap-1 cursor-pointer hover:text-primary"
                   >
-                    Name
+                    {t("tableHeaders.name")}
                     <ArrowsUpDownIcon className="h-4 w-4" />
                   </div>
                 </TableHead>
@@ -455,7 +470,7 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
                     onClick={() => handleSort("mode")}
                     className="flex items-center gap-1 cursor-pointer hover:text-primary"
                   >
-                    Mode
+                    {t("tableHeaders.mode")}
                     <ArrowsUpDownIcon className="h-4 w-4" />
                   </div>
                 </TableHead>
@@ -464,13 +479,13 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
                     onClick={() => handleSort("extension")}
                     className="flex items-center gap-1 cursor-pointer hover:text-primary"
                   >
-                    Extension
+                    {t("tableHeaders.extension")}
                     <ArrowsUpDownIcon className="h-4 w-4" />
                   </div>
                 </TableHead>
-                <TableHead>Crack</TableHead>
-                <TableHead>Client</TableHead>
-                <TableHead>Action</TableHead>
+                <TableHead>{t("tableHeaders.crack")}</TableHead>
+                <TableHead>{t("tableHeaders.client")}</TableHead>
+                <TableHead>{t("tableHeaders.action")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -479,7 +494,7 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
                   <TableCell colSpan={7} className="text-center py-8">
                     <div className="flex flex-col items-center gap-2">
                       <Gamepad2 className="h-8 w-8 text-muted-foreground" />
-                      <p className="text-muted-foreground">No cheats found</p>
+                      <p className="text-muted-foreground">{t("noCheatsFound")}</p>
                     </div>
                   </TableCell>
                 </TableRow>
@@ -493,18 +508,36 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
                     </TableCell>
                     <TableCell className="font-mono text-sm">{cheat.extension}</TableCell>
                     <TableCell>
-                      {cheat.crack ? (
-                        <CheckIcon className="h-4 w-4 text-green-500" />
-                      ) : (
-                        <XMarkIcon className="h-4 w-4 text-red-500" />
-                      )}
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <div>
+                            {cheat.crack ? (
+                              <CheckIcon className="h-4 w-4 text-green-500" />
+                            ) : (
+                              <XMarkIcon className="h-4 w-4 text-red-500" />
+                            )}
+                          </div>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          <p>{cheat.crack ? t("tableValues.yes") : t("tableValues.no")}</p>
+                        </TooltipContent>
+                      </Tooltip>
                     </TableCell>
                     <TableCell>
-                      {cheat.client ? (
-                        <CheckIcon className="h-4 w-4 text-green-500" />
-                      ) : (
-                        <XMarkIcon className="h-4 w-4 text-red-500" />
-                      )}
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <div>
+                            {cheat.client ? (
+                              <CheckIcon className="h-4 w-4 text-green-500" />
+                            ) : (
+                              <XMarkIcon className="h-4 w-4 text-red-500" />
+                            )}
+                          </div>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          <p>{cheat.client ? t("tableValues.yes") : t("tableValues.no")}</p>
+                        </TooltipContent>
+                      </Tooltip>
                     </TableCell>
                     <TableCell>
                         <Button
@@ -514,7 +547,7 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
                           className="flex items-center gap-2"
                         >
                           <ArrowDownTrayIcon className="h-4 w-4" />
-                          Download
+                          {t("download")}
                         </Button>
                     </TableCell>
                   </TableRow>

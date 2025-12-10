@@ -1,4 +1,5 @@
 import { hasRole } from "@/lib/roles";
+import { getTranslations } from "@/lib/i18n";
 import { VipClient } from "./vip-client";
 
 const GAMES = [
@@ -17,6 +18,7 @@ const GAMES = [
 ];
 
 export async function Vip() {  
+  const t: (key: string) => string = await getTranslations("vip");
   const [isAdmin, isVip, isPartner] = await Promise.all([
     hasRole('1182229673405599744'), 
     hasRole('1410028698136084571'), 
@@ -27,10 +29,10 @@ export async function Vip() {
     <div className="space-y-6">
       <div className="space-y-2">
         <h1 className="text-3xl font-bold tracking-tight">
-          VIP Cheats
+          {t("title")}
         </h1>
         <p className="text-muted-foreground">
-          Exclusive cheats available only for VIP members
+          {t("description")}
         </p>
       </div>
 

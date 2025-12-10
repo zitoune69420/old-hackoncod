@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { SmartPagination } from "@/components/ui/smart-pagination";
 import { toast } from "sonner";
+import { useTranslations } from "@/hooks/use-translations";
 
 interface SecurityLog {
   id: number;
@@ -30,6 +31,7 @@ interface AdminLogsClientProps {
 }
 
 export const AdminLogsClient: React.FC<AdminLogsClientProps> = ({ session, initialLogs, total: initialTotal }) => {
+  const t = useTranslations("adminLogs");
   const [logs, setLogs] = useState<SecurityLog[]>(initialLogs);
   const [loading, setLoading] = useState(false);
   const [searchDiscordId, setSearchDiscordId] = useState("");
@@ -58,7 +60,7 @@ export const AdminLogsClient: React.FC<AdminLogsClientProps> = ({ session, initi
       setTotal(typeof data?.total === "number" ? data.total : items.length);
     } catch (e: any) {
       console.error("Erreur fetchLogs:", e);
-      toast.error(`Impossible to retrieve logs: ${e.message}`);
+      toast.error(t("toasts.errorRetrievingLogs").replace("{{message}}", e.message));
     } finally {
       setLoading(false);
     }
@@ -78,34 +80,34 @@ export const AdminLogsClient: React.FC<AdminLogsClientProps> = ({ session, initi
   };
 
   return (
-    <div className="space-y-6 p-6">
+      <div className="space-y-6 p-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold">Security logs</h1>
-          <p className="text-sm text-muted-foreground">Read-only history</p>
+          <h1 className="text-3xl font-bold">{t("title")}</h1>
+          <p className="text-sm text-muted-foreground">{t("description")}</p>
         </div>
         <div className="flex gap-2">
           <div className="w-56">
-            <Label htmlFor="discord_id">Discord ID</Label>
+            <Label htmlFor="discord_id">{t("discordId")}</Label>
             <Input 
               id="discord_id" 
-              placeholder="ex: 123456..." 
+              placeholder={t("discordIdPlaceholder")} 
               value={searchDiscordId} 
               onChange={(e) => setSearchDiscordId(e.target.value)} 
             />
           </div>
           <div className="w-48">
-            <Label htmlFor="action_type">Action</Label>
+            <Label htmlFor="action_type">{t("action")}</Label>
             <Input 
               id="action_type" 
-              placeholder="ex: signin" 
+              placeholder={t("actionPlaceholder")} 
               value={searchAction} 
               onChange={(e) => setSearchAction(e.target.value)} 
             />
           </div>
           <div className="self-end pb-0.5">
             <Button onClick={handleSearch} disabled={loading}>
-              Filter
+              {t("filter")}
             </Button>
           </div>
         </div>
@@ -113,23 +115,23 @@ export const AdminLogsClient: React.FC<AdminLogsClientProps> = ({ session, initi
 
       <Card className="bg-neutral-100 border-neutral-200 dark:bg-neutral-900 dark:border-neutral-800/50">
         <CardHeader>
-          <CardTitle>List of logs</CardTitle>
+          <CardTitle>{t("listOfLogs")}</CardTitle>
         </CardHeader>
         <CardContent>
           {loading ? (
-            <div className="py-8 text-center text-sm text-muted-foreground">Loading…</div>
+            <div className="py-8 text-center text-sm text-muted-foreground">{t("loading")}</div>
           ) : (
             <>
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Date of creation</TableHead>
-                    <TableHead>Action</TableHead>
-                    <TableHead>Discord</TableHead>
-                    <TableHead>IP</TableHead>
-                    <TableHead>Browser ID</TableHead>
-                    <TableHead>Path</TableHead>
-                    <TableHead>User-Agent</TableHead>
+                    <TableHead>{t("tableHeaders.dateOfCreation")}</TableHead>
+                    <TableHead>{t("tableHeaders.action")}</TableHead>
+                    <TableHead>{t("tableHeaders.discord")}</TableHead>
+                    <TableHead>{t("tableHeaders.ip")}</TableHead>
+                    <TableHead>{t("tableHeaders.browserId")}</TableHead>
+                    <TableHead>{t("tableHeaders.path")}</TableHead>
+                    <TableHead>{t("tableHeaders.userAgent")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>

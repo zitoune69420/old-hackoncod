@@ -19,6 +19,8 @@ import {
 import { useColorTheme, type ColorTheme } from "@/hooks/use-color-theme";
 import { useBackgroundVariant, type BackgroundVariant } from "@/hooks/use-background-variant";
 import { Palette } from "lucide-react";
+import { LanguageSelector } from "@/components/client/blocks/language-selector";
+import { useTranslations } from "@/hooks/use-translations";
 
 interface SettingsClientProps {
   user?: {
@@ -33,7 +35,6 @@ export function ThemeSelector() {
   const { colorTheme, setColorTheme, mounted: colorMounted } = useColorTheme();
   const { backgroundVariant, setBackgroundVariant, mounted: bgMounted } = useBackgroundVariant();
   const [mounted, setMounted] = useState(false);
-  const [compactMode, setCompactMode] = useState(false);
 
   useEffect(() => {
     setMounted(true);
@@ -86,10 +87,12 @@ export function ThemeSelector() {
   const currentColorTheme = colorThemes.find(t => t.value === colorTheme) || colorThemes[0];
   const currentBgVariant = backgroundVariants.find(t => t.value === backgroundVariant) || backgroundVariants[0];
 
+  const t = useTranslations("settings.appearance");
+
   return (
     <div className="space-y-4">
       <div className="space-y-2">
-        <Label htmlFor="color-theme">Color Theme</Label>
+        <Label htmlFor="color-theme">{t("colorTheme")}</Label>
         {colorMounted && mounted ? (
           <Select value={colorTheme} onValueChange={handleColorThemeChange}>
             <SelectTrigger id="color-theme" className="w-full">
@@ -123,7 +126,7 @@ export function ThemeSelector() {
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="background-variant">Background Color</Label>
+        <Label htmlFor="background-variant">{t("backgroundColor")}</Label>
         {bgMounted && mounted ? (
           <Select value={backgroundVariant} onValueChange={handleBackgroundVariantChange}>
             <SelectTrigger id="background-variant" className="w-full">
@@ -150,25 +153,14 @@ export function ThemeSelector() {
         )}
       </div>
       
-      <div className="space-y-2">
-        <Label htmlFor="compact-mode">Compact Mode</Label>
-        <div className="flex items-center space-x-2">
-          <Switch 
-            id="compact-mode" 
-            checked={compactMode}
-            onCheckedChange={setCompactMode}
-          />
-          <Label htmlFor="compact-mode" className="text-sm text-muted-foreground">
-            Use a compact spacing and smaller text
-          </Label>
-        </div>
-      </div>
+      <LanguageSelector />
     </div>
   );
 }
 
 // Composant Notification Settings
 export function NotificationSettings() {
+  const t = useTranslations("settings.notifications");
   const [toastNotifications, setToastNotifications] = useState(true);
   const [emailNotifications, setEmailNotifications] = useState(false);
   const [updateNotifications, setUpdateNotifications] = useState(true);
@@ -177,15 +169,15 @@ export function NotificationSettings() {
     switch (type) {
       case 'toast':
         setToastNotifications(value);
-        toast.success(value ? "Toast notifications enabled" : "Toast notifications disabled");
+        toast.success(value ? `${t("toastNotifications")} ${t("enabled")}` : `${t("toastNotifications")} ${t("disabled")}`);
         break;
       case 'email':
         setEmailNotifications(value);
-        toast.success(value ? "Email notifications enabled" : "Email notifications disabled");
+        toast.success(value ? `${t("emailNotifications")} ${t("enabled")}` : `${t("emailNotifications")} ${t("disabled")}`);
         break;
       case 'update':
         setUpdateNotifications(value);
-        toast.success(value ? "Update notifications enabled" : "Update notifications disabled");
+        toast.success(value ? `${t("updateNotifications")} ${t("enabled")}` : `${t("updateNotifications")} ${t("disabled")}`);
         break;
     }
   };
@@ -193,7 +185,7 @@ export function NotificationSettings() {
   return (
     <div className="space-y-4">
       <div className="space-y-2">
-        <Label htmlFor="toast-notifications">Toast Notifications</Label>
+        <Label htmlFor="toast-notifications">{t("toastNotifications")}</Label>
         <div className="flex items-center space-x-2">
           <Switch 
             id="toast-notifications" 
@@ -201,13 +193,13 @@ export function NotificationSettings() {
             onCheckedChange={(value) => handleNotificationChange('toast', value)}
           />
           <Label htmlFor="toast-notifications" className="text-sm text-muted-foreground">
-            Show toast notifications for actions
+            {t("toastNotificationsDescription")}
           </Label>
         </div>
       </div>
       
       <div className="space-y-2">
-        <Label htmlFor="email-notifications">Email Notifications</Label>
+        <Label htmlFor="email-notifications">{t("emailNotifications")}</Label>
         <div className="flex items-center space-x-2">
           <Switch 
             id="email-notifications" 
@@ -215,13 +207,13 @@ export function NotificationSettings() {
             onCheckedChange={(value) => handleNotificationChange('email', value)}
           />
           <Label htmlFor="email-notifications" className="text-sm text-muted-foreground">
-            Receive notifications via email
+            {t("emailNotificationsDescription")}
           </Label>
         </div>
       </div>
       
       <div className="space-y-2">
-        <Label htmlFor="update-notifications">Update Notifications</Label>
+        <Label htmlFor="update-notifications">{t("updateNotifications")}</Label>
         <div className="flex items-center space-x-2">
           <Switch 
             id="update-notifications" 
@@ -229,7 +221,7 @@ export function NotificationSettings() {
             onCheckedChange={(value) => handleNotificationChange('update', value)}
           />
           <Label htmlFor="update-notifications" className="text-sm text-muted-foreground">
-            Get notified about new cheats and updates
+            {t("updateNotificationsDescription")}
           </Label>
         </div>
       </div>
@@ -247,6 +239,8 @@ export function AccountSettings({
   initialUsername?: string;
   initialEmail?: string;
 }) {
+  const t = useTranslations("settings.account");
+  const tCommon = useTranslations("common");
   const [accountInfo, setAccountInfo] = useState({
     username: initialUsername || user?.name || "",
     email: initialEmail || user?.email || ""
@@ -261,20 +255,20 @@ export function AccountSettings({
     setSaving(prev => ({ ...prev, username: true }));
     await new Promise(resolve => setTimeout(resolve, 1000));
     setSaving(prev => ({ ...prev, username: false }));
-    toast.success("Username updated successfully!");
+    toast.success(t("username") + " " + tCommon("success").toLowerCase() + "!");
   };
 
   const handleSaveEmail = async () => {
     setSaving(prev => ({ ...prev, email: true }));
     await new Promise(resolve => setTimeout(resolve, 1000));
     setSaving(prev => ({ ...prev, email: false }));
-    toast.success("Email updated successfully!");
+    toast.success(t("email") + " " + tCommon("success").toLowerCase() + "!");
   };
 
   return (
     <div className="space-y-4">
       <div className="space-y-2">
-        <Label htmlFor="username">Username</Label>
+        <Label htmlFor="username">{t("username")}</Label>
         <div className="flex gap-2">
           <Input 
             id="username" 
@@ -298,7 +292,7 @@ export function AccountSettings({
       </div>
       
       <div className="space-y-2">
-        <Label htmlFor="email">Email</Label>
+        <Label htmlFor="email">{t("email")}</Label>
         <div className="flex gap-2">
           <Input 
             id="email" 
@@ -323,11 +317,11 @@ export function AccountSettings({
       </div>
       
       <div className="space-y-2">
-        <Label>Account Status</Label>
+        <Label>{t("status")}</Label>
         <div className="flex items-center gap-2">
-          <Badge variant="secondary">Active</Badge>
+          <Badge variant="secondary">{t("active")}</Badge>
           <span className="text-sm text-muted-foreground">
-            Last login: {new Date().toLocaleDateString()}
+            {t("lastLogin")}: {new Date().toLocaleDateString()}
           </span>
         </div>
       </div>

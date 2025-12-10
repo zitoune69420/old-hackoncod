@@ -10,8 +10,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { toast } from "sonner";
 import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
 import { DiscordUser, Vente, ProductsPurchasesClientProps } from "@/types/products-purchases";
+import { useTranslations } from "@/hooks/use-translations";
 
 export function ProductsPurchasesClient({ session }: ProductsPurchasesClientProps) {
+	const t = useTranslations("purchases");
 	const [ventes, setVentes] = useState<Vente[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [openInfoDialog, setOpenInfoDialog] = useState(false);
@@ -68,7 +70,7 @@ export function ProductsPurchasesClient({ session }: ProductsPurchasesClientProp
 
 				setVentes(populatedVentes);
 			} catch (error) {
-				toast.error("Erreur lors du chargement de vos achats");
+				toast.error(t("toasts.errorLoading"));
 			} finally {
 				setLoading(false);
 			}
@@ -125,26 +127,26 @@ export function ProductsPurchasesClient({ session }: ProductsPurchasesClientProp
 		<div className="space-y-6">
 			<Card className="bg-neutral-100 border-neutral-200 dark:bg-neutral-900 dark:border-neutral-800/50">
 				<CardHeader>
-					<CardTitle>List of your Purchases</CardTitle>
+					<CardTitle>{t("listTitle")}</CardTitle>
 				</CardHeader>
 				<CardContent>
 					{ventes.length === 0 ? (
 						<div className="text-center py-8">
-							<p className="text-muted-foreground">No purchases found.</p>
+							<p className="text-muted-foreground">{t("noPurchases")}</p>
 						</div>
 					) : (
 						<Table>
 							<TableHeader>
 								<TableRow>
-									<TableHead>ID</TableHead>
-									<TableHead>Title</TableHead>
-									<TableHead>Type</TableHead>
-									<TableHead>Price</TableHead>
-									<TableHead>Seller</TableHead>
-									<TableHead>Buyer</TableHead>
-									<TableHead>Date</TableHead>
-									<TableHead>Status</TableHead>
-									<TableHead className="text-right">Actions</TableHead>
+									<TableHead>{t("tableHeaders.id")}</TableHead>
+									<TableHead>{t("tableHeaders.title")}</TableHead>
+									<TableHead>{t("tableHeaders.type")}</TableHead>
+									<TableHead>{t("tableHeaders.price")}</TableHead>
+									<TableHead>{t("tableHeaders.seller")}</TableHead>
+									<TableHead>{t("tableHeaders.buyer")}</TableHead>
+									<TableHead>{t("tableHeaders.date")}</TableHead>
+									<TableHead>{t("tableHeaders.status")}</TableHead>
+									<TableHead className="text-right">{t("tableHeaders.actions")}</TableHead>
 								</TableRow>
 							</TableHeader>
 							<TableBody>
@@ -163,7 +165,7 @@ export function ProductsPurchasesClient({ session }: ProductsPurchasesClientProp
 										</TableCell>
 										<TableCell>
 											<Badge variant={vente.type === 'compte' ? 'default' : 'secondary'} className={vente.type === 'compte' ? '' : 'px-3.5'}>
-												{vente.type === 'compte' ? 'Account' : 'Cheat'}
+												{vente.type === 'compte' ? t("types.account") : t("types.cheat")}
 											</Badge>
 										</TableCell>
 										<TableCell>
@@ -223,11 +225,11 @@ export function ProductsPurchasesClient({ session }: ProductsPurchasesClientProp
 										<TableCell>
 											{vente.buy_by ? (
 												<Badge variant="default" className="bg-green-500/20 text-green-400 border-green-500/30">
-													Buyed
+													{t("status.buyed")}
 												</Badge>
 											) : (
 												<Badge variant="outline" className="text-yellow-500 border-yellow-500/30">
-													Pending
+													{t("status.pending")}
 												</Badge>
 											)}
 										</TableCell>
@@ -255,7 +257,7 @@ export function ProductsPurchasesClient({ session }: ProductsPurchasesClientProp
 						<DialogTitle className="flex items-center gap-3">
 							{selectedVente?.title}
 							<Badge variant={selectedVente?.type === 'compte' ? 'default' : 'secondary'}>
-								{selectedVente?.type === 'compte' ? 'Compte' : 'Cheat'}
+								{selectedVente?.type === 'compte' ? t("types.account") : t("types.cheat")}
 							</Badge>
 						</DialogTitle>
 					</DialogHeader>
@@ -264,11 +266,11 @@ export function ProductsPurchasesClient({ session }: ProductsPurchasesClientProp
 						<div className="space-y-6">
 							<div className="grid grid-cols-2 gap-4">
 								<div className="space-y-2">
-									<Label className="text-sm font-medium text-muted-foreground">Price</Label>
+									<Label className="text-sm font-medium text-muted-foreground">{t("dialog.price")}</Label>
 									<p className="text-2xl font-bold text-green-500">{selectedVente.price}€</p>
 								</div>
 								<div className="space-y-2">
-									<Label className="text-sm font-medium text-muted-foreground">Date of purchase</Label>
+									<Label className="text-sm font-medium text-muted-foreground">{t("dialog.dateOfPurchase")}</Label>
 									<p className="text-sm pt-1">
 										{new Date(selectedVente.date).toLocaleDateString('fr-FR', {
 											year: 'numeric',
@@ -283,7 +285,7 @@ export function ProductsPurchasesClient({ session }: ProductsPurchasesClientProp
 
 							<div className="grid grid-cols-2 gap-4">
 								<div className="space-y-3">
-									<Label className="text-sm font-medium text-muted-foreground">Seller</Label>
+									<Label className="text-sm font-medium text-muted-foreground">{t("dialog.seller")}</Label>
 									{selectedVente.sellerInfo ? (
 										<div className="flex items-center gap-3 p-3 border rounded-lg bg-neutral-50 dark:bg-neutral-900/50">
 											{selectedVente.sellerInfo.avatar && (
@@ -306,7 +308,7 @@ export function ProductsPurchasesClient({ session }: ProductsPurchasesClientProp
 								</div>
 
 								<div className="space-y-3">
-									<Label className="text-sm font-medium text-muted-foreground">Buyer</Label>
+									<Label className="text-sm font-medium text-muted-foreground">{t("dialog.buyer")}</Label>
 									{selectedVente.buyerInfo ? (
 										<div className="flex items-center gap-3 p-3 border rounded-lg bg-neutral-50 dark:bg-neutral-900/50">
 											{selectedVente.buyerInfo.avatar && (
@@ -327,7 +329,7 @@ export function ProductsPurchasesClient({ session }: ProductsPurchasesClientProp
 										</div>
 									) : (
 										<div className="p-3 border rounded-lg bg-neutral-50 dark:bg-neutral-900/50">
-											<div className="text-sm text-muted-foreground">Not sold</div>
+											<div className="text-sm text-muted-foreground">{t("dialog.notSold")}</div>
 										</div>
 									)}
 								</div>
@@ -336,7 +338,7 @@ export function ProductsPurchasesClient({ session }: ProductsPurchasesClientProp
 							{/* Notes */}
 							{selectedVente.notes && (
 								<div className="space-y-3">
-									<Label className="text-sm font-medium text-muted-foreground">Notes</Label>
+									<Label className="text-sm font-medium text-muted-foreground">{t("dialog.notes")}</Label>
 									<div className="p-3 border rounded-lg bg-neutral-50 dark:bg-neutral-900/50">
 										<p className="text-sm">{selectedVente.notes}</p>
 									</div>
@@ -346,24 +348,24 @@ export function ProductsPurchasesClient({ session }: ProductsPurchasesClientProp
 							{/* Détails selon le type */}
 							{selectedVente.type === 'compte' && selectedVente.compte && (
 								<div className="space-y-3">
-									<h3 className="text-sm font-medium text-muted-foreground">Details of the Account</h3>
+									<h3 className="text-sm font-medium text-muted-foreground">{t("dialog.accountDetails")}</h3>
 
 									<div className="grid grid-cols-2 gap-4 bg-neutral-900/50 p-4 rounded-lg border border-neutral-800">
 										<div className="space-y-1">
 											<p className="text-sm font-mono font-bold">{selectedVente.compte.email}</p>
-											<Label className="text-xs text-muted-foreground">Email</Label>
+											<Label className="text-xs text-muted-foreground">{t("dialog.email")}</Label>
 										</div>
 										<div className="space-y-1">
 											<p className="text-sm font-bold">{selectedVente.compte.login}</p>
-											<Label className="text-xs text-muted-foreground">Login</Label>
+											<Label className="text-xs text-muted-foreground">{t("dialog.login")}</Label>
 										</div>
 										<div className="space-y-1">
 											<p className="text-sm font-mono font-bold">{selectedVente.compte.old_mdp}</p>
-											<Label className="text-xs text-muted-foreground">Old password</Label>
+											<Label className="text-xs text-muted-foreground">{t("dialog.oldPassword")}</Label>
 										</div>
 										<div className="space-y-1">
 											<p className="text-sm font-mono font-bold">{selectedVente.compte.new_mdp}</p>
-											<Label className="text-xs text-muted-foreground">New password</Label>
+											<Label className="text-xs text-muted-foreground">{t("dialog.newPassword")}</Label>
 										</div>
 									</div>
 
@@ -371,41 +373,41 @@ export function ProductsPurchasesClient({ session }: ProductsPurchasesClientProp
 										<div className="grid grid-cols-3 gap-4">
 											<div className="space-y-1">
 												<p className="text-sm font-bold">{selectedVente.compte.level}</p>
-												<Label className="text-xs text-muted-foreground">Level</Label>
+												<Label className="text-xs text-muted-foreground">{t("dialog.level")}</Label>
 											</div>
 											<div className="space-y-1">
 												<p className="text-sm font-bold text-green-500">{selectedVente.compte.balance}€</p>
-												<Label className="text-xs text-muted-foreground">Balance</Label>
+												<Label className="text-xs text-muted-foreground">{t("dialog.balance")}</Label>
 											</div>
 											<div className="space-y-1">
-												<p className="text-sm font-bold">{selectedVente.compte.two_fa ? 'Activated' : 'Disabled'}</p>
-												<Label className="text-xs text-muted-foreground">2FA</Label>
+												<p className="text-sm font-bold">{selectedVente.compte.two_fa ? t("dialog.activated") : t("dialog.disabled")}</p>
+												<Label className="text-xs text-muted-foreground">{t("dialog.twoFA")}</Label>
 											</div>
 										</div>
 
 										<div className="grid grid-cols-3 gap-4">
 											<div className="space-y-1 col-span-1">
 												<p className="text-sm font-bold">{selectedVente.compte.country}</p>
-												<Label className="text-xs text-muted-foreground">Country</Label>
+												<Label className="text-xs text-muted-foreground">{t("dialog.country")}</Label>
 											</div>
 											<div className="space-y-1 col-span-1">
 												<p className="text-sm font-bold">{selectedVente.compte.region}</p>
-												<Label className="text-xs text-muted-foreground">Region</Label>
+												<Label className="text-xs text-muted-foreground">{t("dialog.region")}</Label>
 											</div>
 										</div>
 
 										<div className="grid grid-cols-3 gap-4">
 											<div className="space-y-1">
 												<p className="text-sm font-bold">{selectedVente.compte.friends}</p>
-												<Label className="text-xs text-muted-foreground">Friends</Label>
+												<Label className="text-xs text-muted-foreground">{t("dialog.friends")}</Label>
 											</div>
 											<div className="space-y-1">
 												<p className="text-sm font-bold">{selectedVente.compte.total_games}</p>
-												<Label className="text-xs text-muted-foreground">Games</Label>
+												<Label className="text-xs text-muted-foreground">{t("dialog.games")}</Label>
 											</div>
 											<div className="space-y-1">
 												<p className="text-sm font-bold">{selectedVente.compte.total_skins}</p>
-												<Label className="text-xs text-muted-foreground">Skins</Label>
+												<Label className="text-xs text-muted-foreground">{t("dialog.skins")}</Label>
 											</div>
 										</div>
 									</div>
@@ -413,7 +415,7 @@ export function ProductsPurchasesClient({ session }: ProductsPurchasesClientProp
 									<div className="bg-neutral-900/50 p-4 rounded-lg border border-neutral-800">
 										<div className="space-y-1">
 											<p className="text-sm font-bold">{selectedVente.compte.secret}</p>
-											<Label className="text-xs text-muted-foreground">Secret question</Label>
+											<Label className="text-xs text-muted-foreground">{t("dialog.secretQuestion")}</Label>
 										</div>
 
 										<div className="grid grid-cols-2 gap-4 mt-4">
@@ -421,19 +423,19 @@ export function ProductsPurchasesClient({ session }: ProductsPurchasesClientProp
 												<p className="text-sm font-bold">
 													{selectedVente.compte.last_activity ?
 														new Date(selectedVente.compte.last_activity).toLocaleDateString('fr-FR') :
-														'Inconnue'
+														t("dialog.unknown")
 													}
 												</p>
-												<Label className="text-xs text-muted-foreground">Last activity</Label>
+												<Label className="text-xs text-muted-foreground">{t("dialog.lastActivity")}</Label>
 											</div>
 											<div className="space-y-1">
 												<p className="text-sm font-bold">
 													{selectedVente.compte.register_date ?
 														new Date(selectedVente.compte.register_date).toLocaleDateString('fr-FR') :
-														'Inconnue'
+														t("dialog.unknown")
 													}
 												</p>
-												<Label className="text-xs text-muted-foreground">Registration date</Label>
+												<Label className="text-xs text-muted-foreground">{t("dialog.registrationDate")}</Label>
 											</div>
 										</div>
 									</div>
@@ -441,7 +443,7 @@ export function ProductsPurchasesClient({ session }: ProductsPurchasesClientProp
 									<div className="bg-neutral-900/50 p-4 rounded-lg border border-neutral-800">
 										<div className="space-y-1">
 											<p className="text-sm font-bold">{selectedVente.compte.origin}</p>
-											<Label className="text-xs text-muted-foreground">Origin</Label>
+											<Label className="text-xs text-muted-foreground">{t("dialog.origin")}</Label>
 										</div>
 									</div>
 								</div>
@@ -449,7 +451,7 @@ export function ProductsPurchasesClient({ session }: ProductsPurchasesClientProp
 
 							{selectedVente.type === 'cheat' && selectedVente.cheat && (
 								<div className="space-y-3">
-									<h3 className="text-sm font-medium text-muted-foreground">Details of the Cheat</h3>
+									<h3 className="text-sm font-medium text-muted-foreground">{t("dialog.cheatDetails")}</h3>
 
 									<div className="bg-neutral-900/50 p-4 rounded-lg border border-neutral-800">
 										<div className="grid grid-cols-3 gap-4">
@@ -457,11 +459,11 @@ export function ProductsPurchasesClient({ session }: ProductsPurchasesClientProp
 												<p className="text-sm font-mono font-bold">
 													{selectedVente.cheat.cheat_key}
 												</p>
-												<Label className="text-xs text-muted-foreground">Activation key</Label>
+												<Label className="text-xs text-muted-foreground">{t("dialog.activationKey")}</Label>
 											</div>
 											<div className="space-y-1 col-span-1">
-												<p className="text-sm font-bold">{selectedVente.cheat.review ? 'Positive' : 'Negative'}</p>
-												<Label className="text-xs text-muted-foreground">Review</Label>
+												<p className="text-sm font-bold">{selectedVente.cheat.review ? t("dialog.positive") : t("dialog.negative")}</p>
+												<Label className="text-xs text-muted-foreground">{t("dialog.review")}</Label>
 											</div>
 										</div>
 
@@ -474,13 +476,13 @@ export function ProductsPurchasesClient({ session }: ProductsPurchasesClientProp
 											>
 												{selectedVente.cheat.link}
 											</a>
-											<Label className="text-xs text-muted-foreground">Download link</Label>
+											<Label className="text-xs text-muted-foreground">{t("dialog.downloadLink")}</Label>
 										</div>
 									</div>
 
 									<div className="bg-neutral-900/50 p-4 rounded-lg border border-neutral-800 space-y-1">
 										<pre className="text-sm text-neutral-200 whitespace-pre-wrap">{selectedVente.cheat.help}</pre>
-										<Label className="text-xs text-muted-foreground">Help instructions</Label>
+										<Label className="text-xs text-muted-foreground">{t("dialog.helpInstructions")}</Label>
 									</div>
 								</div>
 							)}

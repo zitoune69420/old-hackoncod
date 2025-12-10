@@ -9,6 +9,7 @@ import {
   Key, 
   User
 } from "lucide-react";
+import { getTranslations } from "@/lib/i18n";
 
 // Import des composants client
 import { 
@@ -19,6 +20,7 @@ import {
 
 export async function Settings() {
   const session = await auth();
+  const t = await getTranslations("settings");
   
   const [isAdmin, isVip, isPartner] = await Promise.all([
     hasRole('1182229673405599744'), 
@@ -30,9 +32,9 @@ export async function Settings() {
     <div className="space-y-6">
       {/* Header */}
       <div className="space-y-2">
-        <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
+        <h1 className="text-3xl font-bold tracking-tight">{t("title")}</h1>
         <p className="text-muted-foreground">
-          Manage your account settings and preferences
+          {t("description")}
         </p>
       </div>
 
@@ -43,10 +45,10 @@ export async function Settings() {
           <div className="mb-4">
             <h3 className="text-lg font-semibold flex items-center gap-2">
               <Palette className="h-5 w-5" />
-              Appearance
+              {t("appearance.title")}
             </h3>
             <p className="text-sm text-muted-foreground">
-              Customize how the application looks and feels
+              {t("appearance.description")}
             </p>
           </div>
           <AppearanceSettings />
@@ -57,10 +59,10 @@ export async function Settings() {
           <div className="mb-4">
             <h3 className="text-lg font-semibold flex items-center gap-2">
               <Bell className="h-5 w-5" />
-              Notifications
+              {t("notifications.title")}
             </h3>
             <p className="text-sm text-muted-foreground">
-              Control how you receive notifications
+              {t("notifications.description")}
             </p>
           </div>
           <NotificationSettingsBlock />
@@ -71,10 +73,10 @@ export async function Settings() {
           <div className="mb-4">
             <h3 className="text-lg font-semibold flex items-center gap-2">
               <User className="h-5 w-5" />
-              Account Information
+              {t("account.title")}
             </h3>
             <p className="text-sm text-muted-foreground">
-              Manage your account details
+              {t("account.description")}
             </p>
           </div>
           <AccountSettingsBlock 
@@ -89,10 +91,10 @@ export async function Settings() {
           <div className="mb-4">
             <h3 className="text-lg font-semibold flex items-center gap-2">
               <Shield className="h-5 w-5" />
-              Permissions
+              {t("permissions.title")}
             </h3>
             <p className="text-sm text-muted-foreground">
-              Your current role and available features
+              {t("permissions.description")}
             </p>
           </div>
 
@@ -100,24 +102,24 @@ export async function Settings() {
             {isAdmin && (
               <Badge variant="destructive" className="flex items-center gap-1 text-white">
                 <Shield className="h-3 w-3" />
-                Administrator
+                {t("permissions.administrator")}
               </Badge>
             )}
             {isVip && (
               <Badge variant="secondary" className="flex items-center gap-1">
                 <Key className="h-3 w-3" />
-                VIP Member
+                {t("permissions.vipMember")}
               </Badge>
             )}
             {isPartner && (
               <Badge variant="outline" className="flex items-center gap-1">
                 <User className="h-3 w-3" />
-                Partner
+                {t("permissions.partner")}
               </Badge>
             )}
             {!isAdmin && !isVip && !isPartner && (
               <Badge variant="outline">
-                Standard Member
+                {t("permissions.standardMember")}
               </Badge>
             )}
           </div>
@@ -125,32 +127,32 @@ export async function Settings() {
           <Separator className="my-4" />
 
           <div className="space-y-2">
-            <h4 className="text-sm font-medium">Available Features</h4>
+            <h4 className="text-sm font-medium">{t("permissions.availableFeatures")}</h4>
             <div className="grid gap-2 text-sm text-muted-foreground">
               <div className="flex items-center gap-2">
                 <div className="h-2 w-2 rounded-full bg-green-500" />
-                <span>Access to all cheats and content</span>
+                <span>{t("permissions.accessAllCheats")}</span>
               </div>
               <div className="flex items-center gap-2">
                 <div className="h-2 w-2 rounded-full bg-green-500" />
-                <span>Download and use premium features</span>
+                <span>{t("permissions.downloadPremium")}</span>
               </div>
               {isVip && (
                 <div className="flex items-center gap-2">
                   <div className="h-2 w-2 rounded-full bg-purple-500" />
-                  <span>Exclusive VIP content and early access</span>
+                  <span>{t("permissions.exclusiveVip")}</span>
                 </div>
               )}
               {isPartner && (
                 <div className="flex items-center gap-2">
                   <div className="h-2 w-2 rounded-full bg-blue-500" />
-                  <span>Partner benefits and special access</span>
+                  <span>{t("permissions.partnerBenefits")}</span>
                 </div>
               )}
               {isAdmin && (
                 <div className="flex items-center gap-2">
                   <div className="h-2 w-2 rounded-full bg-red-500" />
-                  <span>Administrative privileges and controls</span>
+                  <span>{t("permissions.adminPrivileges")}</span>
                 </div>
               )}
             </div>

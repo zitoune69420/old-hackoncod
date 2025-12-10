@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { StarIcon } from "@heroicons/react/24/outline";
 import ReviewsForm from '@/components/client/forms/reviews';
 import { auth } from '@/auth';
+import { getTranslations } from "@/lib/i18n";
 
 interface Review {
   id: number;
@@ -15,6 +16,7 @@ interface Review {
 export default async function Reviews() {
   const reviews = await getReviews();
   const session = await auth();
+  const t: (key: string) => string = await getTranslations("reviews");
 
   const renderStarRating = (rating: number) => (
     <div className="flex gap-0.5">
@@ -57,9 +59,9 @@ export default async function Reviews() {
       <div className="flex flex-col">
         <div className="flex justify-between items-center">
           <div>
-            <h1 className="text-3xl font-bold">Our Reviews</h1>
+            <h1 className="text-3xl font-bold">{t("title")}</h1>
             <p className="text-sm text-muted-foreground">
-              Check out our reviews of different cheats and games.
+              {t("description")}
             </p>
           </div>
           <ReviewsForm session={session} />

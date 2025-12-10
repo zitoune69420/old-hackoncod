@@ -1,3 +1,5 @@
+"use client";
+
 import { Video } from "@/types/video";
 import {
   Table,
@@ -13,6 +15,7 @@ import {
   TrashIcon,
 } from "@heroicons/react/24/outline";
 import React from "react";
+import { useTranslations } from "@/hooks/use-translations";
 
 interface VideosTableProps {
   videos: Video[];
@@ -31,6 +34,8 @@ export function VideosTable({
   onEdit,
   onDelete
 }: VideosTableProps) {
+  const t = useTranslations("adminVideos");
+  
   const truncateText = (text: string | undefined, maxLength: number = 20) => {
     if (!text) return "";
     return text.length > maxLength
@@ -47,7 +52,7 @@ export function VideosTable({
             onClick={() => onSort("id")}
           >
             <div className="flex items-center gap-1">
-              #
+              {t("tableHeaders.id")}
               <ArrowsUpDownIcon className="h-4 w-4" />
             </div>
           </TableHead>
@@ -56,14 +61,14 @@ export function VideosTable({
             onClick={() => onSort("title")}
           >
             <div className="flex items-center gap-1">
-              Title
+              {t("tableHeaders.title")}
               <ArrowsUpDownIcon className="h-4 w-4" />
             </div>
           </TableHead>
-          <TableHead>Description</TableHead>
-          <TableHead>Thumbnail</TableHead>
-          <TableHead>Video URL</TableHead>
-          <TableHead>Actions</TableHead>
+          <TableHead>{t("tableHeaders.description")}</TableHead>
+          <TableHead>{t("tableHeaders.thumbnail")}</TableHead>
+          <TableHead>{t("tableHeaders.videoUrl")}</TableHead>
+          <TableHead>{t("tableHeaders.actions")}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>

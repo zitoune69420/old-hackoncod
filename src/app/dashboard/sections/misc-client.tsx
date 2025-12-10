@@ -10,29 +10,37 @@ import {
 } from "@/components/ui/select";
 import { Card, CardContent } from "@/components/ui/card";
 import { injectors, tools } from '@/data/pages/misc';
+import { useTranslations } from "@/hooks/use-translations";
+import { toast } from "sonner";
 
 export const MiscClient: React.FC = () => {
+  const t = useTranslations("misc");
   const [selectedType, setSelectedType] = useState("injectors");
 
   const handleTypeChange = (value: string) => {
     setSelectedType(value);
   };
 
+  const handleDownload = (link: string, title: string) => {
+    window.open(link, "_blank", "noopener,noreferrer");
+    toast.success(t("toasts.downloadStarted"));
+  };
+
   return (
     <div className="grid grid-cols-1 gap-4">
       <div className="flex flex-col">
-        <h1 className="text-3xl font-bold">Find Tools</h1>
+        <h1 className="text-3xl font-bold">{t("title")}</h1>
         <p className="text-sm text-muted-foreground">
-          Check the tools available for your game.
+          {t("description")}
         </p>
 
         <Select value={selectedType} onValueChange={handleTypeChange}>
           <SelectTrigger className="w-[300px] mt-2 rounded-lg">
-            <SelectValue placeholder="Select the type of tool" />
+            <SelectValue placeholder={t("selectTypePlaceholder")} />
           </SelectTrigger>
           <SelectContent className="rounded-lg">
-            <SelectItem value="injectors">Injectors</SelectItem>
-            <SelectItem value="tools">Tools</SelectItem>
+            <SelectItem value="injectors">{t("injectors")}</SelectItem>
+            <SelectItem value="tools">{t("tools")}</SelectItem>
           </SelectContent>
         </Select>
 
@@ -44,14 +52,18 @@ export const MiscClient: React.FC = () => {
                 <CardContent className="grow">
                   <h2 className="text-lg font-medium">{item.title}</h2>
                   <p className="text-sm text-muted-foreground">
-                    Click here to{" "}
+                    {t("clickToDownload")}{" "}
                     <a
-                      className="underline text-primary"
+                      className="underline text-primary cursor-pointer"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        handleDownload(item.link, item.title);
+                      }}
                       href={item.link}
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      download
+                      {t("download")}
                     </a>
                     .
                   </p>
@@ -67,14 +79,18 @@ export const MiscClient: React.FC = () => {
                 <CardContent className="grow">
                   <h2 className="text-lg font-medium">{item.title}</h2>
                   <p className="text-sm text-muted-foreground">
-                    Click here to{" "}
+                    {t("clickToDownload")}{" "}
                     <a
-                      className="underline text-primary"
+                      className="underline text-primary cursor-pointer"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        handleDownload(item.link, item.title);
+                      }}
                       href={item.link}
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      download
+                      {t("download")}
                     </a>
                     .
                   </p>

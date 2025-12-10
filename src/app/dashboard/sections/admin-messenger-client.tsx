@@ -10,6 +10,7 @@ import { Send, Reply, Archive } from "lucide-react";
 import { Suggestion } from "@/types/suggestion";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { useTranslations } from "@/hooks/use-translations";
 import {
   Select,
   SelectContent,
@@ -44,7 +45,6 @@ interface DraftData {
 }
 
 const DRAFT_STORAGE_KEY = "admin-messenger-draft";
-const AUTO_FOOTER = "⚠️ Ne pas nous répondre directement. Pour plus d'informations, veuillez créer un ticket.";
 
 interface AdminMessengerClientProps {
   session: any;
@@ -52,6 +52,8 @@ interface AdminMessengerClientProps {
 }
 
 export function AdminMessengerClient({ session, initialSuggestions }: AdminMessengerClientProps) {
+  const t = useTranslations("adminMessenger");
+  const AUTO_FOOTER = t("autoFooter");
   const [loading, setLoading] = useState(false);
   const [suggestions, setSuggestions] = useState<Suggestion[]>(initialSuggestions.filter(s => !s.archived));
   const [archivedSuggestions, setArchivedSuggestions] = useState<Suggestion[]>(initialSuggestions.filter(s => s.archived));
@@ -96,7 +98,7 @@ export function AdminMessengerClient({ session, initialSuggestions }: AdminMesse
     } catch (error) {
       console.error("Error loading draft:", error);
     }
-  }, []);
+  }, [AUTO_FOOTER]);
 
   // Sauvegarder le draft dans localStorage à chaque changement
   useEffect(() => {
@@ -168,7 +170,7 @@ export function AdminMessengerClient({ session, initialSuggestions }: AdminMesse
     setUserId(suggestion.user_id);
     setMessageType("embed");
     setEmbed({
-      title: `Re - ${suggestion.thing_to_add || "Suggestion"}`,
+      title: `${t("rePrefix")} ${suggestion.thing_to_add || t("noTitle")}`,
       description: "",
       color: "#5865F2",
       footer: AUTO_FOOTER,
@@ -198,34 +200,35 @@ export function AdminMessengerClient({ session, initialSuggestions }: AdminMesse
       });
 
       if (response.ok) {
-        toast.success("Suggestion archivée avec succès");
+        toast.success(t("toasts.suggestionArchived"));
         await loadSuggestions();
         if (selectedSuggestionId === suggestionId) {
           setSelectedSuggestionId(null);
         }
       } else {
         const error = await response.json();
-        toast.error(`Erreur: ${error.error || "Erreur lors de l'archivage"}`);
+        const errorMessage = error.error || t("toasts.errorArchiving");
+        toast.error(t("toasts.errorArchivingWithMessage").replace("{{message}}", errorMessage));
       }
     } catch (error) {
-      toast.error("Erreur lors de l'archivage");
+      toast.error(t("toasts.errorArchiving"));
     }
   };
 
   const handleSendMessage = async () => {
     if (!userId || !userId.trim()) {
-      toast.error("User ID is required");
+      toast.error(t("toasts.userIdRequired"));
       return;
     }
 
     if (messageType === "simple") {
       if (!simpleContent || !simpleContent.trim()) {
-        toast.error("Message content is required");
+        toast.error(t("toasts.messageContentRequired"));
         return;
       }
     } else {
       if (!embed.title && !embed.description) {
-        toast.error("Title or description required");
+        toast.error(t("toasts.titleOrDescriptionRequired"));
         return;
       }
     }
@@ -242,17 +245,17 @@ export function AdminMessengerClient({ session, initialSuggestions }: AdminMesse
     };
 
     if (embed.thumbnail && !validateUrl(embed.thumbnail)) {
-      toast.error("Invalid thumbnail URL");
+      toast.error(t("toasts.invalidThumbnailUrl"));
       return;
     }
 
     if (embed.image && !validateUrl(embed.image)) {
-      toast.error("Invalid image URL");
+      toast.error(t("toasts.invalidImageUrl"));
       return;
     }
 
     if (embed.author?.icon_url && !validateUrl(embed.author.icon_url)) {
-      toast.error("Invalid avatar URL");
+      toast.error(t("toasts.invalidAvatarUrl"));
       return;
     }
 
@@ -292,7 +295,7 @@ export function AdminMessengerClient({ session, initialSuggestions }: AdminMesse
       });
 
       if (response.ok) {
-        toast.success("Message sent successfully!");
+        toast.success(t("toasts.messageSent"));
         
         // Archiver la suggestion si elle était sélectionnée
         if (selectedSuggestionId) {
@@ -317,10 +320,11 @@ export function AdminMessengerClient({ session, initialSuggestions }: AdminMesse
         localStorage.removeItem(DRAFT_STORAGE_KEY);
       } else {
         const error = await response.json();
-        toast.error(`Error: ${error.error || "Error sending message"}`);
+        const errorMessage = error.error || t("toasts.errorSending");
+        toast.error(t("toasts.errorSendingWithMessage").replace("{{message}}", errorMessage));
       }
     } catch (error) {
-      toast.error("Error sending message");
+      toast.error(t("toasts.errorSending"));
     } finally {
       setLoading(false);
     }
@@ -340,26 +344,26 @@ export function AdminMessengerClient({ session, initialSuggestions }: AdminMesse
   return (
     <div className="space-y-6">
       <div className="space-y-2">
-        <h1 className="text-3xl font-bold tracking-tight">Messenger</h1>
+        <h1 className="text-3xl font-bold tracking-tight">{t("title")}</h1>
         <p className="text-muted-foreground">
-          Send direct messages to users via Discord and manage suggestions
+          {t("description")}
         </p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
         {/* Liste des suggestions */}
         <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-xl font-semibold">Suggestions</h2>
+          <div className="flex items-center justify-between h-[40px]">
+            <h2 className="text-xl font-semibold">{t("suggestions")}</h2>
             <Button variant="outline" size="sm" onClick={loadSuggestions}>
-              Refresh
+              {t("refresh")}
             </Button>
           </div>
 
           {suggestions.length === 0 ? (
             <Card>
               <CardContent>
-                <p className="text-center text-muted-foreground">No suggestions yet.</p>
+                <p className="text-center text-muted-foreground">{t("noSuggestions")}</p>
               </CardContent>
             </Card>
           ) : (
@@ -373,18 +377,18 @@ export function AdminMessengerClient({ session, initialSuggestions }: AdminMesse
                     <div className="flex items-start justify-between">
                       <div className="flex-1">
                         <CardTitle className="text-base gap-2 flex items-center flex-wrap">
-                          {suggestion.thing_to_add || "No title"}
+                          {suggestion.thing_to_add || t("noTitle")}
                           <Badge variant="outline">
                             {suggestion.suggestion_type}
                           </Badge>
                           {suggestion.need_to_add_game && (
-                            <Badge variant="secondary">Game request</Badge>
+                            <Badge variant="secondary">{t("gameRequest")}</Badge>
                           )}
                         </CardTitle>
                         <CardDescription className="mt-1">
                           <div className="flex items-center gap-2 flex-wrap">
                             {suggestion.user_name && (
-                              <span className="text-xs">by {suggestion.user_name}</span>
+                              <span className="text-xs">{t("by")} {suggestion.user_name}</span>
                             )}
                           </div>
                         </CardDescription>
@@ -396,7 +400,7 @@ export function AdminMessengerClient({ session, initialSuggestions }: AdminMesse
                           onClick={() => handleReply(suggestion)}
                         >
                           <Reply className="h-4 w-4 mr-1" />
-                          Reply
+                          {t("reply")}
                         </Button>
                         <Button
                           variant="outline"
@@ -404,7 +408,7 @@ export function AdminMessengerClient({ session, initialSuggestions }: AdminMesse
                           onClick={() => handleArchive(suggestion.id)}
                         >
                           <Archive className="h-4 w-4 mr-1" />
-                          Archive
+                          {t("archive")}
                         </Button>
                       </div>
                     </div>
@@ -413,12 +417,12 @@ export function AdminMessengerClient({ session, initialSuggestions }: AdminMesse
                     <div className="space-y-2 text-sm">
                       {suggestion.game_to_add && (
                         <div>
-                          <span className="font-medium">Game: </span>
+                          <span className="font-medium">{t("game")}: </span>
                           <span className="text-muted-foreground">{suggestion.game_to_add}</span>
                         </div>
                       )}
                       <div>
-                        <span className="font-medium">User ID: </span>
+                        <span className="font-medium">{t("userId")}: </span>
                         <span className="text-muted-foreground font-mono text-xs">{suggestion.user_id}</span>
                       </div>
                       <div className="text-xs text-muted-foreground">
@@ -434,7 +438,7 @@ export function AdminMessengerClient({ session, initialSuggestions }: AdminMesse
           {/* Suggestions archivées */}
           {archivedSuggestions.length > 0 && (
             <div className="mt-8 space-y-4">
-              <h2 className="text-xl font-semibold text-muted-foreground">Suggestions archivées</h2>
+              <h2 className="text-xl font-semibold text-muted-foreground">{t("archivedSuggestions")}</h2>
               <div className="space-y-3 max-h-[400px] overflow-y-auto">
                 {archivedSuggestions.map((suggestion) => (
                   <Card key={suggestion.id} className="opacity-60">
@@ -442,19 +446,19 @@ export function AdminMessengerClient({ session, initialSuggestions }: AdminMesse
                       <div className="flex items-start justify-between">
                         <div className="flex-1">
                           <CardTitle className="text-base gap-2 flex items-center flex-wrap">
-                            {suggestion.thing_to_add || "No title"}
+                            {suggestion.thing_to_add || t("noTitle")}
                             <Badge variant="outline">
                               {suggestion.suggestion_type}
                             </Badge>
                             {suggestion.need_to_add_game && (
-                              <Badge variant="secondary">Game request</Badge>
+                              <Badge variant="secondary">{t("gameRequest")}</Badge>
                             )}
-                            <Badge variant="secondary">Archived</Badge>
+                            <Badge variant="secondary">{t("archived")}</Badge>
                           </CardTitle>
                           <CardDescription className="mt-1">
                             <div className="flex items-center gap-2 flex-wrap">
                               {suggestion.user_name && (
-                                <span className="text-xs">by {suggestion.user_name}</span>
+                                <span className="text-xs">{t("by")} {suggestion.user_name}</span>
                               )}
                             </div>
                           </CardDescription>
@@ -465,12 +469,12 @@ export function AdminMessengerClient({ session, initialSuggestions }: AdminMesse
                       <div className="space-y-2 text-sm">
                         {suggestion.game_to_add && (
                           <div>
-                            <span className="font-medium">Game: </span>
+                            <span className="font-medium">{t("game")}: </span>
                             <span className="text-muted-foreground">{suggestion.game_to_add}</span>
                           </div>
                         )}
                         <div>
-                          <span className="font-medium">User ID: </span>
+                          <span className="font-medium">{t("userId")}: </span>
                           <span className="text-muted-foreground font-mono text-xs">{suggestion.user_id}</span>
                         </div>
                         <div className="text-xs text-muted-foreground">
@@ -487,64 +491,66 @@ export function AdminMessengerClient({ session, initialSuggestions }: AdminMesse
 
         {/* Formulaire d'envoi de message */}
         <div id="message-form" className="space-y-4">
-          <h2 className="text-xl font-semibold">Send Message</h2>
+          <div className="flex items-center justify-between h-[40px]">
+            <h2 className="text-xl font-semibold">{t("sendMessage")}</h2>
+          </div>
           
           <Card>
             <CardContent className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="userId">Discord User ID</Label>
+                <Label htmlFor="userId">{t("form.discordUserId")}</Label>
                 <Input
                   id="userId"
-                  placeholder="123456789012345678"
+                  placeholder={t("form.discordUserIdPlaceholder")}
                   value={userId}
                   onChange={(e) => setUserId(e.target.value)}
                 />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="messageType">Message Type</Label>
+                <Label htmlFor="messageType">{t("form.messageType")}</Label>
                 <Select value={messageType} onValueChange={(value: "simple" | "embed") => setMessageType(value)}>
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="simple">Simple Message</SelectItem>
-                    <SelectItem value="embed">Embed Message</SelectItem>
+                    <SelectItem value="simple">{t("form.simpleMessage")}</SelectItem>
+                    <SelectItem value="embed">{t("form.embedMessage")}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
 
               {messageType === "simple" ? (
                 <div className="space-y-2">
-                  <Label htmlFor="content">Message Content</Label>
+                  <Label htmlFor="content">{t("form.messageContent")}</Label>
                   <Textarea
                     id="content"
-                    placeholder="Enter your message..."
+                    placeholder={t("form.messageContentPlaceholder")}
                     value={simpleContent}
                     onChange={(e) => setSimpleContent(e.target.value)}
                     rows={6}
                   />
                   <p className="text-xs text-muted-foreground">
-                    Le footer sera ajouté automatiquement
+                    {t("form.footerAutoAdded")}
                   </p>
                 </div>
               ) : (
                 <div className="space-y-4">
                   <div className="space-y-2">
-                    <Label htmlFor="title">Title</Label>
+                    <Label htmlFor="title">{t("form.title")}</Label>
                     <Input
                       id="title"
-                      placeholder="Title of the message"
+                      placeholder={t("form.titlePlaceholder")}
                       value={embed.title}
                       onChange={(e) => setEmbed(prev => ({ ...prev, title: e.target.value }))}
                     />
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="description">Description</Label>
+                    <Label htmlFor="description">{t("form.description")}</Label>
                     <Textarea
                       id="description"
-                      placeholder="Description of the message"
+                      placeholder={t("form.descriptionPlaceholder")}
                       value={embed.description}
                       onChange={(e) => setEmbed(prev => ({ ...prev, description: e.target.value }))}
                       rows={4}
@@ -552,7 +558,7 @@ export function AdminMessengerClient({ session, initialSuggestions }: AdminMesse
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="color">Color</Label>
+                    <Label htmlFor="color">{t("form.color")}</Label>
                     <Input
                       id="color"
                       type="color"
@@ -562,45 +568,45 @@ export function AdminMessengerClient({ session, initialSuggestions }: AdminMesse
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="footer">Footer</Label>
+                    <Label htmlFor="footer">{t("form.footer")}</Label>
                     <Input
                       id="footer"
-                      placeholder="Text of the footer (auto-filled)"
+                      placeholder={t("form.footerPlaceholder")}
                       value={embed.footer}
                       onChange={(e) => setEmbed(prev => ({ ...prev, footer: e.target.value }))}
                     />
                     <p className="text-xs text-muted-foreground">
-                      Le footer par défaut sera utilisé si vide
+                      {t("form.footerDefaultUsed")}
                     </p>
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="thumbnail">URL Thumbnail</Label>
+                    <Label htmlFor="thumbnail">{t("form.thumbnailUrl")}</Label>
                     <Input
                       id="thumbnail"
                       type="url"
-                      placeholder="https://..."
+                      placeholder={t("form.thumbnailUrlPlaceholder")}
                       value={embed.thumbnail}
                       onChange={(e) => setEmbed(prev => ({ ...prev, thumbnail: e.target.value }))}
                     />
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="image">URL Image</Label>
+                    <Label htmlFor="image">{t("form.imageUrl")}</Label>
                     <Input
                       id="image"
                       type="url"
-                      placeholder="https://..."
+                      placeholder={t("form.imageUrlPlaceholder")}
                       value={embed.image}
                       onChange={(e) => setEmbed(prev => ({ ...prev, image: e.target.value }))}
                     />
                   </div>
 
                   <div className="space-y-2">
-                    <Label>Author</Label>
+                    <Label>{t("form.author")}</Label>
                     <div className="space-y-2">
                       <Input
-                        placeholder="Name of the author"
+                        placeholder={t("form.authorNamePlaceholder")}
                         value={embed.author?.name || ""}
                         onChange={(e) => setEmbed(prev => ({ 
                           ...prev, 
@@ -608,7 +614,7 @@ export function AdminMessengerClient({ session, initialSuggestions }: AdminMesse
                         }))}
                       />
                       <Input
-                        placeholder="Avatar URL of the author"
+                        placeholder={t("form.authorAvatarPlaceholder")}
                         value={embed.author?.icon_url || ""}
                         onChange={(e) => setEmbed(prev => ({ 
                           ...prev, 
@@ -620,20 +626,20 @@ export function AdminMessengerClient({ session, initialSuggestions }: AdminMesse
 
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
-                      <Label>Fields</Label>
+                      <Label>{t("form.fields")}</Label>
                       <Button 
                         type="button" 
                         variant="outline" 
                         size="sm"
                         onClick={handleAddField}
                       >
-                        Add Field
+                        {t("form.addField")}
                       </Button>
                     </div>
                     {embed.fields?.map((field, index) => (
                       <div key={index} className="border rounded-md p-3 space-y-2">
                         <div className="flex items-center justify-between">
-                          <span className="text-sm font-medium">Field {index + 1}</span>
+                          <span className="text-sm font-medium">{t("form.field")} {index + 1}</span>
                           <Button 
                             type="button" 
                             variant="destructive" 
@@ -644,12 +650,12 @@ export function AdminMessengerClient({ session, initialSuggestions }: AdminMesse
                           </Button>
                         </div>
                         <Input
-                          placeholder="Name of the field"
+                          placeholder={t("form.fieldNamePlaceholder")}
                           value={field.name}
                           onChange={(e) => handleFieldChange(index, 'name', e.target.value)}
                         />
                         <Textarea
-                          placeholder="Value of the field"
+                          placeholder={t("form.fieldValuePlaceholder")}
                           value={field.value}
                           onChange={(e) => handleFieldChange(index, 'value', e.target.value)}
                           rows={2}
@@ -660,7 +666,7 @@ export function AdminMessengerClient({ session, initialSuggestions }: AdminMesse
                             checked={field.inline || false}
                             onChange={(e) => handleFieldChange(index, 'inline', e.target.checked)}
                           />
-                          <span className="text-sm">Inline</span>
+                          <span className="text-sm">{t("form.inline")}</span>
                         </label>
                       </div>
                     ))}
@@ -674,7 +680,7 @@ export function AdminMessengerClient({ session, initialSuggestions }: AdminMesse
                 className="w-full flex items-center gap-2"
               >
                 <Send className="h-4 w-4" />
-                {loading ? "Sending..." : "Send Message"}
+                {loading ? t("form.sending") : t("form.send")}
               </Button>
             </CardContent>
           </Card>

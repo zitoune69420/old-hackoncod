@@ -1,0 +1,833 @@
+{
+  "common": {
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "delete": "Supprimer",
+    "edit": "Modifier",
+    "search": "Rechercher",
+    "loading": "Chargement...",
+    "error": "Erreur",
+    "success": "Succès",
+    "confirm": "Confirmer",
+    "close": "Fermer"
+  },
+  "settings": {
+    "title": "Paramètres",
+    "description": "Gérez les paramètres de votre compte et vos préférences",
+    "appearance": {
+      "title": "Apparence",
+      "description": "Personnalisez l'apparence de l'application",
+      "colorTheme": "Thème de couleur",
+      "backgroundColor": "Couleur de fond",
+      "compactMode": "Mode compact",
+      "compactModeDescription": "Utiliser un espacement compact et un texte plus petit"
+    },
+    "notifications": {
+      "title": "Notifications",
+      "description": "Contrôlez la façon dont vous recevez les notifications",
+      "toastNotifications": "Notifications toast",
+      "toastNotificationsDescription": "Afficher les notifications toast pour les actions",
+      "emailNotifications": "Notifications par email",
+      "emailNotificationsDescription": "Recevoir des notifications par email",
+      "updateNotifications": "Notifications de mise à jour",
+      "updateNotificationsDescription": "Être notifié des nouveaux cheats et mises à jour",
+      "enabled": "activées",
+      "disabled": "désactivées"
+    },
+    "account": {
+      "title": "Informations du compte",
+      "description": "Gérez les détails de votre compte",
+      "username": "Nom d'utilisateur",
+      "email": "Email",
+      "status": "Statut du compte",
+      "active": "Actif",
+      "lastLogin": "Dernière connexion"
+    },
+    "permissions": {
+      "title": "Permissions",
+      "description": "Votre rôle actuel et les fonctionnalités disponibles",
+      "administrator": "Administrateur",
+      "vipMember": "Membre VIP",
+      "partner": "Partenaire",
+      "standardMember": "Membre standard",
+      "availableFeatures": "Fonctionnalités disponibles",
+      "accessAllCheats": "Accès à tous les cheats et contenus",
+      "downloadPremium": "Télécharger et utiliser les fonctionnalités premium",
+      "exclusiveVip": "Contenu VIP exclusif et accès anticipé",
+      "partnerBenefits": "Avantages partenaires et accès spécial",
+      "adminPrivileges": "Privilèges administratifs et contrôles"
+    },
+    "language": {
+      "title": "Langue",
+      "description": "Choisissez votre langue préférée",
+      "french": "Français",
+      "english": "English",
+      "changed": "Langue changée avec succès"
+    },
+    "security": {
+      "title": "Sécurité",
+      "description": "Gérez vos paramètres de sécurité",
+      "currentPassword": "Mot de passe actuel",
+      "newPassword": "Nouveau mot de passe",
+      "confirmPassword": "Confirmer le mot de passe",
+      "updatePassword": "Mettre à jour le mot de passe",
+      "passwordMismatch": "Les mots de passe ne correspondent pas",
+      "passwordTooShort": "Le mot de passe doit contenir au moins 6 caractères"
+    }
+  },
+  "sidebar": {
+    "content": "Contenu",
+    "cheats": "Cheats",
+    "games": "Jeux",
+    "misc": "Divers",
+    "community": "Communauté",
+    "videos": "Vidéos",
+    "reviews": "Avis",
+    "forum": "Forum",
+    "management": "Gestion",
+    "purchases": "Achats",
+    "members": "Membres",
+    "sales": "Ventes",
+    "administration": "Administration",
+    "files": "Fichiers",
+    "logs": "Journaux",
+    "blacklist": "Liste noire",
+    "messenger": "Messagerie",
+    "settings": "Paramètres",
+    "getHelp": "Aide",
+    "exclusive": "Exclusif",
+    "vip": "V.I.P",
+    "partners": "Partenaires",
+    "loginWith": "Se connecter avec",
+    "user": "Utilisateur",
+    "myAccount": "Mon compte",
+    "help": "Aide",
+    "disconnect": "Déconnexion"
+  },
+  "help": {
+    "title": "Aide & Support",
+    "description": "Trouvez des solutions aux problèmes courants et aux questions fréquemment posées.",
+    "processHacker": "Process Hacker",
+    "blackOps3": "Black Ops 3",
+    "cheats": "Cheats",
+    "otherProblems": "Autres problèmes",
+    "solutions": {
+      "processHacker": {
+        "startAsAdmin": "Démarrer Process Hacker 2 en tant qu'administrateur",
+        "checkAntivirus": "Vérifiez qu'aucun antivirus ne bloque Process Hacker",
+        "reinstall": "Réinstaller Process Hacker 2"
+      },
+      "blackOps3": {
+        "startAsAdmin": "Démarrer Black Ops 3 en tant qu'administrateur",
+        "checkAntivirus": "Vérifiez qu'aucun antivirus ne bloque Black Ops 3",
+        "changePriority": "Changer la priorité de votre jeu",
+        "windowedMode": "Mettre votre jeu en mode fenêtré",
+        "verifyFiles": "Vérifier les fichiers de votre jeu via Steam",
+        "reinstall": "Réinstaller Black Ops 3"
+      },
+      "cheats": {
+        "checkUpdate": "Vérifiez si votre cheat est à jour",
+        "checkCompatibility": "Vérifiez si votre cheat est compatible avec la version du jeu",
+        "checkDetection": "Vérifiez si votre cheat est détecté par le jeu",
+        "redownload": "Télécharger à nouveau votre cheat"
+      },
+      "other": {
+        "restartPC": "Redémarrer votre PC",
+        "installCpp": "Installer tous les redistributables C++",
+        "installDotNet": "Installer toutes les versions de .NET",
+        "updateGraphics": "Mettre à jour vos pilotes graphiques",
+        "updateWindows": "Mettre à jour Windows",
+        "checkAntivirus": "Vérifiez si votre antivirus bloque le jeu",
+        "disableVPN": "Désactiver tout VPN",
+        "askServer": "Demander sur le serveur !"
+      }
+    }
+  },
+  "cheats": {
+    "title": "Cheats",
+    "description": "Parcourez et téléchargez des cheats pour les jeux Call of Duty",
+    "selectGame": "Sélectionner un jeu...",
+    "searchPlaceholder": "Rechercher des cheats par nom ou mode...",
+    "refresh": "Actualiser",
+    "suggestCheat": "Suggérer un Cheat",
+    "tableHeaders": {
+      "id": "#",
+      "name": "Nom",
+      "mode": "Mode",
+      "extension": "Extension",
+      "crack": "Crack",
+      "client": "Client",
+      "action": "Action"
+    },
+    "tableValues": {
+      "yes": "Oui",
+      "no": "Non"
+    },
+    "noCheatsFound": "Aucun cheat trouvé",
+    "download": "Télécharger",
+    "toasts": {
+      "errorLoading": "Erreur lors du chargement des cheats",
+      "downloadStarted": "Téléchargement démarré...",
+      "cacheCleared": "Cache vidé et données actualisées",
+      "suggestionSubmitted": "Suggestion soumise avec succès",
+      "suggestionError": "Erreur lors de la soumission de la suggestion"
+    }
+  },
+  "games": {
+    "title": "Jeux",
+    "description": "Parcourez et gérez les jeux Call of Duty dans notre base de données",
+    "searchPlaceholder": "Rechercher des jeux par titre ou description...",
+    "refresh": "Actualiser",
+    "suggestGame": "Suggérer un Jeu",
+    "tableHeaders": {
+      "id": "#",
+      "title": "Titre",
+      "description": "Description",
+      "action": "Action"
+    },
+    "noGamesFound": "Aucun jeu trouvé",
+    "steam": "Steam",
+    "download": "Télécharger",
+    "client": "Client",
+    "toasts": {
+      "gamesLoaded": "jeux chargés avec succès",
+      "noGamesData": "Aucune donnée de jeux reçue",
+      "errorLoading": "Erreur lors du chargement des jeux",
+      "suggestionSubmitted": "Suggestion soumise avec succès",
+      "suggestionError": "Erreur lors de la soumission de la suggestion"
+    }
+  },
+  "misc": {
+    "title": "Trouver des Outils",
+    "description": "Consultez les outils disponibles pour votre jeu",
+    "selectTypePlaceholder": "Sélectionnez le type d'outil",
+    "injectors": "Injecteurs",
+    "tools": "Outils",
+    "clickToDownload": "Cliquez ici pour",
+    "download": "télécharger",
+    "toasts": {
+      "downloadStarted": "Téléchargement démarré..."
+    }
+  },
+  "videos": {
+    "title": "Nos Vidéos",
+    "description": "Trouvez toutes nos vidéos de différents cheats et jeux",
+    "toasts": {
+      "videoOpened": "Ouverture de la vidéo..."
+    }
+  },
+  "reviews": {
+    "title": "Nos Avis",
+    "description": "Consultez nos avis sur différents cheats et jeux",
+    "addReview": "Ajouter un avis",
+    "form": {
+      "title": "Ajouter un avis",
+      "description": "Partagez votre expérience avec notre communauté",
+      "messageLabel": "Votre message",
+      "messagePlaceholder": "Décrivez votre expérience...",
+      "noteLabel": "Note :",
+      "cancel": "Annuler",
+      "publish": "Publier"
+    },
+    "toasts": {
+      "mustBeLoggedIn": "Vous devez être connecté pour ajouter un avis",
+      "reviewAdded": "Avis ajouté avec succès !",
+      "errorAdding": "Erreur lors de l'ajout de l'avis"
+    }
+  },
+  "forum": {
+    "title": "Forum",
+    "description": "Trouvez des discussions sur les projets, posez des questions ou partagez vos pensées avec la communauté",
+    "toasts": {
+      "discussionOpened": "Ouverture de la discussion..."
+    }
+  },
+  "purchases": {
+    "title": "Mes Achats",
+    "description": "Historique de tous vos achats de comptes et cheats",
+    "listTitle": "Liste de vos achats",
+    "noPurchases": "Aucun achat trouvé",
+    "tableHeaders": {
+      "id": "ID",
+      "title": "Titre",
+      "type": "Type",
+      "price": "Prix",
+      "seller": "Vendeur",
+      "buyer": "Acheteur",
+      "date": "Date",
+      "status": "Statut",
+      "actions": "Actions"
+    },
+    "types": {
+      "account": "Compte",
+      "cheat": "Cheat"
+    },
+    "status": {
+      "buyed": "Acheté",
+      "pending": "En attente"
+    },
+    "dialog": {
+      "price": "Prix",
+      "dateOfPurchase": "Date d'achat",
+      "seller": "Vendeur",
+      "buyer": "Acheteur",
+      "notSold": "Non vendu",
+      "notes": "Notes",
+      "accountDetails": "Détails du compte",
+      "cheatDetails": "Détails du cheat",
+      "email": "Email",
+      "login": "Identifiant",
+      "oldPassword": "Ancien mot de passe",
+      "newPassword": "Nouveau mot de passe",
+      "level": "Niveau",
+      "balance": "Solde",
+      "twoFA": "2FA",
+      "country": "Pays",
+      "region": "Région",
+      "friends": "Amis",
+      "games": "Jeux",
+      "skins": "Skins",
+      "secretQuestion": "Question secrète",
+      "lastActivity": "Dernière activité",
+      "registrationDate": "Date d'inscription",
+      "origin": "Origine",
+      "activationKey": "Clé d'activation",
+      "review": "Avis",
+      "downloadLink": "Lien de téléchargement",
+      "helpInstructions": "Instructions d'aide",
+      "unknown": "Inconnue",
+      "activated": "Activé",
+      "disabled": "Désactivé",
+      "positive": "Positif",
+      "negative": "Négatif"
+    },
+    "toasts": {
+      "errorLoading": "Erreur lors du chargement de vos achats"
+    }
+  },
+  "sales": {
+    "title": "Toutes les Ventes",
+    "description": "Gestion complète des ventes de comptes et cheats",
+    "accessDenied": "Accès refusé.",
+    "refresh": "Actualiser",
+    "loading": "Chargement...",
+    "addSale": "Ajouter une vente",
+    "listTitle": "Liste des Ventes",
+    "loadingSales": "Chargement des ventes…",
+    "salesLast7Days": "Ventes des 7 derniers jours",
+    "loadingStats": "Chargement des statistiques...",
+    "stats": {
+      "sales": "Ventes",
+      "totalPrice": "Prix total",
+      "benefit": "Bénéfice",
+      "today": "Aujourd'hui"
+    },
+    "tableHeaders": {
+      "id": "ID",
+      "title": "Titre",
+      "type": "Type",
+      "price": "Prix",
+      "benefit": "Bénéfice",
+      "seller": "Vendeur",
+      "buyer": "Acheteur",
+      "date": "Date",
+      "status": "Statut",
+      "actions": "Actions"
+    },
+    "types": {
+      "account": "Compte",
+      "cheat": "Cheat"
+    },
+    "status": {
+      "sold": "Vendu",
+      "pending": "En attente"
+    },
+    "toasts": {
+      "saleDeleted": "Vente supprimée avec succès",
+      "errorLoadingUsers": "Erreur lors du chargement des utilisateurs",
+      "saleAdded": "Vente ajoutée avec succès",
+      "errorAdding": "Erreur lors de l'ajout de la vente",
+      "saleEdited": "Vente modifiée avec succès",
+      "errorEditing": "Erreur lors de la modification de la vente",
+      "errorLoadingStats": "Erreur lors du chargement des statistiques",
+      "errorLoadingSales": "Erreur lors du chargement des ventes"
+    }
+  },
+  "members": {
+    "title": "Gestion des Membres",
+    "description": "Gérer la liste manuelle des membres pour les ventes",
+    "accessDenied": "Accès refusé.",
+    "errorLoading": "Une erreur est survenue lors du chargement des données.",
+    "retry": "Réessayer",
+    "addMember": "Ajouter un membre",
+    "addNewMember": "Ajouter un nouveau membre",
+    "discordId": "ID Discord",
+    "discordIdPlaceholder": "979889668818628608",
+    "cancel": "Annuler",
+    "add": "Ajouter",
+    "listTitle": "Liste des Membres",
+    "tableHeaders": {
+      "id": "ID",
+      "member": "Membre",
+      "username": "Nom d'utilisateur",
+      "discordId": "ID Discord",
+      "addedBy": "Ajouté par",
+      "dateOfAddition": "Date d'ajout",
+      "accountCreatedOn": "Compte créé le",
+      "flags": "Drapeaux",
+      "actions": "Actions"
+    },
+    "notFound": "Non trouvé",
+    "unknownDate": "Date inconnue",
+    "none": "Aucun",
+    "dialog": {
+      "title": "Informations Discord",
+      "username": "Nom d'utilisateur",
+      "globalName": "Nom global",
+      "discriminator": "Discriminateur",
+      "discordId": "ID Discord",
+      "publicFlags": "Drapeaux publics",
+      "animatedAvatar": "Avatar animé",
+      "avatar": "Avatar",
+      "colors": "Couleurs",
+      "bannerColor": "Couleur de bannière",
+      "accentColor": "Couleur d'accent",
+      "badges": "Badges",
+      "creationInformation": "Informations de création",
+      "accountCreatedOn": "Compte créé le",
+      "clan": "Clan",
+      "mainServer": "Serveur principal",
+      "server": "Serveur",
+      "enabled": "Activé",
+      "noDiscordInfo": "Aucune information Discord disponible pour ce membre.",
+      "yes": "Oui",
+      "no": "Non"
+    },
+    "confirmDelete": "Êtes-vous sûr de vouloir supprimer ce membre ?",
+    "toasts": {
+      "errorLoading": "Erreur lors du chargement des membres",
+      "usernameRequired": "Le nom d'utilisateur est requis",
+      "memberAdded": "Membre ajouté avec succès",
+      "errorAdding": "Impossible d'ajouter le membre",
+      "memberDeleted": "Membre supprimé avec succès",
+      "errorDeleting": "Impossible de supprimer le membre"
+    }
+  },
+  "vip": {
+    "title": "Cheats VIP",
+    "description": "Cheats exclusifs disponibles uniquement pour les membres VIP",
+    "accessRequired": "Accès VIP requis",
+    "accessRequiredDescription": "Vous devez avoir les permissions VIP pour accéder à cette section.",
+    "accessRequiredNote": "Note : Cette section est réservée aux membres VIP avec les rôles Discord appropriés.",
+    "searchPlaceholder": "Rechercher des cheats VIP...",
+    "refresh": "Actualiser",
+    "download": "Télécharger",
+    "tableHeaders": {
+      "id": "ID",
+      "name": "Nom",
+      "game": "Jeu",
+      "mode": "Mode",
+      "extension": "Extension",
+      "crack": "Crack",
+      "client": "Client",
+      "download": "Télécharger"
+    },
+    "noCheatsFound": "Aucun cheat VIP trouvé",
+    "toasts": {
+      "errorLoading": "Erreur lors du chargement des cheats VIP",
+      "downloadStarted": "Téléchargement démarré...",
+      "cacheCleared": "Cache vidé et données actualisées"
+    }
+  },
+  "partners": {
+    "title": "Partenaires",
+    "description": "Gérer les messages Discord et les communications partenaires",
+    "accessDenied": "Accès refusé",
+    "accessDeniedDescription": "Vous devez être un partenaire ou un administrateur pour accéder à cette section.",
+    "createMessage": "Créer un message",
+    "partner": "Partenaire",
+    "titleLabel": "Titre",
+    "titlePlaceholder": "Titre du message",
+    "descriptionLabel": "Description",
+    "descriptionPlaceholder": "Description du message",
+    "colorLabel": "Couleur",
+    "mentionEveryone": "Mentionner @everyone",
+    "footerLabel": "Pied de page",
+    "footerPlaceholder": "Texte du pied de page",
+    "thumbnailLabel": "URL Miniature",
+    "thumbnailPlaceholder": "https://...",
+    "imageLabel": "URL Image",
+    "imagePlaceholder": "https://...",
+    "authorLabel": "Auteur",
+    "authorNamePlaceholder": "Nom de l'auteur",
+    "authorAvatarPlaceholder": "URL de l'avatar de l'auteur",
+    "fieldsLabel": "Champs",
+    "addField": "Ajouter",
+    "field": "Champ",
+    "fieldNamePlaceholder": "Nom du champ",
+    "fieldValuePlaceholder": "Valeur du champ",
+    "inline": "En ligne",
+    "send": "Envoyer",
+    "sending": "Envoi...",
+    "preview": "Aperçu",
+    "historyTitle": "Historique des messages",
+    "noMessages": "Aucun message envoyé pour le moment.",
+    "sent": "Envoyé",
+    "error": "Erreur",
+    "messageWithoutTitle": "Message sans titre",
+    "messageWithoutDescription": "Message sans description",
+    "toasts": {
+      "titleOrDescriptionRequired": "Titre ou description requis",
+      "invalidThumbnailUrl": "URL de miniature invalide",
+      "invalidImageUrl": "URL d'image invalide",
+      "invalidAvatarUrl": "URL d'avatar invalide",
+      "messageSent": "Message envoyé avec succès !",
+      "errorSending": "Erreur lors de l'envoi du message",
+      "errorSendingWithMessage": "Erreur : {{message}}"
+    }
+  },
+  "adminCheats": {
+    "title": "Tous les Cheats",
+    "description": "Voici tous les cheats disponibles sur la plateforme",
+    "accessDenied": "Accès refusé",
+    "accessDeniedDescription": "Vous n'avez pas la permission d'accéder à cette section.",
+    "searchPlaceholder": "Rechercher...",
+    "addCheat": "Ajouter un Cheat",
+    "addCheatTitle": "Ajouter un Cheat",
+    "addCheatDescription": "Ajouter un nouveau cheat à la liste.",
+    "editCheatTitle": "Modifier un Cheat",
+    "editCheatDescription": "Modifier les informations du cheat.",
+    "form": {
+      "name": "Nom",
+      "namePlaceholder": "Entrer le nom",
+      "mode": "Mode",
+      "modePlaceholder": "Sélectionner le mode",
+      "callOfDuty": "Call of Duty",
+      "gamePlaceholder": "Sélectionner le jeu",
+      "other": "Autre",
+      "otherGame": "Autre Jeu",
+      "otherGamePlaceholder": "Entrer le nom du jeu",
+      "extension": "Extension",
+      "extensionPlaceholder": "Sélectionner l'extension",
+      "status": "Statut",
+      "statusPlaceholder": "Sélectionner le statut",
+      "crack": "Crack",
+      "client": "Client",
+      "vip": "VIP",
+      "link": "Lien",
+      "linkPlaceholder": "Entrer le lien",
+      "cancel": "Annuler",
+      "add": "Ajouter",
+      "save": "Enregistrer"
+    },
+    "tableHeaders": {
+      "id": "#",
+      "name": "Nom",
+      "mode": "Mode",
+      "extension": "Extension",
+      "game": "Jeu",
+      "crack": "Crack",
+      "client": "Client",
+      "vip": "VIP",
+      "link": "Lien",
+      "actions": "Actions"
+    },
+    "download": "Télécharger",
+    "toasts": {
+      "cheatDeleted": "Cheat supprimé avec succès",
+      "errorDeleting": "Erreur lors de la suppression du cheat",
+      "cheatAdded": "Cheat ajouté avec succès",
+      "errorAdding": "Erreur lors de l'ajout du cheat",
+      "notLoggedIn": "Vous n'êtes pas connecté",
+      "cheatUpdated": "Cheat modifié avec succès",
+      "errorUpdating": "Erreur lors de la modification du cheat"
+    }
+  },
+  "adminGames": {
+    "title": "Tous les Jeux",
+    "description": "Voici tous les jeux disponibles sur la plateforme",
+    "accessDenied": "Accès refusé",
+    "accessDeniedDescription": "Vous n'avez pas la permission d'accéder à cette section.",
+    "searchPlaceholder": "Rechercher...",
+    "addGame": "Ajouter un Jeu",
+    "addGameTitle": "Ajouter un Jeu",
+    "addGameDescription": "Ajouter un nouveau jeu à la liste.",
+    "editGameTitle": "Modifier un Jeu",
+    "editGameDescription": "Modifier les informations du jeu.",
+    "form": {
+      "title": "Titre",
+      "titlePlaceholder": "Entrer le titre",
+      "description": "Description",
+      "descriptionPlaceholder": "Entrer la description",
+      "image": "Image",
+      "imagePlaceholder": "Entrer l'URL de l'image",
+      "steamLink": "Lien Steam",
+      "steamLinkPlaceholder": "Entrer le lien Steam",
+      "downloadLink": "Lien de téléchargement",
+      "downloadLinkPlaceholder": "Entrer le lien de téléchargement",
+      "clientLink": "Lien Client",
+      "clientLinkPlaceholder": "Entrer le lien client",
+      "cancel": "Annuler",
+      "add": "Ajouter",
+      "save": "Enregistrer"
+    },
+    "tableHeaders": {
+      "id": "#",
+      "title": "Titre",
+      "description": "Description",
+      "image": "Image",
+      "steamLink": "Lien Steam",
+      "downloadLink": "Lien de téléchargement",
+      "clientLink": "Lien Client",
+      "actions": "Actions"
+    },
+    "toasts": {
+      "gameDeleted": "Jeu supprimé avec succès",
+      "errorDeleting": "Erreur lors de la suppression du jeu",
+      "gameAdded": "Jeu ajouté avec succès",
+      "errorAdding": "Erreur lors de l'ajout du jeu",
+      "notLoggedIn": "Vous n'êtes pas connecté",
+      "gameUpdated": "Jeu modifié avec succès",
+      "errorUpdating": "Erreur lors de la modification du jeu"
+    }
+  },
+  "adminVideos": {
+    "title": "Toutes les Vidéos",
+    "description": "Voici toutes les vidéos disponibles sur la plateforme",
+    "accessDenied": "Accès refusé",
+    "accessDeniedDescription": "Vous n'avez pas la permission d'accéder à cette section.",
+    "searchPlaceholder": "Rechercher...",
+    "addVideo": "Ajouter une Vidéo",
+    "addVideoTitle": "Ajouter une Vidéo",
+    "addVideoDescription": "Ajouter une nouvelle vidéo à la liste.",
+    "editVideoTitle": "Modifier une Vidéo",
+    "editVideoDescription": "Modifier les informations de la vidéo.",
+    "form": {
+      "title": "Titre",
+      "titlePlaceholder": "Entrer le titre",
+      "description": "Description",
+      "descriptionPlaceholder": "Entrer la description",
+      "thumbnail": "Miniature",
+      "thumbnailPlaceholder": "Entrer l'URL de la miniature",
+      "videoUrl": "URL de la vidéo",
+      "videoUrlPlaceholder": "Entrer l'URL de la vidéo",
+      "cancel": "Annuler",
+      "add": "Ajouter",
+      "save": "Enregistrer"
+    },
+    "tableHeaders": {
+      "id": "#",
+      "title": "Titre",
+      "description": "Description",
+      "thumbnail": "Miniature",
+      "videoUrl": "URL de la vidéo",
+      "actions": "Actions"
+    },
+    "toasts": {
+      "videoDeleted": "Vidéo supprimée avec succès",
+      "errorDeleting": "Erreur lors de la suppression de la vidéo",
+      "videoAdded": "Vidéo ajoutée avec succès",
+      "errorAdding": "Erreur lors de l'ajout de la vidéo",
+      "notLoggedIn": "Vous n'êtes pas connecté",
+      "videoUpdated": "Vidéo modifiée avec succès",
+      "errorUpdating": "Erreur lors de la modification de la vidéo"
+    }
+  },
+  "adminReviews": {
+    "title": "Gestion des Avis",
+    "description": "Gérer les avis des utilisateurs",
+    "accessDenied": "Accès refusé",
+    "accessDeniedDescription": "Vous n'avez pas la permission d'accéder à cette section.",
+    "searchPlaceholder": "Rechercher des avis...",
+    "editReviewTitle": "Modifier un Avis",
+    "editReviewDescription": "Modifier les informations de l'avis.",
+    "form": {
+      "username": "Nom d'utilisateur",
+      "message": "Message",
+      "rating": "Note",
+      "cancel": "Annuler",
+      "save": "Enregistrer"
+    },
+    "tableHeaders": {
+      "id": "ID",
+      "username": "Nom d'utilisateur",
+      "message": "Message",
+      "rating": "Note",
+      "date": "Date",
+      "actions": "Actions"
+    },
+    "edit": "Modifier",
+    "delete": "Supprimer",
+    "toasts": {
+      "reviewUpdated": "Avis modifié avec succès",
+      "errorUpdating": "Erreur lors de la modification de l'avis",
+      "reviewDeleted": "Avis supprimé avec succès",
+      "errorDeleting": "Erreur lors de la suppression de l'avis"
+    }
+  },
+  "adminFiles": {
+    "title": "Gestionnaire de fichiers",
+    "description": "Gérer tous les fichiers téléchargés",
+    "accessDenied": "Accès refusé",
+    "accessDeniedDescription": "Vous n'avez pas la permission d'accéder à cette section.",
+    "searchPlaceholder": "Rechercher...",
+    "upload": "Télécharger",
+    "uploadFileTitle": "Télécharger un fichier",
+    "tableHeaders": {
+      "id": "ID",
+      "name": "Nom",
+      "type": "Type",
+      "size": "Taille",
+      "dateOfCreation": "Date de création",
+      "actions": "Actions"
+    },
+    "fileSize": {
+      "bytes": "Octets",
+      "kb": "Ko",
+      "mb": "Mo",
+      "gb": "Go"
+    },
+    "toasts": {
+      "fileDeleted": "Fichier supprimé avec succès",
+      "errorDeleting": "Erreur lors de la suppression du fichier",
+      "errorDownloading": "Erreur lors du téléchargement du fichier",
+      "linkCopied": "Lien copié dans le presse-papiers",
+      "errorCopyingLink": "Erreur lors de la copie du lien",
+      "fileUploaded": "Fichier téléchargé avec succès",
+      "errorUploading": "Erreur lors du téléchargement du fichier"
+    }
+  },
+  "adminLogs": {
+    "title": "Journaux de sécurité",
+    "description": "Historique en lecture seule",
+    "accessDenied": "Accès refusé",
+    "accessDeniedDescription": "Vous n'avez pas la permission d'accéder à cette section.",
+    "discordId": "Discord ID",
+    "discordIdPlaceholder": "ex: 123456...",
+    "action": "Action",
+    "actionPlaceholder": "ex: signin",
+    "filter": "Filtrer",
+    "listOfLogs": "Liste des journaux",
+    "loading": "Chargement…",
+    "tableHeaders": {
+      "dateOfCreation": "Date de création",
+      "action": "Action",
+      "discord": "Discord",
+      "ip": "IP",
+      "browserId": "ID du navigateur",
+      "path": "Chemin",
+      "userAgent": "User-Agent"
+    },
+    "toasts": {
+      "errorRetrievingLogs": "Impossible de récupérer les journaux : {{message}}"
+    }
+  },
+  "adminBlacklist": {
+    "title": "Liste noire / Liste blanche",
+    "description": "Gestion lecture + ajout",
+    "accessDenied": "Accès refusé",
+    "accessDeniedDescription": "Vous n'avez pas la permission d'accéder à cette section.",
+    "add": "Ajouter",
+    "list": "Liste",
+    "loading": "Chargement…",
+    "tableHeaders": {
+      "user": "Utilisateur",
+      "username": "Nom d'utilisateur",
+      "discordId": "Discord ID",
+      "status": "Statut",
+      "reason": "Raison",
+      "addedBy": "Ajouté par",
+      "created": "Créé"
+    },
+    "status": {
+      "black": "Noir",
+      "white": "Blanc"
+    },
+    "notFound": "Non trouvé",
+    "addUpdateTitle": "Ajouter / Modifier",
+    "form": {
+      "discordId": "Discord ID",
+      "discordIdPlaceholder": "ex: 123456...",
+      "status": "Statut",
+      "reason": "Raison",
+      "reasonPlaceholder": "Optionnel",
+      "cancel": "Annuler",
+      "save": "Enregistrer"
+    },
+    "toasts": {
+      "noUsers": "Aucun utilisateur dans la liste noire/blanche",
+      "errorRetrievingList": "Impossible de récupérer la liste : {{message}}",
+      "userAdded": "Utilisateur ajouté/modifié",
+      "errorAdding": "Échec de l'ajout : {{message}}"
+    }
+  },
+  "adminMessenger": {
+    "title": "Messagerie",
+    "description": "Envoyer des messages directs aux utilisateurs via Discord et gérer les suggestions",
+    "accessDenied": "Accès refusé",
+    "accessDeniedDescription": "Vous n'avez pas la permission d'accéder à cette section.",
+    "suggestions": "Suggestions",
+    "refresh": "Actualiser",
+    "noSuggestions": "Aucune suggestion pour le moment.",
+    "noTitle": "Sans titre",
+    "gameRequest": "Demande de jeu",
+    "archived": "Archivé",
+    "archivedSuggestions": "Suggestions archivées",
+    "by": "par",
+    "game": "Jeu",
+    "userId": "ID Utilisateur",
+    "reply": "Répondre",
+    "archive": "Archiver",
+    "sendMessage": "Envoyer un message",
+    "form": {
+      "discordUserId": "Discord User ID",
+      "discordUserIdPlaceholder": "123456789012345678",
+      "messageType": "Type de message",
+      "simpleMessage": "Message simple",
+      "embedMessage": "Message embed",
+      "messageContent": "Contenu du message",
+      "messageContentPlaceholder": "Entrez votre message...",
+      "footerAutoAdded": "Le footer sera ajouté automatiquement",
+      "title": "Titre",
+      "titlePlaceholder": "Titre du message",
+      "description": "Description",
+      "descriptionPlaceholder": "Description du message",
+      "color": "Couleur",
+      "footer": "Pied de page",
+      "footerPlaceholder": "Texte du pied de page (pré-rempli)",
+      "footerDefaultUsed": "Le footer par défaut sera utilisé si vide",
+      "thumbnailUrl": "URL Miniature",
+      "thumbnailUrlPlaceholder": "https://...",
+      "imageUrl": "URL Image",
+      "imageUrlPlaceholder": "https://...",
+      "author": "Auteur",
+      "authorNamePlaceholder": "Nom de l'auteur",
+      "authorAvatarPlaceholder": "URL de l'avatar de l'auteur",
+      "fields": "Champs",
+      "addField": "Ajouter un champ",
+      "field": "Champ",
+      "fieldNamePlaceholder": "Nom du champ",
+      "fieldValuePlaceholder": "Valeur du champ",
+      "inline": "En ligne",
+      "sending": "Envoi...",
+      "send": "Envoyer"
+    },
+    "autoFooter": "⚠️ Ne pas nous répondre directement. Pour plus d'informations, veuillez créer un ticket.",
+    "rePrefix": "Re -",
+    "toasts": {
+      "suggestionArchived": "Suggestion archivée avec succès",
+      "errorArchiving": "Erreur lors de l'archivage",
+      "errorArchivingWithMessage": "Erreur : {{message}}",
+      "userIdRequired": "L'ID utilisateur est requis",
+      "messageContentRequired": "Le contenu du message est requis",
+      "titleOrDescriptionRequired": "Titre ou description requis",
+      "invalidThumbnailUrl": "URL de miniature invalide",
+      "invalidImageUrl": "URL d'image invalide",
+      "invalidAvatarUrl": "URL d'avatar invalide",
+      "messageSent": "Message envoyé avec succès !",
+      "errorSending": "Erreur lors de l'envoi du message",
+      "errorSendingWithMessage": "Erreur : {{message}}"
+    }
+  }
+}
+

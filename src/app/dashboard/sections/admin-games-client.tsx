@@ -3,6 +3,7 @@
 import React, { useState, useMemo } from "react";
 import { Game } from "@/types/game";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useTranslations } from "@/hooks/use-translations";
 import {
   Dialog,
   DialogContent,
@@ -69,6 +70,7 @@ interface AdminGamesClientProps {
 }
 
 export const AdminGamesClient: React.FC<AdminGamesClientProps> = ({ session, initialGames }) => {
+  const t = useTranslations("adminGames");
   const [games, setGames] = useState<Game[]>(initialGames);
   const [loading, setLoading] = useState(false);
   const [selectedGame, setSelectedGame] = useState<Game | null>(null);
@@ -93,9 +95,9 @@ export const AdminGamesClient: React.FC<AdminGamesClientProps> = ({ session, ini
     try {
       await deleteGame(id);
       setGames(games.filter((game) => Number(game.id) !== id));
-      toast.success("Game deleted successfully");
+      toast.success(t("toasts.gameDeleted"));
     } catch (error) {
-      toast.error("Error deleting game");
+      toast.error(t("toasts.errorDeleting"));
     }
   };
 
@@ -125,16 +127,16 @@ export const AdminGamesClient: React.FC<AdminGamesClientProps> = ({ session, ini
     if (session?.user) {
       try {
         await addGame(game);
-        toast.success("Game added successfully");
+        toast.success(t("toasts.gameAdded"));
         handleClose();
         const response = await getAllGames();
         setGames(response);
       } catch (error) {
         console.error("Error adding game:", error);
-        toast.error("Error adding game");
+        toast.error(t("toasts.errorAdding"));
       }
     } else {
-      toast.error("You are not logged in");
+      toast.error(t("toasts.notLoggedIn"));
     }
   };
 
@@ -142,15 +144,15 @@ export const AdminGamesClient: React.FC<AdminGamesClientProps> = ({ session, ini
     if (session?.user && selectedGame) {
       try {
         await updateGame(Number(selectedGame.id), selectedGame);
-        toast.success("Game updated successfully");
+        toast.success(t("toasts.gameUpdated"));
         handleEditClose();
         const response = await getAllGames();
         setGames(response);
       } catch (error) {
-        toast.error("Error updating game");
+        toast.error(t("toasts.errorUpdating"));
       }
     } else {
-      toast.error("You are not logged in");
+      toast.error(t("toasts.notLoggedIn"));
     }
   };
 
@@ -216,17 +218,17 @@ export const AdminGamesClient: React.FC<AdminGamesClientProps> = ({ session, ini
             </DialogTrigger>
             <DialogContent className="sm:max-w-[425px] z-[9999]">
               <DialogHeader>
-                <DialogTitle>Add Game</DialogTitle>
+                <DialogTitle>{t("addGameTitle")}</DialogTitle>
                 <DialogDescription>
-                  Add a new game to the list.
+                  {t("addGameDescription")}
                 </DialogDescription>
               </DialogHeader>
               <div className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="title">Title</Label>
+                  <Label htmlFor="title">{t("form.title")}</Label>
                   <Input
                     id="title"
-                    placeholder="Enter title"
+                    placeholder={t("form.titlePlaceholder")}
                     value={game.title}
                     onChange={(e) =>
                       updateGamePopup({ title: e.target.value })
@@ -234,10 +236,10 @@ export const AdminGamesClient: React.FC<AdminGamesClientProps> = ({ session, ini
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="description">Description</Label>
+                  <Label htmlFor="description">{t("form.description")}</Label>
                   <Textarea
                     id="description"
-                    placeholder="Enter description"
+                    placeholder={t("form.descriptionPlaceholder")}
                     value={game.description}
                     onChange={(e) =>
                       updateGamePopup({ description: e.target.value })
@@ -245,10 +247,10 @@ export const AdminGamesClient: React.FC<AdminGamesClientProps> = ({ session, ini
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="img">Image</Label>
+                  <Label htmlFor="img">{t("form.image")}</Label>
                   <Input
                     id="img"
-                    placeholder="Enter image URL"
+                    placeholder={t("form.imagePlaceholder")}
                     value={game.img}
                     onChange={(e) =>
                       updateGamePopup({ img: e.target.value })
@@ -256,10 +258,10 @@ export const AdminGamesClient: React.FC<AdminGamesClientProps> = ({ session, ini
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="steam_link">Steam Link</Label>
+                  <Label htmlFor="steam_link">{t("form.steamLink")}</Label>
                   <Input
                     id="steam_link"
-                    placeholder="Enter Steam link"
+                    placeholder={t("form.steamLinkPlaceholder")}
                     value={game.steam_link}
                     onChange={(e) =>
                       updateGamePopup({ steam_link: e.target.value })
@@ -267,10 +269,10 @@ export const AdminGamesClient: React.FC<AdminGamesClientProps> = ({ session, ini
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="download_link">Download Link</Label>
+                  <Label htmlFor="download_link">{t("form.downloadLink")}</Label>
                   <Input
                     id="download_link"
-                    placeholder="Enter download link"
+                    placeholder={t("form.downloadLinkPlaceholder")}
                     value={game.download_link}
                     onChange={(e) =>
                       updateGamePopup({ download_link: e.target.value })
@@ -278,10 +280,10 @@ export const AdminGamesClient: React.FC<AdminGamesClientProps> = ({ session, ini
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="client_link">Client Link</Label>
+                  <Label htmlFor="client_link">{t("form.clientLink")}</Label>
                   <Input
                     id="client_link"
-                    placeholder="Enter client link"
+                    placeholder={t("form.clientLinkPlaceholder")}
                     value={game.client_link}
                     onChange={(e) =>
                       updateGamePopup({ client_link: e.target.value })
@@ -291,9 +293,9 @@ export const AdminGamesClient: React.FC<AdminGamesClientProps> = ({ session, ini
               </div>
               <div className="flex justify-end gap-2 mt-6">
                 <Button variant="outline" onClick={handleClose}>
-                  Cancel
+                  {t("form.cancel")}
                 </Button>
-                <Button onClick={addGameFromPopup}>Add</Button>
+                <Button onClick={addGameFromPopup}>{t("form.add")}</Button>
               </div>
             </DialogContent>
           </Dialog>
@@ -372,16 +374,16 @@ export const AdminGamesClient: React.FC<AdminGamesClientProps> = ({ session, ini
       <Dialog open={isEditGameOpen} onOpenChange={handleEditClose}>
         <DialogContent className="sm:max-w-[425px] z-[9999]">
           <DialogHeader>
-            <DialogTitle>Edit Game</DialogTitle>
-            <DialogDescription>Edit game information.</DialogDescription>
+            <DialogTitle>{t("editGameTitle")}</DialogTitle>
+            <DialogDescription>{t("editGameDescription")}</DialogDescription>
           </DialogHeader>
           {selectedGame && (
             <div className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="edit-title">Title</Label>
+                <Label htmlFor="edit-title">{t("form.title")}</Label>
                 <Input
                   id="edit-title"
-                  placeholder="Enter title"
+                  placeholder={t("form.titlePlaceholder")}
                   value={selectedGame.title}
                   onChange={(e) =>
                     updateSelectedGame({ title: e.target.value })
@@ -389,10 +391,10 @@ export const AdminGamesClient: React.FC<AdminGamesClientProps> = ({ session, ini
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="edit-description">Description</Label>
+                <Label htmlFor="edit-description">{t("form.description")}</Label>
                 <Textarea
                   id="edit-description"
-                  placeholder="Enter description"
+                  placeholder={t("form.descriptionPlaceholder")}
                   value={selectedGame.description}
                   onChange={(e) =>
                     updateSelectedGame({ description: e.target.value })
@@ -400,19 +402,19 @@ export const AdminGamesClient: React.FC<AdminGamesClientProps> = ({ session, ini
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="edit-img">Image</Label>
+                <Label htmlFor="edit-img">{t("form.image")}</Label>
                 <Input
                   id="edit-img"
-                  placeholder="Enter image URL"
+                  placeholder={t("form.imagePlaceholder")}
                   value={selectedGame.img}
                   onChange={(e) => updateSelectedGame({ img: e.target.value })}
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="edit-steam_link">Steam Link</Label>
+                <Label htmlFor="edit-steam_link">{t("form.steamLink")}</Label>
                 <Input
                   id="edit-steam_link"
-                  placeholder="Enter Steam link"
+                  placeholder={t("form.steamLinkPlaceholder")}
                   value={selectedGame.steam_link}
                   onChange={(e) =>
                     updateSelectedGame({ steam_link: e.target.value })
@@ -420,10 +422,10 @@ export const AdminGamesClient: React.FC<AdminGamesClientProps> = ({ session, ini
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="edit-download_link">Download Link</Label>
+                <Label htmlFor="edit-download_link">{t("form.downloadLink")}</Label>
                 <Input
                   id="edit-download_link"
-                  placeholder="Enter download link"
+                  placeholder={t("form.downloadLinkPlaceholder")}
                   value={selectedGame.download_link}
                   onChange={(e) =>
                     updateSelectedGame({ download_link: e.target.value })
@@ -431,10 +433,10 @@ export const AdminGamesClient: React.FC<AdminGamesClientProps> = ({ session, ini
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="edit-client_link">Client Link</Label>
+                <Label htmlFor="edit-client_link">{t("form.clientLink")}</Label>
                 <Input
                   id="edit-client_link"
-                  placeholder="Enter client link"
+                  placeholder={t("form.clientLinkPlaceholder")}
                   value={selectedGame.client_link}
                   onChange={(e) =>
                     updateSelectedGame({ client_link: e.target.value })
@@ -445,9 +447,9 @@ export const AdminGamesClient: React.FC<AdminGamesClientProps> = ({ session, ini
           )}
           <div className="flex justify-end gap-2 mt-6">
             <Button variant="outline" onClick={handleEditClose}>
-              Cancel
+              {t("form.cancel")}
             </Button>
-            <Button onClick={updateGameFromPopup}>Save</Button>
+            <Button onClick={updateGameFromPopup}>{t("form.save")}</Button>
           </div>
         </DialogContent>
       </Dialog>

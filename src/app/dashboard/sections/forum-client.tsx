@@ -10,18 +10,22 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import ReactMarkdown from "react-markdown";
+import { useTranslations } from "@/hooks/use-translations";
+import { toast } from "sonner";
 
 interface ForumClientProps {
   discussions: Discussion[];
 }
 
 export const ForumClient: React.FC<ForumClientProps> = ({ discussions }) => {
+  const t = useTranslations("forum");
   const [selectedDiscussion, setSelectedDiscussion] = useState<Discussion | null>(null);
 
   const handleDiscussionClick = (discussionId: string) => {
     const discussion = discussions.find((d) => d.id === discussionId);
     if (discussion) {
       setSelectedDiscussion(discussion);
+      toast.success(t("toasts.discussionOpened"));
     }
   };
 
@@ -95,10 +99,9 @@ export const ForumClient: React.FC<ForumClientProps> = ({ discussions }) => {
     <>
       <div className="grid grid-cols-1 gap-4">
         <div className="flex flex-col">
-          <h1 className="text-3xl font-bold">Forum</h1>
+          <h1 className="text-3xl font-bold">{t("title")}</h1>
           <p className="text-sm text-muted-foreground">
-            Find some discussions about projects, ask questions, or share your
-            thoughts with the community.
+            {t("description")}
           </p>
 
           <div className="mt-6 space-y-4">

@@ -1,3 +1,5 @@
+"use client";
+
 import { Cheat } from "@/types/cheat";
 import {
   Table,
@@ -14,6 +16,7 @@ import {
   PencilIcon,
   TrashIcon,
 } from "@heroicons/react/24/outline";
+import { useTranslations } from "@/hooks/use-translations";
 
 interface CheatsTableProps {
   cheats: Cheat[];
@@ -32,6 +35,8 @@ export function CheatsTable({
   onEdit, 
   onDelete 
 }: CheatsTableProps) {
+  const t = useTranslations("adminCheats");
+  
   return (
     <Table className="mt-4">
       <TableHeader>
@@ -41,7 +46,7 @@ export function CheatsTable({
             onClick={() => onSort("id")}
           >
             <div className="flex items-center gap-1">
-              #
+              {t("tableHeaders.id")}
               <ArrowsUpDownIcon className="h-4 w-4" />
             </div>
           </TableHead>
@@ -50,7 +55,7 @@ export function CheatsTable({
             onClick={() => onSort("name")}
           >
             <div className="flex items-center gap-1">
-              Name
+              {t("tableHeaders.name")}
               <ArrowsUpDownIcon className="h-4 w-4" />
             </div>
           </TableHead>
@@ -59,7 +64,7 @@ export function CheatsTable({
             onClick={() => onSort("mode")}
           >
             <div className="flex items-center gap-1">
-              Mode
+              {t("tableHeaders.mode")}
               <ArrowsUpDownIcon className="h-4 w-4" />
             </div>
           </TableHead>
@@ -68,7 +73,7 @@ export function CheatsTable({
             onClick={() => onSort("extension")}
           >
             <div className="flex items-center gap-1">
-              Extension
+              {t("tableHeaders.extension")}
               <ArrowsUpDownIcon className="h-4 w-4" />
             </div>
           </TableHead>
@@ -77,7 +82,7 @@ export function CheatsTable({
             onClick={() => onSort("call_of_duty")}
           >
             <div className="flex items-center gap-1">
-              Game
+              {t("tableHeaders.game")}
               <ArrowsUpDownIcon className="h-4 w-4" />
             </div>
           </TableHead>
@@ -86,7 +91,7 @@ export function CheatsTable({
             onClick={() => onSort("crack")}
           >
             <div className="flex items-center gap-1">
-              Crack
+              {t("tableHeaders.crack")}
               <ArrowsUpDownIcon className="h-4 w-4" />
             </div>
           </TableHead>
@@ -95,7 +100,7 @@ export function CheatsTable({
             onClick={() => onSort("client")}
           >
             <div className="flex items-center gap-1">
-              Client
+              {t("tableHeaders.client")}
               <ArrowsUpDownIcon className="h-4 w-4" />
             </div>
           </TableHead>
@@ -104,12 +109,12 @@ export function CheatsTable({
             onClick={() => onSort("vip")}
           >
             <div className="flex items-center gap-1">
-              VIP
+              {t("tableHeaders.vip")}
               <ArrowsUpDownIcon className="h-4 w-4" />
             </div>
           </TableHead>
-          <TableHead>Link</TableHead>
-          <TableHead>Actions</TableHead>
+          <TableHead>{t("tableHeaders.link")}</TableHead>
+          <TableHead>{t("tableHeaders.actions")}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -148,7 +153,7 @@ export function CheatsTable({
                 rel="noopener noreferrer"
                 className="text-blue-500 hover:underline"
               >
-                Télécharger
+                {t("download")}
               </a>
             </TableCell>
             <TableCell>
