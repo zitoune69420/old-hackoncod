@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import {
   Dialog,
   DialogContent,
@@ -11,7 +11,6 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { useLocale } from "@/hooks/use-locale";
-import { useTranslations } from "@/hooks/use-translations";
 
 const LANGUAGE_DETECTION_KEY = "language-detection-shown";
 
@@ -19,35 +18,6 @@ export function LanguageDetectionDialog() {
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const { setLocale } = useLocale();
-  const t = useTranslations("languageDetection");
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  useEffect(() => {
-    if (!mounted || typeof window === "undefined") return;
-
-    // Vérifier si on a déjà demandé
-    const hasBeenShown = localStorage.getItem(LANGUAGE_DETECTION_KEY);
-    if (hasBeenShown === "true") {
-      return;
-    }
-
-    // Détecter si l'utilisateur est en France
-    const isInFrance = detectIfInFrance();
-
-    // Si l'utilisateur n'est pas en France, afficher le dialog
-    if (!isInFrance) {
-      // Petit délai pour s'assurer que les traductions sont chargées
-      setTimeout(() => {
-        setOpen(true);
-      }, 500);
-    } else {
-      // Marquer comme déjà demandé même si on ne montre pas le dialog
-      localStorage.setItem(LANGUAGE_DETECTION_KEY, "true");
-    }
-  }, [mounted]);
 
   const detectIfInFrance = (): boolean => {
     // Vérifier la langue du navigateur
@@ -79,6 +49,58 @@ export function LanguageDetectionDialog() {
     return false;
   };
 
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const checkAndShowDialog = useCallback(() => {
+    if (typeof window === "undefined") return;
+
+    // Vérifier si on a déjà demandé (double vérification)
+    const hasBeenShown = localStorage.getItem(LANGUAGE_DETECTION_KEY);
+    if (hasBeenShown === "true") {
+      return;
+    }
+
+    // Détecter si l'utilisateur est en France
+    const isInFrance = detectIfInFrance();
+
+    // Toujours afficher le dialog si l'utilisateur n'est pas en France
+    if (!isInFrance) {
+      // Délai pour s'assurer que tout est prêt
+      setTimeout(() => {
+        setOpen(true);
+      }, 500);
+    }
+    // Si l'utilisateur est en France, on ne fait rien - pas de popup, pas de localStorage automatique
+  }, []);
+
+
+  useEffect(() => {
+    if (!mounted || typeof window === "undefined") return;
+
+    // Vérifier si on a déjà demandé
+    const hasBeenShown = localStorage.getItem(LANGUAGE_DETECTION_KEY);
+    if (hasBeenShown === "true") {
+      return;
+    }
+
+    // Attendre un peu que tout soit prêt, puis afficher
+    const timeoutId = setTimeout(() => {
+      checkAndShowDialog();
+    }, 1000);
+
+    return () => clearTimeout(timeoutId);
+  }, [mounted, checkAndShowDialog]);
+
+  // Mode test temporaire : forcer l'affichage
+  useEffect(() => {
+    if (mounted && typeof window !== "undefined") {
+      localStorage.removeItem(LANGUAGE_DETECTION_KEY);
+      setTimeout(() => setOpen(true), 1500);
+    }
+  }, [mounted]);
+
   const handleYes = async () => {
     // Changer la langue vers l'anglais
     await setLocale("en");
@@ -92,23 +114,30 @@ export function LanguageDetectionDialog() {
     setOpen(false);
   };
 
-  if (!mounted || !open) return null;
+  // Ne pas rendre si pas monté
+  if (!mounted) return null;
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={(newOpen) => {
+      setOpen(newOpen);
+      if (!newOpen) {
+        // Si l'utilisateur ferme le dialog, marquer comme vu
+        localStorage.setItem(LANGUAGE_DETECTION_KEY, "true");
+      }
+    }}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{t("title")}</DialogTitle>
+          <DialogTitle>Language Detection</DialogTitle>
           <DialogDescription>
-            {t("description")}
+            We detected that you are not in France. Would you like to use the site in English?
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <Button variant="outline" onClick={handleNo}>
-            {t("no")}
+            No
           </Button>
           <Button onClick={handleYes}>
-            {t("yes")}
+            Yes
           </Button>
         </DialogFooter>
       </DialogContent>
