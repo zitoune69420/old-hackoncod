@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import db from '@/lib/database';
+import { auth } from '@/auth';
 
 // Cache pour les suggestions (TTL plus long car les suggestions changent peu)
 const suggestionsCache = new Map<string, { data: any; timestamp: number }>();
@@ -9,20 +10,44 @@ export async function GET(request: NextRequest) {
   const startTime = Date.now();
   
   try {
+    const session = await auth();
+    
+    // Authentification requise
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
+    }
+
     const { searchParams } = new URL(request.url);
     const query = searchParams.get('q');
-    const type = searchParams.get('type') || 'all';
-    const limit = Math.min(parseInt(searchParams.get('limit') || '10'), 20); // Max 20
+    const typeParam = searchParams.get('type') || 'all';
+    const limitParam = searchParams.get('limit');
 
-    if (!query || query.length < 2) {
+    // Validation et sanitization
+    if (!query || query.trim().length < 2) {
       return NextResponse.json({
         suggestions: [],
         responseTime: Date.now() - startTime
       });
     }
 
+    // Limiter la longueur de la requête
+    const sanitizedQuery = query.trim().substring(0, 100);
+    
+    // Validation du type
+    const allowedTypes = ['all', 'names', 'games', 'categories'];
+    const type = allowedTypes.includes(typeParam) ? typeParam : 'all';
+    
+    // Validation du limit
+    let limit = 10;
+    if (limitParam) {
+      const parsedLimit = parseInt(limitParam, 10);
+      if (!isNaN(parsedLimit) && parsedLimit > 0 && parsedLimit <= 20) {
+        limit = parsedLimit;
+      }
+    }
+
     // Clé de cache
-    const cacheKey = `cheats:suggestions:${type}:${query}:${limit}`;
+    const cacheKey = `cheats:suggestions:${type}:${sanitizedQuery}:${limit}`;
     
     // Vérification du cache
     const cached = suggestionsCache.get(cacheKey);
@@ -37,7 +62,7 @@ export async function GET(request: NextRequest) {
 
     const suggestions: any[] = [];
 
-    // Suggestions de noms de cheats
+    // Suggestions de noms de cheats (sanitized query utilisé)
     if (type === 'all' || type === 'names') {
       const [nameResults] = await db.execute(`
         SELECT DISTINCT name, call_of_duty as game
@@ -52,9 +77,9 @@ export async function GET(request: NextRequest) {
           name
         LIMIT ?
       `, [
-        `%${query}%`,
-        `${query}%`,  // Commence par la requête
-        `%${query}%`, // Contient la requête
+        `%${sanitizedQuery}%`,
+        `${sanitizedQuery}%`,  // Commence par la requête
+        `%${sanitizedQuery}%`, // Contient la requête
         Math.ceil(limit / 2)
       ]) as [any[], any];
 
@@ -66,7 +91,7 @@ export async function GET(request: NextRequest) {
       })));
     }
 
-    // Suggestions de jeux
+    // Suggestions de jeux (sanitized query utilisé)
     if (type === 'all' || type === 'games') {
       const [gameResults] = await db.execute(`
         SELECT DISTINCT call_of_duty as game, COUNT(*) as count
@@ -82,9 +107,9 @@ export async function GET(request: NextRequest) {
           count DESC
         LIMIT ?
       `, [
-        `%${query}%`,
-        `${query}%`,
-        `%${query}%`,
+        `%${sanitizedQuery}%`,
+        `${sanitizedQuery}%`,
+        `%${sanitizedQuery}%`,
         Math.ceil(limit / 3)
       ]) as [any[], any];
 
@@ -96,7 +121,7 @@ export async function GET(request: NextRequest) {
       })));
     }
 
-    // Suggestions de catégories
+    // Suggestions de catégories (sanitized query utilisé)
     if (type === 'all' || type === 'categories') {
       const [categoryResults] = await db.execute(`
         SELECT DISTINCT mode as category, COUNT(*) as count
@@ -112,9 +137,9 @@ export async function GET(request: NextRequest) {
           count DESC
         LIMIT ?
       `, [
-        `%${query}%`,
-        `${query}%`,
-        `%${query}%`,
+        `%${sanitizedQuery}%`,
+        `${sanitizedQuery}%`,
+        `%${sanitizedQuery}%`,
         Math.ceil(limit / 3)
       ]) as [any[], any];
 
@@ -128,8 +153,8 @@ export async function GET(request: NextRequest) {
 
     // Trier les suggestions par pertinence
     suggestions.sort((a, b) => {
-      const aStartsWith = a.value.toLowerCase().startsWith(query.toLowerCase());
-      const bStartsWith = b.value.toLowerCase().startsWith(query.toLowerCase());
+      const aStartsWith = a.value.toLowerCase().startsWith(sanitizedQuery.toLowerCase());
+      const bStartsWith = b.value.toLowerCase().startsWith(sanitizedQuery.toLowerCase());
       
       if (aStartsWith && !bStartsWith) return -1;
       if (!aStartsWith && bStartsWith) return 1;
@@ -142,7 +167,7 @@ export async function GET(request: NextRequest) {
 
     const responseData = {
       suggestions: limitedSuggestions,
-      query,
+      query: sanitizedQuery,
       type,
       total: limitedSuggestions.length,
       responseTime: Date.now() - startTime,

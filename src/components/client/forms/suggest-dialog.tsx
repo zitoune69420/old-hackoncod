@@ -84,14 +84,15 @@ export function SuggestDialog({ open, onOpenChange, type, onSubmit, games }: Sug
     setIsCheckingGame(true);
     try {
       const response = await fetch(`/api/games/check?title=${encodeURIComponent(gameTitle)}`);
-      const data = await response.json();
       
       if (!response.ok) {
-        console.error("Error checking game:", data.error || 'Failed to check game');
+        const errorText = await response.text();
+        console.error("Error checking game:", errorText || 'Failed to check game');
         setGameExistsInDb(null);
         return;
       }
       
+      const data = await response.json();
       setGameExistsInDb(data.exists);
       if (data.exists) {
         setRequestGameAddition(false);

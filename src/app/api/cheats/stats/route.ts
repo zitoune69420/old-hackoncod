@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import db from '@/lib/database';
+import { auth } from '@/auth';
+import { hasRole } from '@/lib/roles';
+
+const ADMIN_ROLE_ID = '1182229673405599744';
 
 // Cache pour les stats (TTL plus court car les stats changent plus souvent)
 const statsCache = new Map<string, { data: any; timestamp: number }>();
@@ -9,6 +13,18 @@ export async function GET(request: NextRequest) {
   const startTime = Date.now();
   
   try {
+    const session = await auth();
+    
+    // Authentification requise
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
+    }
+
+    // Seuls les admins peuvent voir les stats détaillées
+    const isAdmin = await hasRole(ADMIN_ROLE_ID);
+    if (!isAdmin) {
+      return NextResponse.json({ error: 'Admin access required' }, { status: 403 });
+    }
     const { searchParams } = new URL(request.url);
     const game = searchParams.get('game');
     

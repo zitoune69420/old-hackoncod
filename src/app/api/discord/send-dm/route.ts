@@ -69,6 +69,17 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Valider le format du Discord ID
+    const discordIdRegex = /^\d{17,19}$/;
+    if (!discordIdRegex.test(userId.trim())) {
+      return NextResponse.json(
+        { error: 'Invalid Discord user ID format' },
+        { status: 400 }
+      );
+    }
+
+    const sanitizedUserId = userId.trim();
+
     // Étape 1: Créer un DM channel avec l'utilisateur
     const createDMResponse = await fetch(`${DISCORD_API_BASE}/users/@me/channels`, {
       method: 'POST',
@@ -77,7 +88,7 @@ export async function POST(request: NextRequest) {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        recipient_id: userId
+        recipient_id: sanitizedUserId
       }),
     });
 

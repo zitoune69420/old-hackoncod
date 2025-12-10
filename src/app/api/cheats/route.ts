@@ -112,8 +112,23 @@ export async function GET(request: NextRequest) {
       mainSql += ' WHERE ' + whereConditions.join(' AND ');
     }
 
-    // Tri
-    mainSql += ` ORDER BY ${params.sort} ${params.order!.toUpperCase()}`;
+    // Tri - Utiliser une whitelist stricte pour éviter SQL injection
+    const allowedSortFields: Record<string, string> = {
+      'name': 'name',
+      'id': 'id',
+      'call_of_duty': 'call_of_duty',
+      'mode': 'mode',
+      'platform': 'platform',
+      'vip': 'vip'
+    };
+    const allowedOrders: Record<string, string> = {
+      'asc': 'ASC',
+      'desc': 'DESC'
+    };
+    
+    const sortField = allowedSortFields[params.sort!] || 'id';
+    const sortOrder = allowedOrders[params.order!] || 'DESC';
+    mainSql += ` ORDER BY ${sortField} ${sortOrder}`;
 
     // Pagination
     const offset = (params.page! - 1) * params.limit!;

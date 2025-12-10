@@ -29,6 +29,7 @@ const VenteRow = React.memo(({
   onOpenInfo, 
   onOpenEdit, 
   onDelete,
+  isAdmin,
   t
 }: { 
   vente: Vente; 
@@ -36,6 +37,7 @@ const VenteRow = React.memo(({
   onOpenInfo: (vente: Vente) => void;
   onOpenEdit: (vente: Vente) => void;
   onDelete: (id: number) => void;
+  isAdmin: boolean;
   t: (key: string) => string;
 }) => (
   <TableRow className="hover:bg-neutral-200 dark:hover:bg-neutral-900/50">
@@ -139,22 +141,26 @@ const VenteRow = React.memo(({
       >
         <MagnifyingGlassIcon className="h-4 w-4" />
       </Button>
-      <Button
-        variant="outline"
-        size="icon"
-        onClick={() => onOpenEdit(vente)}
-        className="h-8 w-8 p-0"
-      >
-        <PencilIcon className="h-4 w-4" />
-      </Button>
-      <Button
-        variant="destructive"
-        size="icon"
-        onClick={() => onDelete(vente.id)}
-        className="h-8 w-8 p-0"
-      >
-        <TrashIcon className="h-4 w-4" />
-      </Button>
+      {isAdmin && (
+        <>
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={() => onOpenEdit(vente)}
+            className="h-8 w-8 p-0"
+          >
+            <PencilIcon className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="destructive"
+            size="icon"
+            onClick={() => onDelete(vente.id)}
+            className="h-8 w-8 p-0"
+          >
+            <TrashIcon className="h-4 w-4" />
+          </Button>
+        </>
+      )}
     </TableCell>
   </TableRow>
 ));
@@ -298,16 +304,26 @@ const ProductsSalesContent: React.FC<ProductsSalesClientProps> = ({ userRoles })
     setOpenEditDialog(true);
   }, []);
 
-  const handleDelete = useCallback((id: number) => {
-    fetch(`/api/ventes/${id}`, {
-      method: 'DELETE',
-      headers: {
-        'Content-Type': 'application/json'
-      }
-    });
+  const handleDelete = useCallback(async (id: number) => {
+    try {
+      const response = await fetch(`/api/ventes/${id}`, {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      });
 
-    toast.success(t("toasts.saleDeleted"));
-    setVentes(ventes.filter(vente => vente.id !== id));
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || 'Failed to delete sale');
+      }
+
+      toast.success(t("toasts.saleDeleted"));
+      setVentes(ventes.filter(vente => vente.id !== id));
+    } catch (error) {
+      console.error('Error deleting sale:', error);
+      toast.error(t("toasts.errorDeleting") || 'Error deleting sale');
+    }
   }, [ventes, t]);
 
   const refreshVentes = useCallback(() => {
@@ -619,6 +635,7 @@ const ProductsSalesContent: React.FC<ProductsSalesClientProps> = ({ userRoles })
                       onOpenInfo={openInfo}
                       onOpenEdit={openEdit}
                       onDelete={handleDelete}
+                      isAdmin={userRoles.isAdmin}
                       t={t}
                     />
                   ))}

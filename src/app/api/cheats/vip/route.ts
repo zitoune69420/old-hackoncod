@@ -29,9 +29,10 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // Récupérer tous les cheats VIP
+    // Récupérer tous les cheats VIP (requête sécurisée avec paramètres)
     const vipCheats = await query(
-      'SELECT * FROM cheats WHERE vip = 1 ORDER BY id DESC'
+      'SELECT * FROM cheats WHERE vip = ? ORDER BY id DESC',
+      [1]
     );
 
     return NextResponse.json({ cheats: vipCheats });

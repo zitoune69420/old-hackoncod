@@ -84,8 +84,21 @@ export async function GET(request: NextRequest) {
       mainSql += ' WHERE ' + whereConditions.join(' AND ');
     }
 
-    // Tri
-    mainSql += ` ORDER BY ${params.sort} ${params.order!.toUpperCase()}`;
+    // Tri - Utiliser une whitelist stricte pour éviter SQL injection
+    const allowedSortFields: Record<string, string> = {
+      'title': 'title',
+      'id': 'id',
+      'created_at': 'created_at',
+      'updated_at': 'updated_at'
+    };
+    const allowedOrders: Record<string, string> = {
+      'asc': 'ASC',
+      'desc': 'DESC'
+    };
+    
+    const sortField = allowedSortFields[params.sort!] || 'title';
+    const sortOrder = allowedOrders[params.order!] || 'ASC';
+    mainSql += ` ORDER BY ${sortField} ${sortOrder}`;
 
     // Pagination
     const offset = (params.page! - 1) * params.limit!;

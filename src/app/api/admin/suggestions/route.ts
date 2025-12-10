@@ -77,8 +77,16 @@ export async function PATCH(request: NextRequest) {
       );
     }
 
+    const suggestionId = parseInt(String(id), 10);
+    if (isNaN(suggestionId) || suggestionId <= 0) {
+      return NextResponse.json(
+        { error: 'Invalid suggestion ID' },
+        { status: 400 }
+      );
+    }
+
     if (action === 'archive') {
-      await archiveSuggestion(id);
+      await archiveSuggestion(suggestionId);
       return NextResponse.json({ 
         success: true,
         message: 'Suggestion archived successfully'

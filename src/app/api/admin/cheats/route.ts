@@ -53,6 +53,16 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Validation de l'URL
+    try {
+      new URL(link);
+    } catch {
+      return NextResponse.json(
+        { error: 'Invalid URL format for link' },
+        { status: 400 }
+      );
+    }
+
     await addCheat({
       name,
       mode,
@@ -106,7 +116,25 @@ export async function PUT(request: NextRequest) {
       );
     }
 
-    await updateCheat(Number(id), {
+    const cheatId = parseInt(String(id), 10);
+    if (isNaN(cheatId) || cheatId <= 0) {
+      return NextResponse.json(
+        { error: 'Invalid cheat ID' },
+        { status: 400 }
+      );
+    }
+
+    // Validation de l'URL
+    try {
+      new URL(link);
+    } catch {
+      return NextResponse.json(
+        { error: 'Invalid URL format for link' },
+        { status: 400 }
+      );
+    }
+
+    await updateCheat(cheatId, {
       name,
       mode,
       extension,
@@ -159,7 +187,15 @@ export async function DELETE(request: NextRequest) {
       );
     }
 
-    await deleteCheat(Number(id));
+    const cheatId = parseInt(id, 10);
+    if (isNaN(cheatId) || cheatId <= 0) {
+      return NextResponse.json(
+        { error: 'Invalid cheat ID' },
+        { status: 400 }
+      );
+    }
+
+    await deleteCheat(cheatId);
 
     // Logger l'action admin
     await logSecurityEventAPI({

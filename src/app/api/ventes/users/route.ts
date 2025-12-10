@@ -10,14 +10,11 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: "Non authentifié" }, { status: 401 });
     }
 
-    const [isAdmin, isVip, isPartner] = await Promise.all([
-      hasRole('1182229673405599744'),
-      hasRole('1410028698136084571'),
-      hasRole('1315002620036775957')
-    ]);
-
-    if (!isAdmin && !isVip && !isPartner) {
-      return NextResponse.json({ error: "Accès refusé" }, { status: 403 });
+    // Seuls les admins peuvent voir la liste complète des utilisateurs
+    const isAdmin = await hasRole('1182229673405599744');
+    
+    if (!isAdmin) {
+      return NextResponse.json({ error: "Seuls les administrateurs peuvent accéder à cette ressource" }, { status: 403 });
     }
 
     // Récupérer les utilisateurs disponibles (membres manuels)

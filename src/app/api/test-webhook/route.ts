@@ -1,7 +1,23 @@
 import { NextRequest, NextResponse } from "next/server";
+import { auth } from '@/auth';
+import { hasRole } from '@/lib/roles';
+
+const ADMIN_ROLE_ID = '1182229673405599744';
 
 export async function GET(request: NextRequest) {
   try {
+    const session = await auth();
+    
+    // Seuls les admins peuvent tester le webhook
+    if (!session?.user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const isAdmin = await hasRole(ADMIN_ROLE_ID);
+    if (!isAdmin) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+
     if (!process.env.DISCORD_WEBHOOK_DATA) {
       return NextResponse.json({ 
         error: 'Variable d\'environnement DISCORD_WEBHOOK_DATA non définie' 

@@ -23,6 +23,7 @@ import {
     BadgeInfo 
 } from "lucide-react"
 import { auth } from "@/auth"
+import { hasRole } from "@/lib/roles"
 import Link from "next/link"
 import { headers } from "next/headers"
 
@@ -43,6 +44,10 @@ const iconMap = {
     BadgeInfo,
 }
 
+const ADMIN_ROLE_ID = '1182229673405599744';
+const VIP_ROLE_ID = '1410028698136084571';
+const PARTNER_ROLE_ID = '1315002620036775957';
+
 export async function NavBlock({
     items,
     title,
@@ -59,8 +64,14 @@ export async function NavBlock({
     const searchParams = new URLSearchParams(headersList.get('x-url') || '');
     const currentSection = searchParams.get('section') || '';
     
-    const isAdmin = true;
-    const isAuthorized = true;
+    // Vérifier les permissions côté serveur uniquement
+    const [isAdmin, isVip, isPartner] = await Promise.all([
+        hasRole(ADMIN_ROLE_ID),
+        hasRole(VIP_ROLE_ID),
+        hasRole(PARTNER_ROLE_ID)
+    ]);
+    
+    const isAuthorized = isAdmin || isVip || isPartner;
 
     return (
         <SidebarGroup className="py-1">

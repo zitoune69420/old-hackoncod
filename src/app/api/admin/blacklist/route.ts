@@ -50,6 +50,15 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Valider le format du Discord ID
+    const discordIdRegex = /^\d{17,19}$/;
+    if (!discordIdRegex.test(String(discord_id).trim())) {
+      return NextResponse.json(
+        { error: 'Invalid Discord ID format' },
+        { status: 400 }
+      );
+    }
+
     if (!['black', 'white'].includes(status)) {
       return NextResponse.json(
         { error: 'Invalid status. Must be "black" or "white"' },
@@ -57,10 +66,17 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Limiter la longueur de la raison
+    const sanitizedReason = reason && reason.trim().length > 500 
+      ? reason.trim().substring(0, 500) 
+      : reason?.trim() || null;
+
+    const sanitizedDiscordId = String(discord_id).trim();
+
     await addOrUpdateSpecialUser({
-      discord_id,
+      discord_id: sanitizedDiscordId,
       status,
-      reason: reason || null,
+      reason: sanitizedReason,
       added_by: session.user.id
     });
 
@@ -68,7 +84,7 @@ export async function POST(request: NextRequest) {
     await logSecurityEventAPI({
       action_type: status === 'black' ? SecurityActions.BLACKLIST_ADD : SecurityActions.BLACKLIST_REMOVE,
       discord_id: session.user.id,
-      extra: { target_discord_id: discord_id, reason }
+      extra: { target_discord_id: sanitizedDiscordId, reason: sanitizedReason }
     }, request);
 
     return NextResponse.json({ success: true, message: 'User added/updated successfully' });
@@ -104,13 +120,23 @@ export async function DELETE(request: NextRequest) {
       );
     }
 
-    await removeSpecialUser(discord_id);
+    // Valider le format du Discord ID
+    const discordIdRegex = /^\d{17,19}$/;
+    if (!discordIdRegex.test(discord_id.trim())) {
+      return NextResponse.json(
+        { error: 'Invalid Discord ID format' },
+        { status: 400 }
+      );
+    }
+
+    const sanitizedDiscordId = discord_id.trim();
+    await removeSpecialUser(sanitizedDiscordId);
 
     // Logger l'action admin
     await logSecurityEventAPI({
       action_type: SecurityActions.BLACKLIST_REMOVE,
       discord_id: session.user.id,
-      extra: { target_discord_id: discord_id }
+      extra: { target_discord_id: sanitizedDiscordId }
     }, request);
 
     return NextResponse.json({ success: true, message: 'User removed successfully' });

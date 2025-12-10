@@ -24,23 +24,50 @@ export async function GET(
     }
 
     const { id } = await params;
-    const venteId = parseInt(id);
+    const venteId = parseInt(id, 10);
+    
+    if (isNaN(venteId) || venteId <= 0) {
+      return NextResponse.json({ error: "Invalid vente ID" }, { status: 400 });
+    }
 
-    // Récupérer la vente
-    const [ventes] = await db.execute(`
-      SELECT 
-        v.id,
-        v.title,
-        v.price,
-        v.price_without_benefit,
-        v.selled_by,
-        v.date,
-        v.buy_by,
-        v.notes,
-        v.type
-      FROM ventes v
-      WHERE v.id = ?
-    `, [venteId]) as [any[], any];
+    // Récupérer la vente avec restrictions pour VIP/Partners
+    let ventes: any[];
+    if (isAdmin) {
+      // Les admins voient toutes les ventes
+      const [ventesResult] = await db.execute(`
+        SELECT 
+          v.id,
+          v.title,
+          v.price,
+          v.price_without_benefit,
+          v.selled_by,
+          v.date,
+          v.buy_by,
+          v.notes,
+          v.type
+        FROM ventes v
+        WHERE v.id = ?
+      `, [venteId]) as [any[], any];
+      ventes = ventesResult;
+    } else {
+      // Les VIP/Partners ne voient que les ventes où ils sont impliqués
+      const userId = session.user.id;
+      const [ventesResult] = await db.execute(`
+        SELECT 
+          v.id,
+          v.title,
+          v.price,
+          v.price_without_benefit,
+          v.selled_by,
+          v.date,
+          v.buy_by,
+          v.notes,
+          v.type
+        FROM ventes v
+        WHERE v.id = ? AND (v.selled_by = ? OR v.buy_by = ?)
+      `, [venteId, userId, userId]) as [any[], any];
+      ventes = ventesResult;
+    }
 
     if (ventes.length === 0) {
       return NextResponse.json({ error: "Vente non trouvée" }, { status: 404 });
@@ -95,18 +122,20 @@ export async function PUT(
       return NextResponse.json({ error: "Non authentifié" }, { status: 401 });
     }
 
-    const [isAdmin, isVip, isPartner] = await Promise.all([
-      hasRole('1182229673405599744'),
-      hasRole('1410028698136084571'),
-      hasRole('1315002620036775957')
-    ]);
-
-    if (!isAdmin && !isVip && !isPartner) {
-      return NextResponse.json({ error: "Accès refusé" }, { status: 403 });
+    // Seuls les admins peuvent modifier des ventes
+    const isAdmin = await hasRole('1182229673405599744');
+    
+    if (!isAdmin) {
+      return NextResponse.json({ error: "Seuls les administrateurs peuvent modifier des ventes" }, { status: 403 });
     }
 
     const { id } = await params;
-    const venteId = parseInt(id);
+    const venteId = parseInt(id, 10);
+    
+    if (isNaN(venteId) || venteId <= 0) {
+      return NextResponse.json({ error: "Invalid vente ID" }, { status: 400 });
+    }
+    
     const body = await request.json();
     const {
       title,
@@ -139,6 +168,38 @@ export async function PUT(
       help,
       review
     } = body;
+
+    // Validation des champs requis
+    if (!title || !title.trim()) {
+      return NextResponse.json({ error: "Title is required" }, { status: 400 });
+    }
+
+    if (!type || (type !== 'compte' && type !== 'cheat')) {
+      return NextResponse.json({ error: "Type must be 'compte' or 'cheat'" }, { status: 400 });
+    }
+
+    // Validation des prix
+    const priceNum = typeof price === 'number' ? price : parseFloat(price);
+    const priceWithoutBenefitNum = typeof price_without_benefit === 'number' ? price_without_benefit : parseFloat(price_without_benefit);
+    
+    if (isNaN(priceNum) || priceNum < 0) {
+      return NextResponse.json({ error: "Invalid price" }, { status: 400 });
+    }
+
+    if (price_without_benefit !== null && price_without_benefit !== undefined) {
+      if (isNaN(priceWithoutBenefitNum) || priceWithoutBenefitNum < 0) {
+        return NextResponse.json({ error: "Invalid price_without_benefit" }, { status: 400 });
+      }
+    }
+
+    // Limiter la longueur des champs texte
+    if (title.length > 255) {
+      return NextResponse.json({ error: "Title is too long (max 255 characters)" }, { status: 400 });
+    }
+
+    if (notes && notes.length > 1000) {
+      return NextResponse.json({ error: "Notes is too long (max 1000 characters)" }, { status: 400 });
+    }
 
     // Mettre à jour la vente principale
     await db.execute(`
@@ -192,18 +253,19 @@ export async function DELETE(
       return NextResponse.json({ error: "Non authentifié" }, { status: 401 });
     }
 
-    const [isAdmin, isVip, isPartner] = await Promise.all([
-      hasRole('1182229673405599744'),
-      hasRole('1410028698136084571'),
-      hasRole('1315002620036775957')
-    ]);
-
-    if (!isAdmin && !isVip && !isPartner) {
-      return NextResponse.json({ error: "Accès refusé" }, { status: 403 });
+    // Seuls les admins peuvent supprimer des ventes
+    const isAdmin = await hasRole('1182229673405599744');
+    
+    if (!isAdmin) {
+      return NextResponse.json({ error: "Seuls les administrateurs peuvent supprimer des ventes" }, { status: 403 });
     }
 
     const { id } = await params;
-    const venteId = parseInt(id);
+    const venteId = parseInt(id, 10);
+    
+    if (isNaN(venteId) || venteId <= 0) {
+      return NextResponse.json({ error: "Invalid vente ID" }, { status: 400 });
+    }
 
     // Supprimer les détails d'abord
     await db.execute(`DELETE FROM vente_compte WHERE ventes_id = ?`, [venteId]);

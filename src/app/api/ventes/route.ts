@@ -26,21 +26,45 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: "Erreur de configuration de la base de données" }, { status: 500 });
     }
 
-    // Récupérer toutes les ventes avec les détails
-    const [ventes] = await db.execute(`
-      SELECT 
-        v.id,
-        v.title,
-        v.price,
-        v.price_without_benefit,
-        v.selled_by,
-        v.date,
-        v.buy_by,
-        v.notes,
-        v.type
-      FROM ventes v
-      ORDER BY v.date DESC
-    `) as [any[], any];
+    // Récupérer les ventes avec restrictions pour VIP/Partners
+    let ventes: any[];
+    if (isAdmin) {
+      // Les admins voient toutes les ventes
+      const [ventesResult] = await db.execute(`
+        SELECT 
+          v.id,
+          v.title,
+          v.price,
+          v.price_without_benefit,
+          v.selled_by,
+          v.date,
+          v.buy_by,
+          v.notes,
+          v.type
+        FROM ventes v
+        ORDER BY v.date DESC
+      `) as [any[], any];
+      ventes = ventesResult;
+    } else {
+      // Les VIP/Partners ne voient que les ventes où ils sont impliqués
+      const userId = session.user.id;
+      const [ventesResult] = await db.execute(`
+        SELECT 
+          v.id,
+          v.title,
+          v.price,
+          v.price_without_benefit,
+          v.selled_by,
+          v.date,
+          v.buy_by,
+          v.notes,
+          v.type
+        FROM ventes v
+        WHERE v.selled_by = ? OR v.buy_by = ?
+        ORDER BY v.date DESC
+      `, [userId, userId]) as [any[], any];
+      ventes = ventesResult;
+    }
 
     // Pour chaque vente, récupérer les détails spécifiques
     const ventesWithDetails = await Promise.all(
@@ -93,14 +117,11 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Non authentifié" }, { status: 401 });
     }
 
-    const [isAdmin, isVip, isPartner] = await Promise.all([
-      hasRole('1182229673405599744'),
-      hasRole('1410028698136084571'),
-      hasRole('1315002620036775957')
-    ]);
-
-    if (!isAdmin && !isVip && !isPartner) {
-      return NextResponse.json({ error: "Accès refusé" }, { status: 403 });
+    // Seuls les admins peuvent créer des ventes
+    const isAdmin = await hasRole('1182229673405599744');
+    
+    if (!isAdmin) {
+      return NextResponse.json({ error: "Seuls les administrateurs peuvent créer des ventes" }, { status: 403 });
     }
 
     const body = await request.json();
@@ -135,6 +156,38 @@ export async function POST(request: NextRequest) {
       help,
       review
     } = body;
+
+    // Validation des champs requis
+    if (!title || !title.trim()) {
+      return NextResponse.json({ error: "Title is required" }, { status: 400 });
+    }
+
+    if (!type || (type !== 'compte' && type !== 'cheat')) {
+      return NextResponse.json({ error: "Type must be 'compte' or 'cheat'" }, { status: 400 });
+    }
+
+    // Validation des prix
+    const priceNum = typeof price === 'number' ? price : parseFloat(price);
+    const priceWithoutBenefitNum = typeof price_without_benefit === 'number' ? price_without_benefit : parseFloat(price_without_benefit);
+    
+    if (isNaN(priceNum) || priceNum < 0) {
+      return NextResponse.json({ error: "Invalid price" }, { status: 400 });
+    }
+
+    if (price_without_benefit !== null && price_without_benefit !== undefined) {
+      if (isNaN(priceWithoutBenefitNum) || priceWithoutBenefitNum < 0) {
+        return NextResponse.json({ error: "Invalid price_without_benefit" }, { status: 400 });
+      }
+    }
+
+    // Limiter la longueur des champs texte
+    if (title.length > 255) {
+      return NextResponse.json({ error: "Title is too long (max 255 characters)" }, { status: 400 });
+    }
+
+    if (notes && notes.length > 1000) {
+      return NextResponse.json({ error: "Notes is too long (max 1000 characters)" }, { status: 400 });
+    }
 
     // Insérer la vente principale
     const [result] = await db.execute(`
