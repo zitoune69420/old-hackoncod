@@ -93,23 +93,17 @@ export function LanguageDetectionDialog() {
     return () => clearTimeout(timeoutId);
   }, [mounted, checkAndShowDialog]);
 
-  // Mode test temporaire : forcer l'affichage
-  useEffect(() => {
-    if (mounted && typeof window !== "undefined") {
-      localStorage.removeItem(LANGUAGE_DETECTION_KEY);
-      setTimeout(() => setOpen(true), 1500);
-    }
-  }, [mounted]);
 
   const handleYes = async () => {
-    // Changer la langue vers l'anglais
-    await setLocale("en");
+    // Marquer comme vu AVANT de changer la langue
     localStorage.setItem(LANGUAGE_DETECTION_KEY, "true");
     setOpen(false);
+    // Changer la langue vers l'anglais
+    await setLocale("en");
   };
 
   const handleNo = () => {
-    // Garder le français
+    // Marquer comme vu et garder le français
     localStorage.setItem(LANGUAGE_DETECTION_KEY, "true");
     setOpen(false);
   };
@@ -119,10 +113,10 @@ export function LanguageDetectionDialog() {
 
   return (
     <Dialog open={open} onOpenChange={(newOpen) => {
-      setOpen(newOpen);
       if (!newOpen) {
-        // Si l'utilisateur ferme le dialog, marquer comme vu
+        // Si l'utilisateur ferme le dialog (X ou ESC), marquer comme vu et fermer
         localStorage.setItem(LANGUAGE_DETECTION_KEY, "true");
+        setOpen(false);
       }
     }}>
       <DialogContent>
