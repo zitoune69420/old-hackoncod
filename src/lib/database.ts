@@ -396,7 +396,7 @@ export async function deleteFile(id: string): Promise<void> {
     const supabase = getSupabaseClient();
     const { error } = await supabase.storage
       .from(SUPABASE_FILES_BUCKET)
-      .remove([{ path: id }]);
+      .remove([id]);
 
     if (error) {
       console.error('Error');

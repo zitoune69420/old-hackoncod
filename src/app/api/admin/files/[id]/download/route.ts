@@ -37,18 +37,18 @@ export async function GET(
       return NextResponse.json({ error: 'File not found' }, { status: 404 });
     }
 
-    const supabase = getSupabaseClient();
-    const { data, error } = supabase.storage
-      .from(SUPABASE_FILES_BUCKET)
-      .getPublicUrl(file.id);
+  const supabase = getSupabaseClient();
+  const { data } = supabase.storage
+    .from(SUPABASE_FILES_BUCKET)
+    .getPublicUrl(file.id);
 
-    if (error || !data?.publicUrl) {
-      console.error("Error");
-      return NextResponse.json({ error: 'Failed to generate file URL' }, { status: 500 });
-    }
+  if (!data?.publicUrl) {
+    console.error("Error");
+    return NextResponse.json({ error: 'Failed to generate file URL' }, { status: 500 });
+  }
 
-    // On redirige directement vers l'URL publique Supabase
-    return NextResponse.redirect(data.publicUrl, { status: 302 });
+  // On redirige directement vers l'URL publique Supabase
+  return NextResponse.redirect(data.publicUrl, { status: 302 });
   } catch (error) {
     console.error("Error");
     return NextResponse.json({ error: 'Failed to download file' }, { status: 500 });
