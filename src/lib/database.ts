@@ -1,6 +1,4 @@
 import mysql from 'mysql2/promise';
-import { readdir, stat, unlink } from 'fs/promises';
-import { join } from 'path';
 import { Cheat } from '@/types/cheat';
 import { Game } from '@/types/game';
 import { Video } from '@/types/video';
@@ -8,6 +6,7 @@ import { Review } from '@/types/review';
 import { FileRecord } from '@/types/file';
 import { SecurityLog } from '@/types/security-log';
 import { SpecialUser } from '@/types/special-user';
+import { getSupabaseClient, SUPABASE_FILES_BUCKET } from './supabase';
 
 const dbConfig = {
   host: process.env.DB_HOST,
@@ -328,110 +327,119 @@ export async function deleteReview(id: number): Promise<void> {
   await pool.execute(sql, [id]);
 }
 
-// ===== FONCTIONS D'ADMINISTRATION DES FILES =====
+// ===== FONCTIONS D'ADMINISTRATION DES FILES (SUPABASE) =====
 
-// Fonction pour récupérer tous les files (admin) - depuis le système de fichiers
+// Mapping simple extension -> type MIME
+const FILE_MIME_TYPES: { [key: string]: string } = {
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  png: 'image/png',
+  gif: 'image/gif',
+  pdf: 'application/pdf',
+  txt: 'text/plain',
+  doc: 'application/msword',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  zip: 'application/zip',
+  rar: 'application/x-rar-compressed',
+};
+
+function inferMimeTypeFromName(name: string): string {
+  const extension = name.split('.').pop()?.toLowerCase() || '';
+  return FILE_MIME_TYPES[extension] || 'application/octet-stream';
+}
+
+// Fonction pour récupérer tous les files (admin) - depuis Supabase Storage
 export async function getAllFiles(): Promise<FileRecord[]> {
   try {
-    const uploadsDir = join(process.cwd(), 'public', 'uploads');
-    const files = await readdir(uploadsDir);
-    
-    const fileList: FileRecord[] = [];
-    
-    for (const fileName of files) {
-      const filePath = join(uploadsDir, fileName);
-      const stats = await stat(filePath);
-      
-      if (stats.isFile()) {
-        // Extraire le nom original du fichier (enlever le timestamp)
-        const originalName = fileName.replace(/^\d+-/, '');
-        
-        // Déterminer le type MIME basé sur l'extension
-        const extension = originalName.split('.').pop()?.toLowerCase() || '';
-        const mimeTypes: { [key: string]: string } = {
-          'jpg': 'image/jpeg',
-          'jpeg': 'image/jpeg',
-          'png': 'image/png',
-          'gif': 'image/gif',
-          'pdf': 'application/pdf',
-          'txt': 'text/plain',
-          'doc': 'application/msword',
-          'docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-          'zip': 'application/zip',
-          'rar': 'application/x-rar-compressed'
-        };
-        
-        const type = mimeTypes[extension] || 'application/octet-stream';
-        
-        fileList.push({
-          id: fileName, // Utiliser le nom de fichier comme ID
-          name: originalName,
-          size: stats.size,
-          type: type,
-          path: `/uploads/${fileName}`,
-          createdAt: stats.birthtime.toISOString()
-        });
-      }
+    const supabase = getSupabaseClient();
+
+    const { data, error } = await supabase.storage
+      .from(SUPABASE_FILES_BUCKET)
+      .list('', {
+        limit: 1000,
+        sortBy: { column: 'created_at', order: 'desc' },
+      });
+
+    if (error) {
+      console.error('Error');
+      return [];
     }
-    
-    // Trier par date de création (plus récent en premier)
-    return fileList.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+
+    const files = (data || [])
+      // On ignore les dossiers potentiels
+      .filter((item) => !item.name.endsWith('/'))
+      .map<FileRecord>((item) => {
+        const originalName = item.name.replace(/^\d+-/, '');
+        const type = inferMimeTypeFromName(originalName);
+
+        return {
+          id: item.name, // Utiliser le nom dans le bucket comme ID
+          name: originalName,
+          size: typeof item.metadata?.size === 'number' ? item.metadata.size : 0,
+          type,
+          // On stocke le chemin interne dans le bucket ; l’API exposera une vraie URL publique
+          path: item.name,
+          createdAt: item.created_at || new Date().toISOString(),
+        };
+      });
+
+    return files;
   } catch (error) {
-    console.error("Error");
+    console.error('Error');
     return [];
   }
 }
 
-// Fonction pour supprimer un file (admin) - depuis le système de fichiers
+// Fonction pour supprimer un file (admin) - depuis Supabase Storage
 export async function deleteFile(id: string): Promise<void> {
   try {
-    const uploadsDir = join(process.cwd(), 'public', 'uploads');
-    const filePath = join(uploadsDir, id);
-    await unlink(filePath);
+    const supabase = getSupabaseClient();
+    const { error } = await supabase.storage
+      .from(SUPABASE_FILES_BUCKET)
+      .remove([{ path: id }]);
+
+    if (error) {
+      console.error('Error');
+      throw error;
+    }
   } catch (error) {
-    console.error("Error");
+    console.error('Error');
     throw error;
   }
 }
 
-// Fonction pour récupérer un file par ID (admin) - depuis le système de fichiers
+// Fonction pour récupérer un file par ID (admin) - depuis Supabase Storage
 export async function getFileById(id: string): Promise<FileRecord | null> {
   try {
-    const uploadsDir = join(process.cwd(), 'public', 'uploads');
-    const filePath = join(uploadsDir, id);
-    const stats = await stat(filePath);
-    
-    if (stats.isFile()) {
-      const originalName = id.replace(/^\d+-/, '');
-      const extension = originalName.split('.').pop()?.toLowerCase() || '';
-      const mimeTypes: { [key: string]: string } = {
-        'jpg': 'image/jpeg',
-        'jpeg': 'image/jpeg',
-        'png': 'image/png',
-        'gif': 'image/gif',
-        'pdf': 'application/pdf',
-        'txt': 'text/plain',
-        'doc': 'application/msword',
-        'docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-        'zip': 'application/zip',
-        'rar': 'application/x-rar-compressed'
-      };
-      
-      const type = mimeTypes[extension] || 'application/octet-stream';
-      
-      return {
-        id: id,
-        name: originalName,
-        size: stats.size,
-        type: type,
-        path: `/uploads/${id}`,
-        createdAt: stats.birthtime.toISOString()
-      };
+    const supabase = getSupabaseClient();
+
+    const { data, error } = await supabase.storage
+      .from(SUPABASE_FILES_BUCKET)
+      .list('', { search: id, limit: 1000 });
+
+    if (error) {
+      console.error('Error');
+      return null;
     }
-    
-    return null;
+
+    const item = (data || []).find((file) => file.name === id);
+    if (!item) {
+      return null;
+    }
+
+    const originalName = id.replace(/^\d+-/, '');
+    const type = inferMimeTypeFromName(originalName);
+
+    return {
+      id,
+      name: originalName,
+      size: typeof item.metadata?.size === 'number' ? item.metadata.size : 0,
+      type,
+      path: id,
+      createdAt: item.created_at || new Date().toISOString(),
+    };
   } catch (error) {
-    console.error("Error");
+    console.error('Error');
     return null;
   }
 }

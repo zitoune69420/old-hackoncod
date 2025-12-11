@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getFileById } from '@/lib/database';
-import { readFile } from 'fs/promises';
-import { join, basename, resolve } from 'path';
+import { basename } from 'path';
 import { auth } from '@/auth';
 import { hasRole } from '@/lib/roles';
+import { getSupabaseClient, SUPABASE_FILES_BUCKET } from '@/lib/supabase';
 
 const ADMIN_ROLE_ID = '1182229673405599744';
 
@@ -37,27 +37,18 @@ export async function GET(
       return NextResponse.json({ error: 'File not found' }, { status: 404 });
     }
 
-    // Protection contre path traversal : vérifier que le chemin est bien dans le dossier uploads
-    const uploadsDir = join(process.cwd(), 'public', 'uploads');
-    const filePath = join(uploadsDir, sanitizedId);
-    const resolvedPath = resolve(filePath);
-    const resolvedUploadsDir = resolve(uploadsDir);
+    const supabase = getSupabaseClient();
+    const { data, error } = supabase.storage
+      .from(SUPABASE_FILES_BUCKET)
+      .getPublicUrl(file.id);
 
-    if (!resolvedPath.startsWith(resolvedUploadsDir)) {
-      return NextResponse.json({ error: 'Invalid file path' }, { status: 400 });
+    if (error || !data?.publicUrl) {
+      console.error("Error");
+      return NextResponse.json({ error: 'Failed to generate file URL' }, { status: 500 });
     }
 
-    const fileBuffer = await readFile(filePath);
-
-    // Sanitizer le nom de fichier pour l'en-tête Content-Disposition
-    const safeFileName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-
-    return new NextResponse(new Uint8Array(fileBuffer), {
-      headers: {
-        'Content-Type': file.type,
-        'Content-Disposition': `attachment; filename="${safeFileName}"`,
-      },
-    });
+    // On redirige directement vers l'URL publique Supabase
+    return NextResponse.redirect(data.publicUrl, { status: 302 });
   } catch (error) {
     console.error("Error");
     return NextResponse.json({ error: 'Failed to download file' }, { status: 500 });

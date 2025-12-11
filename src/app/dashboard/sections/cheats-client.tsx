@@ -10,6 +10,16 @@ import {
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import {
   Table,
   TableBody,
   TableCell,
@@ -24,6 +34,7 @@ import {
   MagnifyingGlassIcon,
   ArrowsUpDownIcon,
   ArrowDownTrayIcon,
+  ExclamationTriangleIcon,
 } from "@heroicons/react/24/outline";
 import { RotateCw, Gamepad2, Filter, Download, Lightbulb } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -62,6 +73,13 @@ interface CheatsClientProps {
   session: any;
 }
 
+const REPORT_REASONS = [
+  "Malicious file / virus",
+  "Outdated / not working",
+  "Scam / paywall",
+  "Wrong description / game",
+  "Other",
+];
 
 // Composant Search and Filters
 export function SearchAndFilters({ 
@@ -249,6 +267,11 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
   const [isLoading, setIsLoading] = useState(false);
   const [showSuggestDialog, setShowSuggestDialog] = useState(false);
   const [showLoginDialog, setShowLoginDialog] = useState(false);
+  const [showReportDialog, setShowReportDialog] = useState(false);
+  const [reportCheat, setReportCheat] = useState<Cheat | null>(null);
+  const [reportReason, setReportReason] = useState<string>("");
+  const [reportComment, setReportComment] = useState<string>("");
+  const [isReporting, setIsReporting] = useState(false);
   
   const itemsPerPage = 10;
   const debouncedSearchQuery = useDebounce(searchQuery, 300);
@@ -289,8 +312,39 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
     loadCheats(selectedGame);
   }, [selectedGame, loadCheats]);
 
-  const handleDownloadClick = useCallback((cheat: Cheat) => {
-    window.open(cheat.link, "_blank", "noopener,noreferrer");
+  const handleDownloadClick = useCallback(async (cheat: Cheat) => {
+    const getFileIdFromLink = (link: string): string | null => {
+      try {
+        const parsed = new URL(link);
+        const segments = parsed.pathname.split('/').filter(Boolean);
+        return segments[segments.length - 1] || null;
+      } catch {
+        if (link.includes('/')) {
+          const segments = link.split('/').filter(Boolean);
+          return segments[segments.length - 1] || null;
+        }
+        return link || null;
+      }
+    };
+
+    let finalUrl = cheat.link;
+    const fileId = getFileIdFromLink(cheat.link);
+
+    if (fileId) {
+      try {
+        const response = await fetch(`/api/files/download?id=${encodeURIComponent(fileId)}`);
+        if (response.ok) {
+          const data = await response.json();
+          if (data.url) {
+            finalUrl = data.url;
+          }
+        }
+      } catch {
+        finalUrl = cheat.link;
+      }
+    }
+
+    window.open(finalUrl, "_blank", "noopener,noreferrer");
     toast.success(t("toasts.downloadStarted"));
   }, [t]);
 
@@ -365,6 +419,58 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
     } catch (error) {
       toast.error(t("toasts.suggestionError"));
       throw error;
+    }
+  };
+
+  const handleReportClick = (cheat: Cheat) => {
+    if (!session?.user) {
+      setShowLoginDialog(true);
+      return;
+    }
+    setReportCheat(cheat);
+    setReportReason("");
+    setReportComment("");
+    setShowReportDialog(true);
+  };
+
+  const handleSubmitReport = async () => {
+    if (!reportCheat) return;
+    if (!reportReason) {
+      toast.error("Please select a reason");
+      return;
+    }
+
+    setIsReporting(true);
+    try {
+      const response = await fetch("/api/cheats/report", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          cheatId: reportCheat.id,
+          cheatName: reportCheat.name,
+          game: reportCheat.call_of_duty || selectedGame,
+          reason: reportReason,
+          comment: reportComment,
+        }),
+      });
+
+      if (!response.ok) {
+        const error = await response.json().catch(() => null);
+        throw new Error(error?.error || "Failed to send report");
+      }
+
+      toast.success("Report sent successfully");
+      setShowReportDialog(false);
+      setReportCheat(null);
+      setReportReason("");
+      setReportComment("");
+    } catch (error) {
+      console.error("Error sending report:", error);
+      toast.error("Error sending report");
+    } finally {
+      setIsReporting(false);
     }
   };
 
@@ -443,6 +549,83 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
         open={showLoginDialog}
         onOpenChange={setShowLoginDialog}
       />
+
+      <Dialog
+        open={showReportDialog}
+        onOpenChange={(open) => {
+          if (!isReporting) {
+            setShowReportDialog(open);
+            if (!open) {
+              setReportCheat(null);
+              setReportReason("");
+              setReportComment("");
+            }
+          }
+        }}
+      >
+        <DialogContent className="sm:max-w-[500px]">
+          <DialogHeader>
+            <DialogTitle>Report a cheat</DialogTitle>
+            <DialogDescription>
+              Select a reason and optionally add details. Your report will be reviewed by the staff.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <div className="grid gap-2">
+              <Label htmlFor="reason">Reason</Label>
+              <Select
+                value={reportReason}
+                onValueChange={setReportReason}
+                disabled={isReporting}
+              >
+                <SelectTrigger id="reason">
+                  <SelectValue placeholder="Select a reason..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {REPORT_REASONS.map((reason) => (
+                    <SelectItem key={reason} value={reason}>
+                      {reason}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="comment">Additional details (optional)</Label>
+              <Textarea
+                id="comment"
+                value={reportComment}
+                onChange={(e) => setReportComment(e.target.value)}
+                placeholder="Describe the issue in more detail..."
+                rows={4}
+                disabled={isReporting}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="ghost"
+              onClick={() => {
+                if (!isReporting) {
+                  setShowReportDialog(false);
+                  setReportCheat(null);
+                  setReportReason("");
+                  setReportComment("");
+                }
+              }}
+              disabled={isReporting}
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleSubmitReport}
+              disabled={!reportReason || isReporting}
+            >
+              {isReporting ? "Sending..." : "Send report"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       
           <Table>
             <TableHeader>
@@ -540,15 +723,26 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
                       </Tooltip>
                     </TableCell>
                     <TableCell>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleDownloadClick(cheat)}
-                          className="flex items-center gap-2"
-                        >
-                          <ArrowDownTrayIcon className="h-4 w-4" />
-                          {t("download")}
-                        </Button>
+                        <div className="flex gap-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleDownloadClick(cheat)}
+                            className="flex items-center gap-2"
+                          >
+                            <ArrowDownTrayIcon className="h-4 w-4" />
+                            Download
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleReportClick(cheat)}
+                            className="flex items-center gap-2"
+                          >
+                            <ExclamationTriangleIcon className="h-4 w-4" />
+                            Report
+                          </Button>
+                        </div>
                     </TableCell>
                   </TableRow>
                 ))

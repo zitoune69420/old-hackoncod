@@ -51,7 +51,7 @@ const copyFileLink = async (id: string) => {
   const response = await fetch(`/api/admin/files/${id}`);
   if (!response.ok) throw new Error('Failed to get file link');
   const data = await response.json();
-  return data.url;
+  return data.url as string;
 };
 
 const uploadFile = async (file: globalThis.File) => {
@@ -120,8 +120,7 @@ export const AdminFilesClient: React.FC<AdminFilesClientProps> = ({ session, ini
   const handleCopyLink = async (file: FileRecord) => {
     try {
       const url = await copyFileLink(file.id);
-      const fullUrl = `${window.location.origin}${url}`;
-      await navigator.clipboard.writeText(fullUrl);
+      await navigator.clipboard.writeText(url);
       toast.success(t("toasts.linkCopied"));
     } catch (error) {
       toast.error(t("toasts.errorCopyingLink"));

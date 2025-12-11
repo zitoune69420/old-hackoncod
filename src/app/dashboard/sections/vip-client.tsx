@@ -145,9 +145,45 @@ export function VipClient({ userRoles }: VipClientProps) {
     loadVipCheats();
   }, [loadVipCheats]);
 
-  const handleDownloadClick = useCallback((cheat: Cheat) => {
-    window.open(cheat.link, "_blank", "noopener,noreferrer");
-    toast.success(t("toasts.downloadStarted"));
+  const handleDownloadClick = useCallback(async (cheat: Cheat) => {
+    // Fonction utilitaire pour extraire l'ID de fichier depuis le lien
+    const getFileIdFromLink = (link: string): string | null => {
+      try {
+        const parsed = new URL(link);
+        const segments = parsed.pathname.split('/').filter(Boolean);
+        return segments[segments.length - 1] || null;
+      } catch {
+        if (link.includes('/')) {
+          const segments = link.split('/').filter(Boolean);
+          return segments[segments.length - 1] || null;
+        }
+        return link || null;
+      }
+    };
+
+    const fileId = getFileIdFromLink(cheat.link);
+
+    if (!fileId) {
+      window.open(cheat.link, "_blank", "noopener,noreferrer");
+      toast.success(t("toasts.downloadStarted"));
+      return;
+    }
+
+    try {
+      const response = await fetch(`/api/cheats/vip/download?id=${encodeURIComponent(fileId)}`);
+      if (!response.ok) {
+        throw new Error('Failed to generate VIP download URL');
+      }
+
+      const data = await response.json();
+      const finalUrl = data.url || cheat.link;
+
+      window.open(finalUrl, "_blank", "noopener,noreferrer");
+      toast.success(t("toasts.downloadStarted"));
+    } catch (error) {
+      console.error("Error downloading VIP cheat:", error);
+      toast.error(t("toasts.errorLoading"));
+    }
   }, [t]);
 
   const handleSort = (field: SortField) => {

@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAllFiles, deleteFile, getFileById } from '@/lib/database';
 import { FileRecord } from '@/types/file';
-import { writeFile, mkdir } from 'fs/promises';
-import { join, extname, basename } from 'path';
+import { extname, basename } from 'path';
 import { auth } from '@/auth';
 import { hasRole } from '@/lib/roles';
 import { logSecurityEventAPI, SecurityActions } from '@/lib/security-logger';
+import { getSupabaseClient, SUPABASE_FILES_BUCKET } from '@/lib/supabase';
 
 const ADMIN_ROLE_ID = '1182229673405599744';
 
@@ -136,28 +136,28 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Invalid file name' }, { status: 400 });
     }
 
-    // Valider le type de fichier
+    // Valider le type de fichier (extension + signature magique)
     if (!validateFileType(buffer, sanitizedFileName)) {
       return NextResponse.json({ error: 'File type not allowed' }, { status: 400 });
     }
 
-    // Créer le dossier uploads s'il n'existe pas
-    const uploadsDir = join(process.cwd(), 'public', 'uploads');
-    await mkdir(uploadsDir, { recursive: true });
-
-    // Générer un nom de fichier unique
+    // Générer un nom de fichier unique (on garde le même schéma qu'avant pour compatibilité)
     const timestamp = Date.now();
     const fileName = `${timestamp}-${sanitizedFileName}`;
-    const filePath = join(uploadsDir, fileName);
 
-    // Vérifier que le chemin est bien dans le dossier uploads (protection path traversal)
-    const resolvedPath = join(uploadsDir, fileName);
-    if (!resolvedPath.startsWith(uploadsDir)) {
-      return NextResponse.json({ error: 'Invalid file path' }, { status: 400 });
+    // Upload dans Supabase Storage
+    const supabase = getSupabaseClient();
+    const { error: uploadError } = await supabase.storage
+      .from(SUPABASE_FILES_BUCKET)
+      .upload(fileName, buffer, {
+        contentType: file.type || 'application/octet-stream',
+        upsert: false,
+      });
+
+    if (uploadError) {
+      console.error("Error");
+      return NextResponse.json({ error: 'Failed to upload file to storage' }, { status: 500 });
     }
-
-    // Sauvegarder le fichier
-    await writeFile(filePath, buffer);
 
     // Logger l'action admin
     await logSecurityEventAPI({

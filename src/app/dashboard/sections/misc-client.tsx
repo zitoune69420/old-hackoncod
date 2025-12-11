@@ -21,8 +21,39 @@ export const MiscClient: React.FC = () => {
     setSelectedType(value);
   };
 
-  const handleDownload = (link: string, title: string) => {
-    window.open(link, "_blank", "noopener,noreferrer");
+  const handleDownload = async (link: string, title: string) => {
+    const getFileIdFromLink = (linkValue: string): string | null => {
+      try {
+        const parsed = new URL(linkValue);
+        const segments = parsed.pathname.split('/').filter(Boolean);
+        return segments[segments.length - 1] || null;
+      } catch {
+        if (linkValue.includes('/')) {
+          const segments = linkValue.split('/').filter(Boolean);
+          return segments[segments.length - 1] || null;
+        }
+        return linkValue || null;
+      }
+    };
+
+    let finalUrl = link;
+    const fileId = getFileIdFromLink(link);
+
+    if (fileId) {
+      try {
+        const response = await fetch(`/api/files/download?id=${encodeURIComponent(fileId)}`);
+        if (response.ok) {
+          const data = await response.json();
+          if (data.url) {
+            finalUrl = data.url;
+          }
+        }
+      } catch {
+        finalUrl = link;
+      }
+    }
+
+    window.open(finalUrl, "_blank", "noopener,noreferrer");
     toast.success(t("toasts.downloadStarted"));
   };
 
