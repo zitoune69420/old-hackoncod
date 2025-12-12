@@ -37,6 +37,42 @@ export const MiscClient: React.FC = () => {
     };
 
     let finalUrl = link;
+    
+    // Si c'est déjà une URL Supabase, on l'utilise directement
+    if (link.startsWith('http://') || link.startsWith('https://')) {
+      if (link.includes('supabase.co') || link.includes('supabase')) {
+        window.open(finalUrl, "_blank", "noopener,noreferrer");
+        toast.success(t("toasts.downloadStarted"));
+        return;
+      }
+      
+      // Si c'est une URL avec /uploads/, on essaie de la résoudre via Supabase
+      if (link.includes('/uploads/')) {
+        const fileId = getFileIdFromLink(link);
+        if (fileId) {
+          try {
+            const response = await fetch(`/api/files/download?id=${encodeURIComponent(fileId)}`);
+            if (response.ok) {
+              const data = await response.json();
+              if (data.url) {
+                finalUrl = data.url;
+                window.open(finalUrl, "_blank", "noopener,noreferrer");
+                toast.success(t("toasts.downloadStarted"));
+                return;
+              }
+            }
+          } catch (error) {
+            console.warn('Error resolving file:', error);
+          }
+        }
+      }
+      
+      // Sinon URL externe normale
+      window.open(finalUrl, "_blank", "noopener,noreferrer");
+      toast.success(t("toasts.downloadStarted"));
+      return;
+    }
+
     const fileId = getFileIdFromLink(link);
 
     if (fileId) {

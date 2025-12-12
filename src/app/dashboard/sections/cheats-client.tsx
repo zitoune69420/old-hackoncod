@@ -328,7 +328,54 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
     };
 
     let finalUrl = cheat.link;
+    
+    // Si le lien est déjà une URL Supabase, on l'utilise directement
+    if (cheat.link.startsWith('http://') || cheat.link.startsWith('https://')) {
+      if (cheat.link.includes('supabase.co') || cheat.link.includes('supabase')) {
+        // C'est déjà une URL Supabase, on l'utilise directement
+        window.open(finalUrl, "_blank", "noopener,noreferrer");
+        toast.success(t("toasts.downloadStarted"));
+        return;
+      }
+      
+      // Si c'est une URL qui contient /uploads/, on essaie de la résoudre via Supabase
+      if (cheat.link.includes('/uploads/')) {
+        const fileId = getFileIdFromLink(cheat.link);
+        console.log('Download attempt (URL with /uploads/):', { originalLink: cheat.link, extractedFileId: fileId });
+        
+        if (fileId) {
+          try {
+            const response = await fetch(`/api/files/download?id=${encodeURIComponent(fileId)}`);
+            if (response.ok) {
+              const data = await response.json();
+              if (data.url) {
+                finalUrl = data.url;
+                console.log('Supabase URL resolved:', finalUrl);
+                window.open(finalUrl, "_blank", "noopener,noreferrer");
+                toast.success(t("toasts.downloadStarted"));
+                return;
+              }
+            } else {
+              const errorData = await response.json().catch(() => null);
+              console.warn(`Failed to resolve Supabase URL for file "${fileId}":`, errorData?.error || response.statusText, errorData);
+              // Si ça échoue, on essaie quand même avec le lien original
+            }
+          } catch (error) {
+            console.warn(`Error fetching Supabase URL for file "${fileId}":`, error);
+            // Si ça échoue, on essaie quand même avec le lien original
+          }
+        }
+      }
+      
+      // Sinon c'est une URL externe normale, on l'utilise directement
+      window.open(finalUrl, "_blank", "noopener,noreferrer");
+      toast.success(t("toasts.downloadStarted"));
+      return;
+    }
+
+    // Sinon (lien relatif comme /uploads/file.zip), on essaie d'extraire le nom de fichier et de le résoudre via Supabase
     const fileId = getFileIdFromLink(cheat.link);
+    console.log('Download attempt:', { originalLink: cheat.link, extractedFileId: fileId });
 
     if (fileId) {
       try {
@@ -337,10 +384,16 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
           const data = await response.json();
           if (data.url) {
             finalUrl = data.url;
+            console.log('Supabase URL resolved:', finalUrl);
           }
+        } else {
+          // Si l'API retourne une erreur, on log pour debug mais on continue avec le lien original
+          const errorData = await response.json().catch(() => null);
+          console.warn(`Failed to resolve Supabase URL for file "${fileId}":`, errorData?.error || response.statusText, errorData);
         }
-      } catch {
-        finalUrl = cheat.link;
+      } catch (error) {
+        console.warn(`Error fetching Supabase URL for file "${fileId}":`, error);
+        // On continue avec le lien original
       }
     }
 

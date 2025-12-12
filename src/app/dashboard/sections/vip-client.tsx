@@ -161,6 +161,40 @@ export function VipClient({ userRoles }: VipClientProps) {
       }
     };
 
+    // Si c'est déjà une URL Supabase, on l'utilise directement
+    if (cheat.link.startsWith('http://') || cheat.link.startsWith('https://')) {
+      if (cheat.link.includes('supabase.co') || cheat.link.includes('supabase')) {
+        window.open(cheat.link, "_blank", "noopener,noreferrer");
+        toast.success(t("toasts.downloadStarted"));
+        return;
+      }
+      
+      // Si c'est une URL avec /uploads/, on essaie de la résoudre via Supabase VIP
+      if (cheat.link.includes('/uploads/')) {
+        const fileId = getFileIdFromLink(cheat.link);
+        if (fileId) {
+          try {
+            const response = await fetch(`/api/cheats/vip/download?id=${encodeURIComponent(fileId)}`);
+            if (response.ok) {
+              const data = await response.json();
+              if (data.url) {
+                window.open(data.url, "_blank", "noopener,noreferrer");
+                toast.success(t("toasts.downloadStarted"));
+                return;
+              }
+            }
+          } catch (error) {
+            console.warn('Error resolving VIP file:', error);
+          }
+        }
+      }
+      
+      // Sinon URL externe normale
+      window.open(cheat.link, "_blank", "noopener,noreferrer");
+      toast.success(t("toasts.downloadStarted"));
+      return;
+    }
+
     const fileId = getFileIdFromLink(cheat.link);
 
     if (!fileId) {
