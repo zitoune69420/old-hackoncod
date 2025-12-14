@@ -43,19 +43,32 @@ const addCheat = async (cheat: Omit<Cheat, 'id'>, file: File | null, csrfToken: 
   return response.json();
 };
 
-const updateCheat = async (id: number, cheat: Omit<Cheat, 'id'>) => {
+const updateCheat = async (id: number, cheat: Omit<Cheat, 'id'>, csrfToken: string | null) => {
+  const headers: HeadersInit = {
+    'Content-Type': 'application/json'
+  };
+  if (csrfToken) {
+    headers['x-csrf-token'] = csrfToken;
+  }
   const response = await fetch('/api/admin/cheats', {
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     body: JSON.stringify({ id, ...cheat })
   });
   if (!response.ok) throw new Error('Failed to update cheat');
   return response.json();
 };
 
-const deleteCheat = async (id: number) => {
+const deleteCheat = async (id: number, csrfToken: string | null) => {
+  const headers: HeadersInit = {
+    'Content-Type': 'application/json'
+  };
+  if (csrfToken) {
+    headers['x-csrf-token'] = csrfToken;
+  }
   const response = await fetch(`/api/admin/cheats?id=${id}`, {
-    method: 'DELETE'
+    method: 'DELETE',
+    headers
   });
   if (!response.ok) throw new Error('Failed to delete cheat');
   return response.json();
@@ -84,6 +97,7 @@ import {
 } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
+import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import {
   Pagination,
@@ -123,6 +137,8 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
   const { token: csrfToken } = useCsrfToken();
   const [cheats, setCheats] = useState<Cheat[]>(initialCheats);
   const [loading, setLoading] = useState(false);
+  const [isLoadingAdd, setIsLoadingAdd] = useState(false);
+  const [isLoadingEdit, setIsLoadingEdit] = useState(false);
   const [selectedCheat, setSelectedCheat] = useState<Cheat | null>(null);
   const [isAddCheatOpen, setIsAddCheatOpen] = useState<boolean>(false);
   const [isEditCheatOpen, setIsEditCheatOpen] = useState<boolean>(false);
@@ -155,7 +171,7 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
 
   const handleDelete = async (id: number) => {
     try {
-      await deleteCheat(id);
+      await deleteCheat(id, csrfToken || null);
       setCheats(cheats.filter((cheat) => Number(cheat.id) !== id));
       toast.success(t("toasts.cheatDeleted"));
     } catch (error) {
@@ -202,6 +218,8 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
 
   const addCheatFromPopup = async () => {
     if (session?.user) {
+      if (isLoadingAdd) return; // Empêcher les clics multiples
+      
       try {
         if (!selectedFile) {
           toast.error('Veuillez sélectionner un fichier');
@@ -212,6 +230,8 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
           toast.error('Token CSRF manquant. Veuillez rafraîchir la page.');
           return;
         }
+
+        setIsLoadingAdd(true);
 
         // Créer un objet cheat sans l'ID pour l'ajout (l'ID sera généré par le backend)
         const cheatToAdd = {
@@ -235,6 +255,8 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
       } catch (error) {
         console.error("Error"); // Debug log
         toast.error(t("toasts.errorAdding"));
+      } finally {
+        setIsLoadingAdd(false);
       }
     } else {
       toast.error(t("toasts.notLoggedIn"));
@@ -243,20 +265,31 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
 
   const updateCheatFromPopup = async () => {
     if (session?.user && selectedCheat) {
+      if (isLoadingEdit) return; // Empêcher les clics multiples
+      
       try {
+        if (!csrfToken) {
+          toast.error('Token CSRF manquant. Veuillez rafraîchir la page.');
+          return;
+        }
+
+        setIsLoadingEdit(true);
+
         // Si "Other" est sélectionné, utiliser la valeur de l'input personnalisé
         const finalCheat = {
           ...selectedCheat,
           call_of_duty: selectedCheat.call_of_duty === "Other" ? editCustomGame : selectedCheat.call_of_duty
         };
         
-        await updateCheat(Number(selectedCheat.id), finalCheat);
+        await updateCheat(Number(selectedCheat.id), finalCheat, csrfToken || null);
         toast.success(t("toasts.cheatUpdated"));
         handleEditClose();
         const response = await getAllCheats();
         setCheats(response);
       } catch (error) {
         toast.error(t("toasts.errorUpdating"));
+      } finally {
+        setIsLoadingEdit(false);
       }
     } else {
       toast.error(t("toasts.notLoggedIn"));
@@ -557,10 +590,19 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
                 </div>
               </div>
               <div className="flex justify-end gap-2 mt-6">
-                <Button variant="outline" onClick={handleClose}>
+                <Button variant="outline" onClick={handleClose} disabled={isLoadingAdd}>
                   {t("form.cancel")}
                 </Button>
-                <Button onClick={addCheatFromPopup}>{t("form.add")}</Button>
+                <Button onClick={addCheatFromPopup} disabled={isLoadingAdd}>
+                  {isLoadingAdd ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      {t("form.adding") || "Ajout en cours..."}
+                    </>
+                  ) : (
+                    t("form.add")
+                  )}
+                </Button>
               </div>
             </DialogContent>
           </Dialog>
@@ -905,10 +947,19 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
             </div>
           )}
           <div className="flex justify-end gap-2 mt-6">
-            <Button variant="outline" onClick={handleEditClose}>
+            <Button variant="outline" onClick={handleEditClose} disabled={isLoadingEdit}>
               {t("form.cancel")}
             </Button>
-            <Button onClick={updateCheatFromPopup}>{t("form.save")}</Button>
+            <Button onClick={updateCheatFromPopup} disabled={isLoadingEdit}>
+              {isLoadingEdit ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  {t("form.saving") || "Enregistrement..."}
+                </>
+              ) : (
+                t("form.save")
+              )}
+            </Button>
           </div>
         </DialogContent>
       </Dialog>
