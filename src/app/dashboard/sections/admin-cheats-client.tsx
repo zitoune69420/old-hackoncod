@@ -10,11 +10,34 @@ const getAllCheats = async () => {
   return data.cheats;
 };
 
-const addCheat = async (cheat: Omit<Cheat, 'id'>) => {
+const addCheat = async (cheat: Omit<Cheat, 'id'>, file: File | null, csrfToken: string | null) => {
+  const formData = new FormData();
+  
+  // Ajouter les champs du cheat
+  formData.append('name', cheat.name);
+  formData.append('mode', cheat.mode);
+  formData.append('extension', cheat.extension);
+  formData.append('platform', 'PC');
+  formData.append('call_of_duty', cheat.call_of_duty);
+  formData.append('crack', String(cheat.crack));
+  formData.append('client', String(cheat.client));
+  formData.append('vip', String(cheat.vip));
+  formData.append('statut', cheat.statut || 'Working');
+  
+  // Ajouter le fichier si présent
+  if (file) {
+    formData.append('file', file);
+  }
+  
+  const headers: HeadersInit = {};
+  if (csrfToken) {
+    headers['x-csrf-token'] = csrfToken;
+  }
+  
   const response = await fetch('/api/admin/cheats', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(cheat)
+    headers,
+    body: formData
   });
   if (!response.ok) throw new Error('Failed to add cheat');
   return response.json();
@@ -41,6 +64,7 @@ const deleteCheat = async (id: number) => {
 import React, { useState, useMemo } from "react";
 import { Cheat } from "@/types/cheat";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useCsrfToken } from "@/hooks/use-csrf";
 import {
   Dialog,
   DialogContent,
@@ -96,6 +120,7 @@ interface AdminCheatsClientProps {
 
 export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, initialCheats }) => {
   const t = useTranslations("adminCheats");
+  const { token: csrfToken } = useCsrfToken();
   const [cheats, setCheats] = useState<Cheat[]>(initialCheats);
   const [loading, setLoading] = useState(false);
   const [selectedCheat, setSelectedCheat] = useState<Cheat | null>(null);
@@ -121,6 +146,7 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
     link: "",
     statut: "",
   });
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
   // Fonction pour vérifier si un jeu est prédéfini
   const isGamePredefined = (gameName: string) => {
@@ -150,6 +176,7 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
       link: "",
       statut: "",
     });
+    setSelectedFile(null);
   };
 
   const handleEditClose = () => {
@@ -176,6 +203,16 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
   const addCheatFromPopup = async () => {
     if (session?.user) {
       try {
+        if (!selectedFile) {
+          toast.error('Veuillez sélectionner un fichier');
+          return;
+        }
+
+        if (!csrfToken) {
+          toast.error('Token CSRF manquant. Veuillez rafraîchir la page.');
+          return;
+        }
+
         // Créer un objet cheat sans l'ID pour l'ajout (l'ID sera généré par le backend)
         const cheatToAdd = {
           name: cheat.name,
@@ -184,13 +221,13 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
           crack: cheat.crack,
           client: cheat.client,
           platform: "PC", // Valeur par défaut
-          link: cheat.link,
+          link: "", // Le lien sera généré par l'API après l'upload
           extension: cheat.extension,
           vip: cheat.vip,
           statut: cheat.statut || "Working", // Valeur par défaut si vide
         };
         
-        await addCheat(cheatToAdd as Cheat);
+        await addCheat(cheatToAdd as Cheat, selectedFile, csrfToken);
         toast.success(t("toasts.cheatAdded"));
         handleClose();
         const response = await getAllCheats();
@@ -495,15 +532,28 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="link">{t("form.link")}</Label>
+                  <Label htmlFor="file">Fichier du cheat *</Label>
                   <Input
-                    id="link"
-                    placeholder={t("form.linkPlaceholder")}
-                    value={cheat.link}
-                    onChange={(e) =>
-                      updateCheatPopup({ link: e.target.value })
-                    }
+                    id="file"
+                    type="file"
+                    accept=".dll,.exe,.zip,.rar"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) {
+                        setSelectedFile(file);
+                        // Mettre à jour l'extension automatiquement si possible
+                        const fileExt = file.name.split('.').pop()?.toUpperCase();
+                        if (fileExt && ['DLL', 'EXE', 'ZIP', 'RAR'].includes(fileExt)) {
+                          updateCheatPopup({ extension: fileExt });
+                        }
+                      }
+                    }}
                   />
+                  {selectedFile && (
+                    <p className="text-sm text-muted-foreground">
+                      Fichier sélectionné: {selectedFile.name} ({(selectedFile.size / 1024 / 1024).toFixed(2)} MB)
+                    </p>
+                  )}
                 </div>
               </div>
               <div className="flex justify-end gap-2 mt-6">
