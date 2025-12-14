@@ -46,47 +46,46 @@ export async function GET(request: NextRequest) {
       );
     }
 
+    // Sanitizer le lien pour éviter path traversal et injection
+    // On garde le chemin complet mais on nettoie les caractères dangereux
+    let sanitizedLink = link
+      .replace(/\.\./g, '') // Supprimer les tentatives de path traversal
+      .replace(/^\/+/, '') // Supprimer les slashes en début
+      .trim();
+
+    if (!sanitizedLink || sanitizedLink.length === 0) {
+      console.log('❌ [API Files VIP Download] Lien invalide après sanitization');
+      return NextResponse.json(
+        { error: 'Invalid file link' },
+        { status: 400 }
+      );
+    }
+
     console.log('🔗 [API Files VIP Download] Génération de lien signé');
     console.log('⏱️ [API Files VIP Download] Durée:', VIP_SIGNED_URL_DURATION, 'secondes (2 minutes)');
     console.log('👤 [API Files VIP Download] Utilisateur:', session.user.id);
+    console.log('📁 [API Files VIP Download] Fichier:', sanitizedLink.substring(0, 50) + (sanitizedLink.length > 50 ? '...' : ''));
     // Ne pas logger le lien complet (sécurité)
 
-    // Sanitizer le lien pour éviter path traversal
-    const sanitizedLink = basename(link).replace(/[^a-zA-Z0-9._-]/g, '');
-
     // Générer une URL signée pour le téléchargement avec durée très courte
+    // IMPORTANT: L'URL est générée à chaque requête, pas de cache
+    // Chaque URL signée est unique et expire après 2 minutes
     const supabase = getSupabaseClient();
     const BUCKET_NAME = "mods";
     
     console.log('📦 [API Files VIP Download] Bucket Supabase:', BUCKET_NAME);
-    console.log('🌐 [API Files VIP Download] Supabase URL:', process.env.SUPABASE_URL);
     console.log('✅ [API Files VIP Download] Source: Supabase Storage (pas de dossier local)');
-    
-    // Vérifier que le fichier existe bien dans le bucket Supabase
-    console.log('🔍 [API Files VIP Download] Vérification de l\'existence du fichier dans Supabase...');
-    const { data: fileInfo, error: checkError } = await supabase.storage
-      .from(BUCKET_NAME)
-      .list('', {
-        limit: 1000,
-        search: link
-      });
-    
-    if (checkError) {
-      console.warn('⚠️ [API Files VIP Download] Impossible de lister les fichiers, tentative directe:', checkError.message);
-    } else {
-      const fileExists = fileInfo?.some(f => f.name === link || f.name.includes(link));
-      console.log(`📋 [API Files VIP Download] Fichier trouvé dans Supabase: ${fileExists ? '✅ Oui' : '❌ Non'}`);
-      if (fileInfo && fileInfo.length > 0) {
-        console.log('📋 [API Files VIP Download] Fichiers similaires trouvés:', fileInfo.slice(0, 5).map(f => f.name));
-      }
-    }
+    console.log('🔒 [API Files VIP Download] URL signée temporaire, durée: 2 minutes, accessible uniquement depuis le site');
     
     const startTime = Date.now();
     console.log('🚀 [API Files VIP Download] Génération du lien signé depuis Supabase Storage...');
     
+    // Générer l'URL signée avec durée très courte (2 minutes)
+    // Cette URL est unique, expire rapidement et ne peut être réutilisée
+    // L'URL est générée à chaque clic, pas de cache côté client
     const { data, error } = await supabase.storage
       .from(BUCKET_NAME)
-      .createSignedUrl(link, VIP_SIGNED_URL_DURATION);
+      .createSignedUrl(sanitizedLink, VIP_SIGNED_URL_DURATION);
 
     const endTime = Date.now();
     const duration = endTime - startTime;

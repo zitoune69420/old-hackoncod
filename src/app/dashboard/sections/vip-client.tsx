@@ -1,7 +1,6 @@
 "use client";
 
-import React, { useMemo, useState, useCallback, useEffect } from "react";
-import { createClient } from "@supabase/supabase-js";
+import React, { useState, useCallback, useEffect, useMemo } from "react";
 import { Cheat } from "@/types/cheat";
 import {
   Table,
@@ -122,15 +121,7 @@ export function VipClient({ userRoles }: VipClientProps) {
   // Vérifier si l'utilisateur a accès aux cheats VIP
   const hasVipAccess = userRoles.isAdmin || userRoles.isVip || userRoles.isPartner;
 
-  // Créer le client Supabase côté client lors de l'ouverture de la page
-  const supabase = useMemo(() => {
-    return createClient(
-      process.env.SUPABASE_URL!,
-      process.env.SUPABASE_KEY!
-    );
-  }, []);
-
-  // Fonction pour charger les fichiers depuis la table SQL
+  // Fonction pour charger les fichiers depuis la table SQL via l'API
   const loadFiles = useCallback(async () => {
     if (!hasVipAccess) {
       setFiles([]);
@@ -139,19 +130,18 @@ export function VipClient({ userRoles }: VipClientProps) {
 
     setIsLoadingFiles(true);
     try {
-      const { data, error } = await supabase
-        .from("files")
-        .select("*")
-        .order("date_creation", { ascending: false });
-
-      if (error) {
-        console.error("Erreur lors de la récupération des fichiers:", error);
+      const response = await fetch('/api/files/vip');
+      
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
+        console.error("Erreur lors de la récupération des fichiers:", errorData.error);
         toast.error("Erreur lors du chargement des fichiers");
         setFiles([]);
         return;
       }
 
-      setFiles(data || []);
+      const data = await response.json();
+      setFiles(data.files || []);
     } catch (error) {
       console.error("Erreur lors du chargement des fichiers:", error);
       toast.error("Erreur lors du chargement des fichiers");
@@ -159,7 +149,7 @@ export function VipClient({ userRoles }: VipClientProps) {
     } finally {
       setIsLoadingFiles(false);
     }
-  }, [hasVipAccess, supabase]);
+  }, [hasVipAccess]);
 
   const loadVipCheats = useCallback(async () => {
     if (!hasVipAccess) {
