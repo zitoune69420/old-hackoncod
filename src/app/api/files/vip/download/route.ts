@@ -48,7 +48,7 @@ export async function GET(request: NextRequest) {
 
     // Sanitizer le lien pour éviter path traversal et injection
     // On garde le chemin complet mais on nettoie les caractères dangereux
-    let sanitizedLink = link
+    const sanitizedLink = link
       .replace(/\.\./g, '') // Supprimer les tentatives de path traversal
       .replace(/^\/+/, '') // Supprimer les slashes en début
       .trim();
