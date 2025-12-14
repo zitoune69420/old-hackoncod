@@ -3,11 +3,9 @@ import { getAllFiles, deleteFile, getFileById } from '@/lib/database';
 import { FileRecord } from '@/types/file';
 import { extname, basename } from 'path';
 import { auth } from '@/auth';
-import { hasRole } from '@/lib/roles';
+import { requireAdmin } from '@/lib/auth-utils';
 import { logSecurityEventAPI, SecurityActions } from '@/lib/security-logger';
 import { getSupabaseClient, SUPABASE_FILES_BUCKET } from '@/lib/supabase';
-
-const ADMIN_ROLE_ID = '1182229673405599744';
 
 // Types de fichiers autorisés
 const ALLOWED_MIME_TYPES = [
@@ -75,18 +73,17 @@ function validateFileType(buffer: Buffer, fileName: string): boolean {
   return false;
 }
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
-    const session = await auth();
+    console.log('📖 [API Admin Files] GET - Récupération de tous les fichiers');
     
-    if (!session?.user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    // Vérifier les droits admin
+    const adminCheck = await requireAdmin(request);
+    if (adminCheck) {
+      return adminCheck;
     }
 
-    const isAdmin = await hasRole(ADMIN_ROLE_ID);
-    if (!isAdmin) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-    }
+    const session = await auth();
 
     const files = await getAllFiles();
     return NextResponse.json({ files });
@@ -98,15 +95,17 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   try {
-    const session = await auth();
+    console.log('📝 [API Admin Files] POST - Upload d\'un fichier');
     
-    if (!session?.user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    // Vérifier les droits admin
+    const adminCheck = await requireAdmin(request);
+    if (adminCheck) {
+      return adminCheck;
     }
 
-    const isAdmin = await hasRole(ADMIN_ROLE_ID);
-    if (!isAdmin) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    const session = await auth();
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
     }
 
     const formData = await request.formData();
@@ -145,18 +144,45 @@ export async function POST(request: NextRequest) {
     const timestamp = Date.now();
     const fileName = `${timestamp}-${sanitizedFileName}`;
 
-    // Upload dans Supabase Storage
+    // Upload dans Supabase Storage (pas de dossier local)
+    console.log('📤 [API Admin Files] Upload vers Supabase Storage');
+    console.log('📦 [API Admin Files] Bucket:', SUPABASE_FILES_BUCKET);
+    // Ne pas logger l'URL Supabase (sécurité)
+    console.log('✅ [API Admin Files] Destination: Supabase Storage');
+    
     const supabase = getSupabaseClient();
-    const { error: uploadError } = await supabase.storage
+    const { error: uploadError, data: uploadData } = await supabase.storage
       .from(SUPABASE_FILES_BUCKET)
       .upload(fileName, buffer, {
         contentType: file.type || 'application/octet-stream',
         upsert: false,
       });
+    
+    if (!uploadError && uploadData) {
+      console.log('✅ [API Admin Files] Fichier uploadé avec succès dans Supabase Storage');
+      console.log('📋 [API Admin Files] Chemin dans le bucket:', uploadData.path);
+    }
 
     if (uploadError) {
       console.error("Error");
       return NextResponse.json({ error: 'Failed to upload file to storage' }, { status: 500 });
+    }
+
+    // Synchroniser avec la table SQL 'files'
+    const ext = extname(sanitizedFileName).replace(".", "");
+    const { error: insertError } = await supabase
+      .from("files")
+      .insert({
+        name: sanitizedFileName,
+        link: fileName,
+        extension: ext,
+        date_creation: new Date().toISOString()
+      });
+
+    if (insertError) {
+      console.error("Erreur lors de l'insertion dans la table files:", insertError);
+      // On ne retourne pas d'erreur car le fichier est déjà uploadé dans le bucket
+      // On log juste l'erreur pour debug
     }
 
     // Logger l'action admin
@@ -175,15 +201,17 @@ export async function POST(request: NextRequest) {
 
 export async function DELETE(request: NextRequest) {
   try {
-    const session = await auth();
+    console.log('🗑️ [API Admin Files] DELETE - Suppression d\'un fichier');
     
-    if (!session?.user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    // Vérifier les droits admin
+    const adminCheck = await requireAdmin(request);
+    if (adminCheck) {
+      return adminCheck;
     }
 
-    const isAdmin = await hasRole(ADMIN_ROLE_ID);
-    if (!isAdmin) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    const session = await auth();
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
     }
 
     const { searchParams } = new URL(request.url);
@@ -199,7 +227,21 @@ export async function DELETE(request: NextRequest) {
       return NextResponse.json({ error: 'Invalid file ID' }, { status: 400 });
     }
 
+    // Supprimer le fichier du bucket
     await deleteFile(sanitizedId);
+
+    // Synchroniser avec la table SQL 'files' - supprimer l'entrée correspondante
+    const supabase = getSupabaseClient();
+    const { error: deleteError } = await supabase
+      .from("files")
+      .delete()
+      .eq("link", sanitizedId);
+
+    if (deleteError) {
+      console.error("Erreur lors de la suppression dans la table files:", deleteError);
+      // On ne retourne pas d'erreur car le fichier est déjà supprimé du bucket
+      // On log juste l'erreur pour debug
+    }
 
     // Logger l'action admin
     await logSecurityEventAPI({

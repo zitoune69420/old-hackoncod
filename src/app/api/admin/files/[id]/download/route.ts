@@ -2,26 +2,21 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getFileById } from '@/lib/database';
 import { basename } from 'path';
 import { auth } from '@/auth';
-import { hasRole } from '@/lib/roles';
+import { requireAdmin } from '@/lib/auth-utils';
 import { getSupabaseClient, SUPABASE_FILES_BUCKET } from '@/lib/supabase';
-
-const ADMIN_ROLE_ID = '1182229673405599744';
 
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const session = await auth();
-    
-    if (!session?.user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    // Vérifier les droits admin
+    const adminCheck = await requireAdmin(request);
+    if (adminCheck) {
+      return adminCheck;
     }
 
-    const isAdmin = await hasRole(ADMIN_ROLE_ID);
-    if (!isAdmin) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-    }
+    const session = await auth();
 
     const { id } = await params;
     

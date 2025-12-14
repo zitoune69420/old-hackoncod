@@ -1,29 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/auth';
-import { hasRole } from '@/lib/roles';
-import { DISCORD_ROLES } from '@/lib/config/roles';
+import { requireAdmin } from '@/lib/auth-utils';
 import { getAllSuggestions, getArchivedSuggestions, archiveSuggestion } from '@/lib/database';
 
 export async function GET(request: NextRequest) {
   try {
-    const session = await auth();
+    console.log('📖 [API Admin Suggestions] GET - Récupération des suggestions');
     
-    if (!session?.user?.id) {
-      return NextResponse.json(
-        { error: 'Authentication required' },
-        { status: 401 }
-      );
+    // Vérifier les droits admin
+    const adminCheck = await requireAdmin(request);
+    if (adminCheck) {
+      return adminCheck;
     }
 
-    // Vérifier si l'utilisateur est admin
-    const isAdmin = await hasRole(DISCORD_ROLES.ADMIN);
-    
-    if (!isAdmin) {
-      return NextResponse.json(
-        { error: 'Admin access required' },
-        { status: 403 }
-      );
-    }
+    const session = await auth();
 
     const { searchParams } = new URL(request.url);
     const includeArchived = searchParams.get('archived') === 'true';
@@ -48,24 +38,15 @@ export async function GET(request: NextRequest) {
 
 export async function PATCH(request: NextRequest) {
   try {
-    const session = await auth();
+    console.log('✏️ [API Admin Suggestions] PATCH - Archive d\'une suggestion');
     
-    if (!session?.user?.id) {
-      return NextResponse.json(
-        { error: 'Authentication required' },
-        { status: 401 }
-      );
+    // Vérifier les droits admin
+    const adminCheck = await requireAdmin(request);
+    if (adminCheck) {
+      return adminCheck;
     }
 
-    // Vérifier si l'utilisateur est admin
-    const isAdmin = await hasRole(DISCORD_ROLES.ADMIN);
-    
-    if (!isAdmin) {
-      return NextResponse.json(
-        { error: 'Admin access required' },
-        { status: 403 }
-      );
-    }
+    const session = await auth();
 
     const body = await request.json();
     const { id, action } = body;

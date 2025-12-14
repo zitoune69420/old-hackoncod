@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/auth';
-import { hasRole } from '@/lib/roles';
-import { DISCORD_ROLES } from '@/lib/config/roles';
+import { requireAdmin } from '@/lib/auth-utils';
 
 interface DiscordEmbed {
   title?: string;
@@ -40,14 +39,12 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Vérifier si l'utilisateur est admin
-    const isAdmin = await hasRole(DISCORD_ROLES.ADMIN);
+    console.log('📨 [API Discord Send DM] POST - Envoi d\'un message DM');
     
-    if (!isAdmin) {
-      return NextResponse.json(
-        { error: 'Admin access required' },
-        { status: 403 }
-      );
+    // Vérifier les droits admin
+    const adminCheck = await requireAdmin(request);
+    if (adminCheck) {
+      return adminCheck;
     }
 
     const botToken = process.env.DISCORD_BOT_TOKEN;

@@ -36,6 +36,8 @@ const WEBHOOK_CONFIG = {
 
 export async function POST(request: NextRequest) {
   try {
+    console.log('📨 [API Discord Send Embed] POST - Envoi d\'un embed Discord');
+    
     const session = await auth();
     
     if (!session?.user?.id) {

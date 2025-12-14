@@ -1,23 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAllCheats, addCheat, updateCheat, deleteCheat } from '@/lib/database';
 import { auth } from '@/auth';
-import { hasRole } from '@/lib/roles';
+import { requireAdmin } from '@/lib/auth-utils';
 import { logSecurityEventAPI, SecurityActions } from '@/lib/security-logger';
 
-const ADMIN_ROLE_ID = '1182229673405599744';
-
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
-    const session = await auth();
+    console.log('📖 [API Admin Cheats] GET - Récupération de tous les cheats');
     
-    if (!session?.user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    // Vérifier les droits admin
+    const adminCheck = await requireAdmin(request);
+    if (adminCheck) {
+      return adminCheck;
     }
 
-    const isAdmin = await hasRole(ADMIN_ROLE_ID);
-    if (!isAdmin) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-    }
+    const session = await auth();
 
     const cheats = await getAllCheats();
     return NextResponse.json({ cheats });
@@ -32,15 +29,17 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   try {
-    const session = await auth();
+    console.log('📝 [API Admin Cheats] POST - Ajout d\'un cheat');
     
-    if (!session?.user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    // Vérifier les droits admin
+    const adminCheck = await requireAdmin(request);
+    if (adminCheck) {
+      return adminCheck;
     }
 
-    const isAdmin = await hasRole(ADMIN_ROLE_ID);
-    if (!isAdmin) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    const session = await auth();
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
     }
 
     const body = await request.json();
@@ -95,15 +94,17 @@ export async function POST(request: NextRequest) {
 
 export async function PUT(request: NextRequest) {
   try {
-    const session = await auth();
+    console.log('✏️ [API Admin Cheats] PUT - Mise à jour d\'un cheat');
     
-    if (!session?.user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    // Vérifier les droits admin
+    const adminCheck = await requireAdmin(request);
+    if (adminCheck) {
+      return adminCheck;
     }
 
-    const isAdmin = await hasRole(ADMIN_ROLE_ID);
-    if (!isAdmin) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    const session = await auth();
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
     }
 
     const body = await request.json();
@@ -166,15 +167,17 @@ export async function PUT(request: NextRequest) {
 
 export async function DELETE(request: NextRequest) {
   try {
-    const session = await auth();
+    console.log('🗑️ [API Admin Cheats] DELETE - Suppression d\'un cheat');
     
-    if (!session?.user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    // Vérifier les droits admin
+    const adminCheck = await requireAdmin(request);
+    if (adminCheck) {
+      return adminCheck;
     }
 
-    const isAdmin = await hasRole(ADMIN_ROLE_ID);
-    if (!isAdmin) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    const session = await auth();
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
     }
 
     const { searchParams } = new URL(request.url);

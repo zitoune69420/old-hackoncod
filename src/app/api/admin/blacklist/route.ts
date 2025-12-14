@@ -1,23 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSpecialUsers, addOrUpdateSpecialUser, removeSpecialUser } from '@/lib/database';
 import { auth } from '@/auth';
-import { hasRole } from '@/lib/roles';
+import { requireAdmin } from '@/lib/auth-utils';
 import { logSecurityEventAPI, SecurityActions } from '@/lib/security-logger';
 
-const ADMIN_ROLE_ID = '1182229673405599744';
-
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
-    const session = await auth();
+    console.log('📖 [API Admin Blacklist] GET - Récupération de tous les utilisateurs spéciaux');
     
-    if (!session?.user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    // Vérifier les droits admin
+    const adminCheck = await requireAdmin(request);
+    if (adminCheck) {
+      return adminCheck;
     }
 
-    const isAdmin = await hasRole(ADMIN_ROLE_ID);
-    if (!isAdmin) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-    }
+    const session = await auth();
 
     const users = await getSpecialUsers();
     return NextResponse.json({ users });
@@ -29,15 +26,17 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   try {
-    const session = await auth();
+    console.log('📝 [API Admin Blacklist] POST - Ajout/mise à jour d\'un utilisateur spécial');
     
-    if (!session?.user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    // Vérifier les droits admin
+    const adminCheck = await requireAdmin(request);
+    if (adminCheck) {
+      return adminCheck;
     }
 
-    const isAdmin = await hasRole(ADMIN_ROLE_ID);
-    if (!isAdmin) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    const session = await auth();
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
     }
 
     const body = await request.json();
@@ -99,15 +98,17 @@ export async function POST(request: NextRequest) {
 
 export async function DELETE(request: NextRequest) {
   try {
-    const session = await auth();
+    console.log('🗑️ [API Admin Blacklist] DELETE - Suppression d\'un utilisateur spécial');
     
-    if (!session?.user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    // Vérifier les droits admin
+    const adminCheck = await requireAdmin(request);
+    if (adminCheck) {
+      return adminCheck;
     }
 
-    const isAdmin = await hasRole(ADMIN_ROLE_ID);
-    if (!isAdmin) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    const session = await auth();
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
     }
 
     const { searchParams } = new URL(request.url);

@@ -34,6 +34,9 @@ export async function GET(request: NextRequest) {
     }
 
     console.log('Looking for file:', { rawId, decodedId, baseName, bucket: SUPABASE_FILES_BUCKET });
+    console.log('📦 [API Files Download] Bucket Supabase:', SUPABASE_FILES_BUCKET);
+    // Ne pas logger l'URL Supabase (sécurité)
+    console.log('✅ [API Files Download] Source: Supabase Storage');
 
     const supabase = getSupabaseClient();
 
@@ -140,9 +143,16 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'File not found' }, { status: 404 });
     }
 
-    return NextResponse.json({ url: data.signedUrl });
+    console.log('✅ [API Files Download] Lien signé généré depuis Supabase Storage');
+    console.log('✅ [API Files Download] Confirmation: Fichier vient de Supabase Storage, pas d\'un dossier local');
+    return NextResponse.json({ 
+      url: data.signedUrl,
+      source: 'supabase_storage',
+      bucket: SUPABASE_FILES_BUCKET,
+      expiresIn: 300 // 5 minutes
+    });
   } catch (error) {
-    console.error('Error');
+    console.error('💥 [API Files Download] Erreur:', error);
     return NextResponse.json({ error: 'Failed to resolve file URL' }, { status: 500 });
   }
 }

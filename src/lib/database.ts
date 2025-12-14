@@ -114,16 +114,50 @@ export async function getGames(): Promise<Game[]> {
 
 // Fonction pour récupérer les vidéos
 export async function getVideos(): Promise<Video[]> {
-  const sql = 'SELECT * FROM videos ORDER BY created_at DESC';
-  const [rows] = await pool.execute(sql);
-  return Array.isArray(rows) ? rows as Video[] : [];
+  try {
+    console.log('🎥 [Database] Récupération des videos depuis Supabase...');
+    const supabase = getSupabaseClient();
+    
+    const { data, error } = await supabase
+      .from('videos')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      console.error('❌ [Database] Erreur lors de la récupération des videos:', error);
+      return [];
+    }
+
+    console.log(`✅ [Database] ${data?.length || 0} videos récupérées`);
+    return data || [];
+  } catch (error) {
+    console.error('💥 [Database] Erreur générale getVideos:', error);
+    return [];
+  }
 }
 
 // Fonction pour récupérer les avis
 export async function getReviews(): Promise<any[]> {
-  const sql = 'SELECT * FROM avis ORDER BY date_created DESC';
-  const [rows] = await pool.execute(sql);
-  return Array.isArray(rows) ? rows : [];
+  try {
+    console.log('⭐ [Database] Récupération des reviews depuis Supabase...');
+    const supabase = getSupabaseClient();
+    
+    const { data, error } = await supabase
+      .from('avis')
+      .select('*')
+      .order('date_created', { ascending: false });
+
+    if (error) {
+      console.error('❌ [Database] Erreur lors de la récupération des reviews:', error);
+      return [];
+    }
+
+    console.log(`✅ [Database] ${data?.length || 0} reviews récupérées`);
+    return data || [];
+  } catch (error) {
+    console.error('💥 [Database] Erreur générale getReviews:', error);
+    return [];
+  }
 }
 
 // Fonction pour ajouter un avis
@@ -134,9 +168,26 @@ export async function addReview(review: { user_name: string; message: string; no
 
 // Fonction pour récupérer les discussions du forum
 export async function getDiscussions(): Promise<any[]> {
-  const sql = 'SELECT * FROM discussions ORDER BY created_at DESC';
-  const [rows] = await pool.execute(sql);
-  return Array.isArray(rows) ? rows : [];
+  try {
+    console.log('💬 [Database] Récupération des discussions depuis Supabase...');
+    const supabase = getSupabaseClient();
+    
+    const { data, error } = await supabase
+      .from('discussions')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      console.error('❌ [Database] Erreur lors de la récupération des discussions:', error);
+      return [];
+    }
+
+    console.log(`✅ [Database] ${data?.length || 0} discussions récupérées`);
+    return data || [];
+  } catch (error) {
+    console.error('💥 [Database] Erreur générale getDiscussions:', error);
+    return [];
+  }
 }
 
 // ===== FONCTIONS D'ADMINISTRATION DES CHEATS =====
@@ -303,9 +354,26 @@ export async function deleteVideo(id: number): Promise<void> {
 
 // Fonction pour récupérer tous les reviews (admin)
 export async function getAllReviews(): Promise<Review[]> {
-  const sql = 'SELECT * FROM avis ORDER BY id DESC';
-  const [rows] = await pool.execute(sql);
-  return Array.isArray(rows) ? rows as Review[] : [];
+  try {
+    console.log('⭐ [Database] Récupération de tous les reviews (admin) depuis Supabase...');
+    const supabase = getSupabaseClient();
+    
+    const { data, error } = await supabase
+      .from('avis')
+      .select('*')
+      .order('id', { ascending: false });
+
+    if (error) {
+      console.error('❌ [Database] Erreur lors de la récupération des reviews:', error);
+      return [];
+    }
+
+    console.log(`✅ [Database] ${data?.length || 0} reviews récupérées`);
+    return data || [];
+  } catch (error) {
+    console.error('💥 [Database] Erreur générale getAllReviews:', error);
+    return [];
+  }
 }
 
 // Fonction pour mettre à jour un review (admin)

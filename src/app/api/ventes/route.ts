@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { hasRole } from "@/lib/roles";
+import { requireAdmin } from "@/lib/auth-utils";
+import { validateAndSanitizeEmail, sanitizeString } from "@/lib/validation";
 import db from "@/lib/database";
 
 export async function GET(request: NextRequest) {
@@ -117,11 +119,12 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Non authentifié" }, { status: 401 });
     }
 
-    // Seuls les admins peuvent créer des ventes
-    const isAdmin = await hasRole('1182229673405599744');
+    console.log('📝 [API Ventes] POST - Création d\'une vente');
     
-    if (!isAdmin) {
-      return NextResponse.json({ error: "Seuls les administrateurs peuvent créer des ventes" }, { status: 403 });
+    // Seuls les admins peuvent créer des ventes
+    const adminCheck = await requireAdmin(request);
+    if (adminCheck) {
+      return adminCheck;
     }
 
     const body = await request.json();
@@ -134,7 +137,7 @@ export async function POST(request: NextRequest) {
       selled_by,
       buy_by,
       // Détails compte
-      email,
+      email: emailInput,
       login,
       old_mdp,
       new_mdp,
@@ -156,6 +159,9 @@ export async function POST(request: NextRequest) {
       help,
       review
     } = body;
+    
+    // Variable mutable pour l'email validé
+    let email = emailInput;
 
     // Validation des champs requis
     if (!title || !title.trim()) {
@@ -180,20 +186,33 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Limiter la longueur des champs texte
-    if (title.length > 255) {
-      return NextResponse.json({ error: "Title is too long (max 255 characters)" }, { status: 400 });
+    // Sanitization et validation des champs
+    const sanitizedTitle = sanitizeString(title, 255);
+    if (!sanitizedTitle || sanitizedTitle.length === 0) {
+      return NextResponse.json({ error: "Title is required and cannot be empty" }, { status: 400 });
     }
 
-    if (notes && notes.length > 1000) {
-      return NextResponse.json({ error: "Notes is too long (max 1000 characters)" }, { status: 400 });
+    const sanitizedNotes = notes ? sanitizeString(notes, 1000) : null;
+    
+    // Validation de l'email si type compte
+    if (type === 'compte' && email) {
+      const emailValidation = validateAndSanitizeEmail(email);
+      if (!emailValidation.valid) {
+        return NextResponse.json({ error: emailValidation.error || "Invalid email format" }, { status: 400 });
+      }
+      email = emailValidation.email!;
     }
+    
+    // Sanitization des autres champs texte
+    const sanitizedLogin = login ? sanitizeString(login, 255) : null;
+    const sanitizedSecret = secret ? sanitizeString(secret, 500) : null;
+    const sanitizedCheatKey = cheat_key ? sanitizeString(cheat_key, 255) : null;
 
     // Insérer la vente principale
     const [result] = await db.execute(`
       INSERT INTO ventes (title, price, price_without_benefit, selled_by, buy_by, notes, type)
       VALUES (?, ?, ?, ?, ?, ?, ?)
-    `, [title, price, price_without_benefit, selled_by, buy_by, notes, type]) as [any, any];
+    `, [sanitizedTitle, price, price_without_benefit, selled_by, buy_by, sanitizedNotes, type]) as [any, any];
 
     const venteId = result.insertId;
 
@@ -206,7 +225,7 @@ export async function POST(request: NextRequest) {
           total_games, total_skins, region
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `, [
-        venteId, email, login, old_mdp, new_mdp, secret, last_activity,
+        venteId, email, sanitizedLogin, old_mdp, new_mdp, sanitizedSecret, last_activity,
         balance, register_date, level, country, origin, two_fa ? 1 : 0,
         friends, total_games, total_skins, region
       ]);
@@ -214,7 +233,7 @@ export async function POST(request: NextRequest) {
       await db.execute(`
         INSERT INTO vente_cheat (ventes_id, cheat_key, link, help, review)
         VALUES (?, ?, ?, ?, ?)
-      `, [venteId, cheat_key, link, help, review ? 1 : 0]);
+      `, [venteId, sanitizedCheatKey, link, help, review ? 1 : 0]);
     }
 
     return NextResponse.json({ success: true, id: venteId });

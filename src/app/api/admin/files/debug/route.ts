@@ -1,35 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/auth';
-import { hasRole } from '@/lib/roles';
+import { requireAdmin } from '@/lib/auth-utils';
 import { getSupabaseClient, SUPABASE_FILES_BUCKET } from '@/lib/supabase';
-
-const ADMIN_ROLE_ID = '1182229673405599744';
 
 // Route de debug pour lister tous les fichiers du bucket Supabase
 export async function GET(request: NextRequest) {
   try {
-    const session = await auth();
+    console.log('🔍 [API Admin Files Debug] GET - Liste des fichiers du bucket');
     
-    if (!session?.user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    // Vérifier les droits admin
+    const adminCheck = await requireAdmin(request);
+    if (adminCheck) {
+      return adminCheck;
     }
 
-    const isAdmin = await hasRole(ADMIN_ROLE_ID);
-    if (!isAdmin) {
-      console.log('Debug route: User is not admin', {
-        userId: session.user.id,
-        userEmail: session.user.email,
-        adminRoleId: ADMIN_ROLE_ID
-      });
-      return NextResponse.json({ 
-        error: 'Forbidden',
-        debug: {
-          userId: session.user.id,
-          userEmail: session.user.email,
-          adminRoleId: ADMIN_ROLE_ID
-        }
-      }, { status: 403 });
-    }
+    const session = await auth();
 
     const supabase = getSupabaseClient();
 
@@ -41,9 +26,9 @@ export async function GET(request: NextRequest) {
       });
 
     if (listError) {
+      console.error('❌ [API Admin Files Debug] Erreur Supabase:', listError.message || 'Unknown error');
       return NextResponse.json({ 
         error: 'Failed to list files',
-        details: listError,
         bucket: SUPABASE_FILES_BUCKET
       }, { status: 500 });
     }
@@ -66,10 +51,13 @@ export async function GET(request: NextRequest) {
       folders: (list || []).filter((item) => item.name.endsWith('/')).map(f => f.name)
     });
   } catch (error) {
-    console.error('Error');
+    console.error('💥 [API Admin Files Debug] Erreur:', error instanceof Error ? error.message : 'Unknown error');
+    // Ne pas logger la stack trace en production
+    if (process.env.NODE_ENV === 'development' && error instanceof Error) {
+      console.error('💥 [API Admin Files Debug] Stack (dev only):', error.stack);
+    }
     return NextResponse.json({ 
-      error: 'Failed to list files',
-      details: error instanceof Error ? error.message : 'Unknown error'
+      error: 'Failed to list files'
     }, { status: 500 });
   }
 }

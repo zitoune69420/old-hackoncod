@@ -1,22 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSecurityLogs } from '@/lib/database';
 import { auth } from '@/auth';
-import { hasRole } from '@/lib/roles';
-
-const ADMIN_ROLE_ID = '1182229673405599744';
+import { requireAdmin } from '@/lib/auth-utils';
 
 export async function GET(request: NextRequest) {
   try {
-    const session = await auth();
+    console.log('📖 [API Admin Logs] GET - Récupération des logs de sécurité');
     
-    if (!session?.user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    // Vérifier les droits admin
+    const adminCheck = await requireAdmin(request);
+    if (adminCheck) {
+      return adminCheck;
     }
 
-    const isAdmin = await hasRole(ADMIN_ROLE_ID);
-    if (!isAdmin) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-    }
+    const session = await auth();
 
     const { searchParams } = new URL(request.url);
     const pageParam = searchParams.get('page');

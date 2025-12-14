@@ -7,6 +7,7 @@ import { getSupabaseClient, SUPABASE_FILES_BUCKET } from '@/lib/supabase';
 
 export async function GET(request: NextRequest) {
   try {
+    console.log('🔗 [API Cheats VIP Download] Requête reçue');
     const session = await auth();
 
     if (!session?.user?.id) {
@@ -34,8 +35,11 @@ export async function GET(request: NextRequest) {
     const rawId = searchParams.get('id');
 
     if (!rawId) {
+      console.log('❌ [API Cheats VIP Download] ID manquant');
       return NextResponse.json({ error: 'Missing file ID' }, { status: 400 });
     }
+
+    console.log('🔍 [API Cheats VIP Download] ID reçu:', rawId);
 
     // Décoder une éventuelle double-encodage (ex: %2520 -> %20 -> espace)
     let decodedId = rawId;
@@ -55,6 +59,10 @@ export async function GET(request: NextRequest) {
     }
 
     const supabase = getSupabaseClient();
+    
+    console.log('📦 [API Cheats VIP Download] Bucket Supabase:', SUPABASE_FILES_BUCKET);
+    // Ne pas logger l'URL Supabase (sécurité)
+    console.log('✅ [API Cheats VIP Download] Source: Supabase Storage (pas de dossier local)');
 
     const { data: list, error: listError } = await supabase.storage
       .from(SUPABASE_FILES_BUCKET)
@@ -69,9 +77,13 @@ export async function GET(request: NextRequest) {
       console.log(`Attempting direct VIP access with filename: "${baseName}"`);
       const storageKey = baseName;
       
+      // Durée très courte pour VIP (2 minutes) pour éviter la réutilisation
+      const VIP_SIGNED_URL_DURATION = 60 * 2; // 2 minutes
+      console.log(`🔗 [API Cheats VIP Download] Génération lien signé (${VIP_SIGNED_URL_DURATION}s) pour: ${storageKey}`);
+      
       const { data, error } = await supabase.storage
         .from(SUPABASE_FILES_BUCKET)
-        .createSignedUrl(storageKey, 60 * 10);
+        .createSignedUrl(storageKey, VIP_SIGNED_URL_DURATION);
       
       if (error || !data?.signedUrl) {
         console.error('Direct VIP access failed:', error);
@@ -89,9 +101,13 @@ export async function GET(request: NextRequest) {
       console.log(`Bucket "${SUPABASE_FILES_BUCKET}" appears empty. Attempting direct VIP access with filename: "${baseName}"`);
       const storageKey = baseName;
       
+      // Durée très courte pour VIP (2 minutes) pour éviter la réutilisation
+      const VIP_SIGNED_URL_DURATION = 60 * 2; // 2 minutes
+      console.log(`🔗 [API Cheats VIP Download] Génération lien signé (${VIP_SIGNED_URL_DURATION}s) pour: ${storageKey}`);
+      
       const { data, error } = await supabase.storage
         .from(SUPABASE_FILES_BUCKET)
-        .createSignedUrl(storageKey, 60 * 10);
+        .createSignedUrl(storageKey, VIP_SIGNED_URL_DURATION);
       
       if (error || !data?.signedUrl) {
         console.error('Direct VIP access failed:', error);
@@ -114,9 +130,13 @@ export async function GET(request: NextRequest) {
       console.log(`Attempting direct VIP access with filename: "${baseName}"`);
       const storageKey = baseName;
       
+      // Durée très courte pour VIP (2 minutes) pour éviter la réutilisation
+      const VIP_SIGNED_URL_DURATION = 60 * 2; // 2 minutes
+      console.log(`🔗 [API Cheats VIP Download] Génération lien signé (${VIP_SIGNED_URL_DURATION}s) pour: ${storageKey}`);
+      
       const { data, error } = await supabase.storage
         .from(SUPABASE_FILES_BUCKET)
-        .createSignedUrl(storageKey, 60 * 10);
+        .createSignedUrl(storageKey, VIP_SIGNED_URL_DURATION);
       
       if (error || !data?.signedUrl) {
         return NextResponse.json({ error: 'File not found' }, { status: 404 });
@@ -127,17 +147,34 @@ export async function GET(request: NextRequest) {
 
     const storageKey = match.name;
 
+    // Durée très courte pour VIP (2 minutes) pour éviter la réutilisation
+    const VIP_SIGNED_URL_DURATION = 60 * 2; // 2 minutes
+    console.log(`🔗 [API Cheats VIP Download] Génération lien signé (${VIP_SIGNED_URL_DURATION}s) pour: ${storageKey}`);
+    
     const { data, error } = await supabase.storage
       .from(SUPABASE_FILES_BUCKET)
-      .createSignedUrl(storageKey, 60 * 10); // 10 minutes pour VIP
+      .createSignedUrl(storageKey, VIP_SIGNED_URL_DURATION);
 
     if (error || !data?.signedUrl) {
       return NextResponse.json({ error: 'File not found' }, { status: 404 });
     }
 
-    return NextResponse.json({ url: data.signedUrl });
+    console.log('✅ [API Cheats VIP Download] Lien signé généré avec succès depuis Supabase Storage');
+    console.log('🔗 [API Cheats VIP Download] URL (tronquée):', data.signedUrl.substring(0, 50) + '...');
+    console.log('✅ [API Cheats VIP Download] Confirmation: Fichier vient de Supabase Storage, pas d\'un dossier local');
+    console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+    return NextResponse.json({ 
+      url: data.signedUrl,
+      source: 'supabase_storage',
+      bucket: SUPABASE_FILES_BUCKET,
+      expiresIn: VIP_SIGNED_URL_DURATION
+    });
   } catch (error) {
-    console.error('Error');
+    console.error('💥 [API Cheats VIP Download] Erreur générale:', error instanceof Error ? error.message : 'Unknown error');
+    // Ne pas logger la stack trace en production
+    if (process.env.NODE_ENV === 'development' && error instanceof Error) {
+      console.error('💥 [API Cheats VIP Download] Stack (dev only):', error.stack);
+    }
     return NextResponse.json(
       { error: 'Failed to generate VIP download URL' },
       { status: 500 }

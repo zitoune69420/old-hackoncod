@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState, useCallback, useEffect } from "react";
+import { createClient } from "@supabase/supabase-js";
 import { Cheat } from "@/types/cheat";
 import {
   Table,
@@ -94,6 +95,15 @@ function useVipCheatsCache() {
   return { getCachedCheats, setCachedCheats, clearCache };
 }
 
+// Interface pour les fichiers de la table SQL
+interface FileFromDB {
+  id: number;
+  name: string;
+  link: string;
+  extension: string;
+  date_creation: string;
+}
+
 export function VipClient({ userRoles }: VipClientProps) {
   const t = useTranslations("vip");
   const [searchQuery, setSearchQuery] = useState("");
@@ -101,7 +111,9 @@ export function VipClient({ userRoles }: VipClientProps) {
   const [sortOrder, setSortOrder] = useState<SortOrder>("asc");
   const [currentPage, setCurrentPage] = useState(1);
   const [vipCheats, setVipCheats] = useState<Cheat[]>([]);
+  const [files, setFiles] = useState<FileFromDB[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [isLoadingFiles, setIsLoadingFiles] = useState(false);
   
   const itemsPerPage = 10;
   const debouncedSearchQuery = useDebounce(searchQuery, 300);
@@ -109,6 +121,45 @@ export function VipClient({ userRoles }: VipClientProps) {
 
   // Vérifier si l'utilisateur a accès aux cheats VIP
   const hasVipAccess = userRoles.isAdmin || userRoles.isVip || userRoles.isPartner;
+
+  // Créer le client Supabase côté client lors de l'ouverture de la page
+  const supabase = useMemo(() => {
+    return createClient(
+      process.env.SUPABASE_URL!,
+      process.env.SUPABASE_KEY!
+    );
+  }, []);
+
+  // Fonction pour charger les fichiers depuis la table SQL
+  const loadFiles = useCallback(async () => {
+    if (!hasVipAccess) {
+      setFiles([]);
+      return;
+    }
+
+    setIsLoadingFiles(true);
+    try {
+      const { data, error } = await supabase
+        .from("files")
+        .select("*")
+        .order("date_creation", { ascending: false });
+
+      if (error) {
+        console.error("Erreur lors de la récupération des fichiers:", error);
+        toast.error("Erreur lors du chargement des fichiers");
+        setFiles([]);
+        return;
+      }
+
+      setFiles(data || []);
+    } catch (error) {
+      console.error("Erreur lors du chargement des fichiers:", error);
+      toast.error("Erreur lors du chargement des fichiers");
+      setFiles([]);
+    } finally {
+      setIsLoadingFiles(false);
+    }
+  }, [hasVipAccess, supabase]);
 
   const loadVipCheats = useCallback(async () => {
     if (!hasVipAccess) {
@@ -143,7 +194,8 @@ export function VipClient({ userRoles }: VipClientProps) {
 
   useEffect(() => {
     loadVipCheats();
-  }, [loadVipCheats]);
+    loadFiles();
+  }, [loadVipCheats, loadFiles]);
 
   const handleDownloadClick = useCallback(async (cheat: Cheat) => {
     // Fonction utilitaire pour extraire l'ID de fichier depuis le lien
@@ -266,8 +318,43 @@ export function VipClient({ userRoles }: VipClientProps) {
   const handleRefresh = useCallback(() => {
     clearCache();
     loadVipCheats();
+    loadFiles();
     toast.success(t("toasts.cacheCleared"));
-  }, [clearCache, loadVipCheats, t]);
+  }, [clearCache, loadVipCheats, loadFiles, t]);
+
+  // Fonction pour télécharger un fichier
+  const handleFileDownload = useCallback(async (file: FileFromDB) => {
+    try {
+      console.log('📥 [VIP Client] Téléchargement fichier:', file.name);
+      console.log('🔗 [VIP Client] Lien:', file.link);
+      
+      // Utiliser l'API pour générer un lien signé avec durée courte
+      const response = await fetch(`/api/files/vip/download?link=${encodeURIComponent(file.link)}`);
+      
+      if (!response.ok) {
+        if (response.status === 401 || response.status === 403) {
+          toast.error("Accès VIP requis");
+        } else {
+          toast.error("Erreur lors du téléchargement");
+        }
+        console.error('❌ [VIP Client] Erreur API:', response.status, response.statusText);
+        return;
+      }
+
+      const data = await response.json();
+      if (data.url) {
+        console.log('✅ [VIP Client] Lien signé généré, ouverture...');
+        window.open(data.url, "_blank", "noopener,noreferrer");
+        toast.success(t("toasts.downloadStarted"));
+      } else {
+        console.error('❌ [VIP Client] Pas d\'URL dans la réponse');
+        toast.error("Erreur lors du téléchargement");
+      }
+    } catch (error) {
+      console.error("💥 [VIP Client] Erreur lors du téléchargement:", error);
+      toast.error("Erreur lors du téléchargement");
+    }
+  }, [t]);
 
   // Si l'utilisateur n'a pas accès VIP
   if (!hasVipAccess) {
@@ -490,6 +577,73 @@ export function VipClient({ userRoles }: VipClientProps) {
           )}
         </>
       )}
+
+      {/* Section des fichiers */}
+      <div className="space-y-4 mt-8">
+        <h2 className="text-2xl font-bold">Fichiers disponibles</h2>
+        {isLoadingFiles ? (
+          <div className="space-y-4">
+            {[...Array(5)].map((_, i) => (
+              <div key={i} className="flex items-center space-x-4">
+                <Skeleton className="h-12 w-12" />
+                <div className="space-y-2">
+                  <Skeleton className="h-4 w-[250px]" />
+                  <Skeleton className="h-4 w-[200px]" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="rounded-md">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>ID</TableHead>
+                  <TableHead>Nom</TableHead>
+                  <TableHead>Lien</TableHead>
+                  <TableHead>Extension</TableHead>
+                  <TableHead>Date de création</TableHead>
+                  <TableHead>Télécharger</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {files.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={6} className="text-center py-8">
+                      <div className="flex flex-col items-center gap-2">
+                        <p className="text-muted-foreground">Aucun fichier disponible</p>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  files.map((file) => (
+                    <TableRow key={file.id}>
+                      <TableCell>{file.id}</TableCell>
+                      <TableCell>{file.name}</TableCell>
+                      <TableCell className="max-w-xs truncate">{file.link}</TableCell>
+                      <TableCell>{file.extension}</TableCell>
+                      <TableCell>
+                        {new Date(file.date_creation).toLocaleDateString("fr-FR")}
+                      </TableCell>
+                      <TableCell>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleFileDownload(file)}
+                          className="flex items-center gap-2"
+                        >
+                          <ArrowDownTrayIcon className="h-4 w-4" />
+                          Télécharger
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
