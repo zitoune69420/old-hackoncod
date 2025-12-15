@@ -6,7 +6,7 @@ import { DISCORD_ROLES } from '@/lib/config/roles';
 import { basename } from 'path';
 
 // Durée très courte pour les liens VIP (2 minutes) pour éviter la réutilisation
-const VIP_SIGNED_URL_DURATION = 60 * 2; // 2 minutes
+const VIP_SIGNED_URL_DURATION = 10; // 2 minutes
 
 export async function GET(request: NextRequest) {
   try {
