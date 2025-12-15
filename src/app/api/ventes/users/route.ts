@@ -47,7 +47,9 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(availableUsers);
   } catch (error) {
-    console.error("Error");
+    if (process.env.NODE_ENV === 'development' && error instanceof Error) {
+      console.error('Failed to fetch users:', error.message);
+    }
     return NextResponse.json(
       { error: "Erreur interne du serveur" },
       { status: 500 }

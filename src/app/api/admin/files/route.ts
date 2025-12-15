@@ -75,8 +75,6 @@ function validateFileType(buffer: Buffer, fileName: string): boolean {
 
 export async function GET(request: NextRequest) {
   try {
-    console.log('📖 [API Admin Files] GET - Récupération de tous les fichiers');
-    
     // Vérifier les droits admin
     const adminCheck = await requireAdmin(request);
     if (adminCheck) {
@@ -88,15 +86,15 @@ export async function GET(request: NextRequest) {
     const files = await getAllFiles();
     return NextResponse.json({ files });
   } catch (error) {
-    console.error("Error");
+    if (process.env.NODE_ENV === 'development' && error instanceof Error) {
+      console.error('Failed to fetch files:', error.message);
+    }
     return NextResponse.json({ error: 'Failed to fetch files' }, { status: 500 });
   }
 }
 
 export async function POST(request: NextRequest) {
   try {
-    console.log('📝 [API Admin Files] POST - Upload d\'un fichier');
-    
     // Vérifier les droits admin
     const adminCheck = await requireAdmin(request);
     if (adminCheck) {
@@ -145,11 +143,6 @@ export async function POST(request: NextRequest) {
     const fileName = `${timestamp}-${sanitizedFileName}`;
 
     // Upload dans Supabase Storage (pas de dossier local)
-    console.log('📤 [API Admin Files] Upload vers Supabase Storage');
-    console.log('📦 [API Admin Files] Bucket:', SUPABASE_FILES_BUCKET);
-    // Ne pas logger l'URL Supabase (sécurité)
-    console.log('✅ [API Admin Files] Destination: Supabase Storage');
-    
     const supabase = getSupabaseClient();
     const { error: uploadError, data: uploadData } = await supabase.storage
       .from(SUPABASE_FILES_BUCKET)
@@ -158,13 +151,10 @@ export async function POST(request: NextRequest) {
         upsert: false,
       });
     
-    if (!uploadError && uploadData) {
-      console.log('✅ [API Admin Files] Fichier uploadé avec succès dans Supabase Storage');
-      console.log('📋 [API Admin Files] Chemin dans le bucket:', uploadData.path);
-    }
-
     if (uploadError) {
-      console.error("Error");
+      if (process.env.NODE_ENV === 'development') {
+        console.error('Failed to upload file:', uploadError.message);
+      }
       return NextResponse.json({ error: 'Failed to upload file to storage' }, { status: 500 });
     }
 
@@ -179,10 +169,8 @@ export async function POST(request: NextRequest) {
         date_creation: new Date().toISOString()
       });
 
-    if (insertError) {
-      console.error("Erreur lors de l'insertion dans la table files:", insertError);
-      // On ne retourne pas d'erreur car le fichier est déjà uploadé dans le bucket
-      // On log juste l'erreur pour debug
+    if (insertError && process.env.NODE_ENV === 'development') {
+      console.error('Failed to insert file record:', insertError.message);
     }
 
     // Logger l'action admin
@@ -194,15 +182,15 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ message: 'File uploaded successfully' }, { status: 201 });
   } catch (error) {
-    console.error("Error");
+    if (process.env.NODE_ENV === 'development' && error instanceof Error) {
+      console.error('Failed to upload file:', error.message);
+    }
     return NextResponse.json({ error: 'Failed to upload file' }, { status: 500 });
   }
 }
 
 export async function DELETE(request: NextRequest) {
   try {
-    console.log('🗑️ [API Admin Files] DELETE - Suppression d\'un fichier');
-    
     // Vérifier les droits admin
     const adminCheck = await requireAdmin(request);
     if (adminCheck) {
@@ -237,10 +225,8 @@ export async function DELETE(request: NextRequest) {
       .delete()
       .eq("link", sanitizedId);
 
-    if (deleteError) {
-      console.error("Erreur lors de la suppression dans la table files:", deleteError);
-      // On ne retourne pas d'erreur car le fichier est déjà supprimé du bucket
-      // On log juste l'erreur pour debug
+    if (deleteError && process.env.NODE_ENV === 'development') {
+      console.error('Failed to delete file record:', deleteError.message);
     }
 
     // Logger l'action admin
@@ -252,7 +238,9 @@ export async function DELETE(request: NextRequest) {
 
     return NextResponse.json({ message: 'File deleted successfully' });
   } catch (error) {
-    console.error("Error");
+    if (process.env.NODE_ENV === 'development' && error instanceof Error) {
+      console.error('Failed to delete file:', error.message);
+    }
     return NextResponse.json({ error: 'Failed to delete file' }, { status: 500 });
   }
 }

@@ -37,7 +37,9 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({ cheats: vipCheats });
   } catch (error) {
-    console.error("Error");
+    if (process.env.NODE_ENV === 'development' && error instanceof Error) {
+      console.error('Failed to fetch VIP cheats:', error.message);
+    }
     return NextResponse.json(
       { error: 'Failed to fetch VIP cheats' },
       { status: 500 }

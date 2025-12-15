@@ -24,7 +24,9 @@ export async function GET(request: NextRequest) {
 
     // Vérifier que la base de données est accessible
     if (!db) {
-      console.error("Error");
+      if (process.env.NODE_ENV === 'development') {
+        console.error('Database not configured');
+      }
       return NextResponse.json({ error: "Erreur de configuration de la base de données" }, { status: 500 });
     }
 
@@ -104,7 +106,9 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(ventesWithDetails);
   } catch (error) {
-    console.error("Error");
+    if (process.env.NODE_ENV === 'development' && error instanceof Error) {
+      console.error('Failed to fetch ventes:', error.message);
+    }
     return NextResponse.json(
       { error: "Erreur interne du serveur" },
       { status: 500 }
@@ -119,8 +123,6 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Non authentifié" }, { status: 401 });
     }
 
-    console.log('📝 [API Ventes] POST - Création d\'une vente');
-    
     // Seuls les admins peuvent créer des ventes
     const adminCheck = await requireAdmin(request);
     if (adminCheck) {
@@ -238,7 +240,9 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true, id: venteId });
   } catch (error) {
-    console.error("Error");
+    if (process.env.NODE_ENV === 'development' && error instanceof Error) {
+      console.error('Failed to create vente:', error.message);
+    }
     return NextResponse.json(
       { error: "Erreur interne du serveur" },
       { status: 500 }

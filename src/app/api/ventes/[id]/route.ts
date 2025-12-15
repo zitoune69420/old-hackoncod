@@ -106,7 +106,9 @@ export async function GET(
       cheat
     });
   } catch (error) {
-    console.error("Error");
+    if (process.env.NODE_ENV === 'development' && error instanceof Error) {
+      console.error('Failed to fetch vente:', error.message);
+    }
     return NextResponse.json(
       { error: "Erreur interne du serveur" },
       { status: 500 }
@@ -124,8 +126,6 @@ export async function PUT(
       return NextResponse.json({ error: "Non authentifié" }, { status: 401 });
     }
 
-    console.log('✏️ [API Ventes] PUT - Mise à jour d\'une vente');
-    
     // Seuls les admins peuvent modifier des ventes
     const adminCheck = await requireAdmin(request);
     if (adminCheck) {
@@ -272,8 +272,6 @@ export async function DELETE(
       return NextResponse.json({ error: "Non authentifié" }, { status: 401 });
     }
 
-    console.log('🗑️ [API Ventes] DELETE - Suppression d\'une vente');
-    
     // Seuls les admins peuvent supprimer des ventes
     const adminCheck = await requireAdmin(request);
     if (adminCheck) {

@@ -9,8 +9,6 @@ import { basename, extname } from 'path';
 
 export async function GET(request: NextRequest) {
   try {
-    console.log('📖 [API Admin Cheats] GET - Récupération de tous les cheats');
-    
     // Vérifier les droits admin
     const adminCheck = await requireAdmin(request);
     if (adminCheck) {
@@ -22,7 +20,9 @@ export async function GET(request: NextRequest) {
     const cheats = await getAllCheats();
     return NextResponse.json({ cheats });
   } catch (error) {
-    console.error("Error");
+    if (process.env.NODE_ENV === 'development' && error instanceof Error) {
+      console.error('Failed to fetch cheats:', error.message);
+    }
     return NextResponse.json(
       { error: 'Failed to fetch cheats' },
       { status: 500 }
@@ -32,8 +32,6 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    console.log('📝 [API Admin Cheats] POST - Ajout d\'un cheat');
-    
     // Vérifier les droits admin
     const adminCheck = await requireAdmin(request);
     if (adminCheck) {
@@ -99,9 +97,6 @@ export async function POST(request: NextRequest) {
     // Générer un nom de fichier unique (à la racine du bucket)
     const timestamp = Date.now();
     const fileName = `${timestamp}-${sanitizedFileName}`;
-
-    console.log('📤 [API Admin Cheats] Upload du fichier vers Supabase Storage');
-    console.log('📦 [API Admin Cheats] Bucket:', SUPABASE_FILES_BUCKET);
     
     const supabase = getSupabaseClient();
     const { error: uploadError, data: uploadData } = await supabase.storage
@@ -112,7 +107,9 @@ export async function POST(request: NextRequest) {
       });
     
     if (uploadError) {
-      console.error('❌ [API Admin Cheats] Erreur upload:', uploadError);
+      if (process.env.NODE_ENV === 'development') {
+        console.error('Failed to upload file:', uploadError.message);
+      }
       return NextResponse.json(
         { error: 'Failed to upload file to storage' },
         { status: 500 }
@@ -125,8 +122,6 @@ export async function POST(request: NextRequest) {
         { status: 500 }
       );
     }
-
-    console.log('✅ [API Admin Cheats] Fichier uploadé avec succès:', uploadData.path);
 
     // Utiliser le chemin du fichier uploadé comme lien
     const fileLink = uploadData.path;
@@ -153,7 +148,9 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true, message: 'Cheat added successfully' });
   } catch (error) {
-    console.error('💥 [API Admin Cheats] Erreur:', error instanceof Error ? error.message : 'Unknown error');
+    if (process.env.NODE_ENV === 'development' && error instanceof Error) {
+      console.error('Failed to add cheat:', error.message);
+    }
     return NextResponse.json(
       { error: 'Failed to add cheat' },
       { status: 500 }
@@ -163,8 +160,6 @@ export async function POST(request: NextRequest) {
 
 export async function PUT(request: NextRequest) {
   try {
-    console.log('✏️ [API Admin Cheats] PUT - Mise à jour d\'un cheat');
-    
     // Vérifier les droits admin
     const adminCheck = await requireAdmin(request);
     if (adminCheck) {
@@ -226,7 +221,9 @@ export async function PUT(request: NextRequest) {
 
     return NextResponse.json({ success: true, message: 'Cheat updated successfully' });
   } catch (error) {
-    console.error("Error");
+    if (process.env.NODE_ENV === 'development' && error instanceof Error) {
+      console.error('Failed to update cheat:', error.message);
+    }
     return NextResponse.json(
       { error: 'Failed to update cheat' },
       { status: 500 }
@@ -236,8 +233,6 @@ export async function PUT(request: NextRequest) {
 
 export async function DELETE(request: NextRequest) {
   try {
-    console.log('🗑️ [API Admin Cheats] DELETE - Suppression d\'un cheat');
-    
     // Vérifier les droits admin
     const adminCheck = await requireAdmin(request);
     if (adminCheck) {
@@ -281,20 +276,15 @@ export async function DELETE(request: NextRequest) {
       const isUploadedFile = !cheatData.link.startsWith('http://') && !cheatData.link.startsWith('https://');
       
       if (isUploadedFile) {
-        console.log('🗑️ [API Admin Cheats] Suppression du fichier associé:', cheatData.link);
         const supabase = getSupabaseClient();
         const { error: deleteFileError } = await supabase.storage
           .from(SUPABASE_FILES_BUCKET)
           .remove([cheatData.link]);
 
-        if (deleteFileError) {
-          console.error('⚠️ [API Admin Cheats] Erreur lors de la suppression du fichier:', deleteFileError.message || 'Unknown error');
-          // On continue quand même la suppression du cheat en base
-        } else {
-          console.log('✅ [API Admin Cheats] Fichier supprimé avec succès:', cheatData.link);
+        if (deleteFileError && process.env.NODE_ENV === 'development') {
+          console.error('Failed to delete file:', deleteFileError.message);
         }
-      } else {
-        console.log('ℹ️ [API Admin Cheats] Le lien est une URL externe, pas de suppression de fichier');
+        // On continue quand même la suppression du cheat en base
       }
     }
 
@@ -310,7 +300,9 @@ export async function DELETE(request: NextRequest) {
 
     return NextResponse.json({ success: true, message: 'Cheat deleted successfully' });
   } catch (error) {
-    console.error('💥 [API Admin Cheats] Erreur:', error instanceof Error ? error.message : 'Unknown error');
+    if (process.env.NODE_ENV === 'development' && error instanceof Error) {
+      console.error('Failed to delete cheat:', error.message);
+    }
     return NextResponse.json(
       { error: 'Failed to delete cheat' },
       { status: 500 }

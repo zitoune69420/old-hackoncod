@@ -7,8 +7,6 @@ import { logSecurityEventAPI, SecurityActions } from '@/lib/security-logger';
 
 export async function GET(request: NextRequest) {
   try {
-    console.log('📖 [API Admin Reviews] GET - Récupération de tous les reviews');
-    
     // Vérifier les droits admin
     const adminCheck = await requireAdmin(request);
     if (adminCheck) {
@@ -20,15 +18,15 @@ export async function GET(request: NextRequest) {
     const reviews = await getAllReviews();
     return NextResponse.json({ reviews });
   } catch (error) {
-    console.error("Error");
+    if (process.env.NODE_ENV === 'development' && error instanceof Error) {
+      console.error('Failed to fetch reviews:', error.message);
+    }
     return NextResponse.json({ error: 'Failed to fetch reviews' }, { status: 500 });
   }
 }
 
 export async function PUT(request: NextRequest) {
   try {
-    console.log('✏️ [API Admin Reviews] PUT - Mise à jour d\'un review');
-    
     // Vérifier les droits admin
     const adminCheck = await requireAdmin(request);
     if (adminCheck) {
@@ -70,15 +68,15 @@ export async function PUT(request: NextRequest) {
 
     return NextResponse.json({ message: 'Review updated successfully' });
   } catch (error) {
-    console.error("Error");
+    if (process.env.NODE_ENV === 'development' && error instanceof Error) {
+      console.error('Failed to update review:', error.message);
+    }
     return NextResponse.json({ error: 'Failed to update review' }, { status: 500 });
   }
 }
 
 export async function DELETE(request: NextRequest) {
   try {
-    console.log('🗑️ [API Admin Reviews] DELETE - Suppression d\'un review');
-    
     // Vérifier les droits admin
     const adminCheck = await requireAdmin(request);
     if (adminCheck) {
@@ -108,7 +106,9 @@ export async function DELETE(request: NextRequest) {
 
     return NextResponse.json({ message: 'Review deleted successfully' });
   } catch (error) {
-    console.error("Error");
+    if (process.env.NODE_ENV === 'development' && error instanceof Error) {
+      console.error('Failed to delete review:', error.message);
+    }
     return NextResponse.json({ error: 'Failed to delete review' }, { status: 500 });
   }
 }

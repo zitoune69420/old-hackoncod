@@ -6,8 +6,6 @@ import { logSecurityEventAPI, SecurityActions } from '@/lib/security-logger';
 
 export async function GET(request: NextRequest) {
   try {
-    console.log('📖 [API Admin Blacklist] GET - Récupération de tous les utilisateurs spéciaux');
-    
     // Vérifier les droits admin
     const adminCheck = await requireAdmin(request);
     if (adminCheck) {
@@ -19,15 +17,15 @@ export async function GET(request: NextRequest) {
     const users = await getSpecialUsers();
     return NextResponse.json({ users });
   } catch (error) {
-    console.error("Error");
+    if (process.env.NODE_ENV === 'development' && error instanceof Error) {
+      console.error('Failed to fetch special users:', error.message);
+    }
     return NextResponse.json({ error: 'Failed to fetch special users' }, { status: 500 });
   }
 }
 
 export async function POST(request: NextRequest) {
   try {
-    console.log('📝 [API Admin Blacklist] POST - Ajout/mise à jour d\'un utilisateur spécial');
-    
     // Vérifier les droits admin
     const adminCheck = await requireAdmin(request);
     if (adminCheck) {
@@ -88,7 +86,9 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true, message: 'User added/updated successfully' });
   } catch (error) {
-    console.error("Error");
+    if (process.env.NODE_ENV === 'development' && error instanceof Error) {
+      console.error('Failed to add/update user:', error.message);
+    }
     return NextResponse.json(
       { error: 'Failed to add/update user' },
       { status: 500 }
@@ -98,8 +98,6 @@ export async function POST(request: NextRequest) {
 
 export async function DELETE(request: NextRequest) {
   try {
-    console.log('🗑️ [API Admin Blacklist] DELETE - Suppression d\'un utilisateur spécial');
-    
     // Vérifier les droits admin
     const adminCheck = await requireAdmin(request);
     if (adminCheck) {
@@ -142,7 +140,9 @@ export async function DELETE(request: NextRequest) {
 
     return NextResponse.json({ success: true, message: 'User removed successfully' });
   } catch (error) {
-    console.error("Error");
+    if (process.env.NODE_ENV === 'development' && error instanceof Error) {
+      console.error('Failed to remove user:', error.message);
+    }
     return NextResponse.json(
       { error: 'Failed to remove user' },
       { status: 500 }

@@ -253,7 +253,6 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
         const response = await getAllCheats();
         setCheats(response);
       } catch (error) {
-        console.error("Error"); // Debug log
         toast.error(t("toasts.errorAdding"));
       } finally {
         setIsLoadingAdd(false);

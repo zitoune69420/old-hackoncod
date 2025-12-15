@@ -5,8 +5,6 @@ import { getAllSuggestions, getArchivedSuggestions, archiveSuggestion } from '@/
 
 export async function GET(request: NextRequest) {
   try {
-    console.log('📖 [API Admin Suggestions] GET - Récupération des suggestions');
-    
     // Vérifier les droits admin
     const adminCheck = await requireAdmin(request);
     if (adminCheck) {
@@ -28,7 +26,9 @@ export async function GET(request: NextRequest) {
     });
 
   } catch (error) {
-    console.error("Error");
+    if (process.env.NODE_ENV === 'development' && error instanceof Error) {
+      console.error('Failed to fetch suggestions:', error.message);
+    }
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }
@@ -38,8 +38,6 @@ export async function GET(request: NextRequest) {
 
 export async function PATCH(request: NextRequest) {
   try {
-    console.log('✏️ [API Admin Suggestions] PATCH - Archive d\'une suggestion');
-    
     // Vérifier les droits admin
     const adminCheck = await requireAdmin(request);
     if (adminCheck) {
@@ -80,7 +78,9 @@ export async function PATCH(request: NextRequest) {
     );
 
   } catch (error) {
-    console.error("Error");
+    if (process.env.NODE_ENV === 'development' && error instanceof Error) {
+      console.error('Failed to archive suggestion:', error.message);
+    }
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }

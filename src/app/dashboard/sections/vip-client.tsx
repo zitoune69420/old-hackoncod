@@ -68,7 +68,6 @@ function useVipCheatsCache() {
         }
       }
     } catch (error) {
-      console.error("Error");
       localStorage.removeItem(CACHE_KEY);
     }
     return null;
@@ -79,7 +78,7 @@ function useVipCheatsCache() {
       const cacheData = { data, timestamp: Date.now() };
       localStorage.setItem(CACHE_KEY, JSON.stringify(cacheData));
     } catch (error) {
-      console.error("Error");
+      // Ignore error
     }
   }, []);
 
@@ -87,7 +86,7 @@ function useVipCheatsCache() {
     try {
       localStorage.removeItem(CACHE_KEY);
     } catch (error) {
-      console.error("Error");
+      // Ignore error
     }
   }, []);
 
@@ -184,7 +183,7 @@ export function VipClient({ userRoles }: VipClientProps) {
               }
             }
           } catch (error) {
-            console.warn('Error resolving VIP file:', error);
+            // Ignore error
           }
         }
       }
@@ -215,7 +214,6 @@ export function VipClient({ userRoles }: VipClientProps) {
       window.open(finalUrl, "_blank", "noopener,noreferrer");
       toast.success(t("toasts.downloadStarted"));
     } catch (error) {
-      console.error("Error downloading VIP cheat:", error);
       toast.error(t("toasts.errorLoading"));
     }
   }, [t]);

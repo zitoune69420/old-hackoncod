@@ -5,8 +5,6 @@ import { requireAdmin } from '@/lib/auth-utils';
 
 export async function GET(request: NextRequest) {
   try {
-    console.log('📖 [API Admin Logs] GET - Récupération des logs de sécurité');
-    
     // Vérifier les droits admin
     const adminCheck = await requireAdmin(request);
     if (adminCheck) {
@@ -48,7 +46,9 @@ export async function GET(request: NextRequest) {
       pageSize
     });
   } catch (error) {
-    console.error("Error");
+    if (process.env.NODE_ENV === 'development' && error instanceof Error) {
+      console.error('Failed to fetch logs:', error.message);
+    }
     return NextResponse.json({ error: 'Failed to fetch logs' }, { status: 500 });
   }
 }

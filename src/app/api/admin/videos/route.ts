@@ -7,8 +7,6 @@ import { logSecurityEventAPI, SecurityActions } from '@/lib/security-logger';
 
 export async function GET(request: NextRequest) {
   try {
-    console.log('📖 [API Admin Videos] GET - Récupération de toutes les vidéos');
-    
     // Vérifier les droits admin
     const adminCheck = await requireAdmin(request);
     if (adminCheck) {
@@ -20,15 +18,15 @@ export async function GET(request: NextRequest) {
     const videos = await getVideos();
     return NextResponse.json({ videos });
   } catch (error) {
-    console.error("Error");
+    if (process.env.NODE_ENV === 'development' && error instanceof Error) {
+      console.error('Failed to fetch videos:', error.message);
+    }
     return NextResponse.json({ error: 'Failed to fetch videos' }, { status: 500 });
   }
 }
 
 export async function POST(request: NextRequest) {
   try {
-    console.log('📝 [API Admin Videos] POST - Ajout d\'une vidéo');
-    
     // Vérifier les droits admin
     const adminCheck = await requireAdmin(request);
     if (adminCheck) {
@@ -77,15 +75,15 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ message: 'Video added successfully' }, { status: 201 });
   } catch (error) {
-    console.error("Error");
+    if (process.env.NODE_ENV === 'development' && error instanceof Error) {
+      console.error('Failed to add video:', error.message);
+    }
     return NextResponse.json({ error: 'Failed to add video' }, { status: 500 });
   }
 }
 
 export async function PUT(request: NextRequest) {
   try {
-    console.log('✏️ [API Admin Videos] PUT - Mise à jour d\'une vidéo');
-    
     // Vérifier les droits admin
     const adminCheck = await requireAdmin(request);
     if (adminCheck) {
@@ -137,15 +135,15 @@ export async function PUT(request: NextRequest) {
 
     return NextResponse.json({ message: 'Video updated successfully' });
   } catch (error) {
-    console.error("Error");
+    if (process.env.NODE_ENV === 'development' && error instanceof Error) {
+      console.error('Failed to update video:', error.message);
+    }
     return NextResponse.json({ error: 'Failed to update video' }, { status: 500 });
   }
 }
 
 export async function DELETE(request: NextRequest) {
   try {
-    console.log('🗑️ [API Admin Videos] DELETE - Suppression d\'une vidéo');
-    
     // Vérifier les droits admin
     const adminCheck = await requireAdmin(request);
     if (adminCheck) {
@@ -175,7 +173,9 @@ export async function DELETE(request: NextRequest) {
 
     return NextResponse.json({ message: 'Video deleted successfully' });
   } catch (error) {
-    console.error("Error");
+    if (process.env.NODE_ENV === 'development' && error instanceof Error) {
+      console.error('Failed to delete video:', error.message);
+    }
     return NextResponse.json({ error: 'Failed to delete video' }, { status: 500 });
   }
 }
