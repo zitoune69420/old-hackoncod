@@ -58,32 +58,32 @@ export function EditVenteDialog({
     if (editingVente) {
       setEditVente({
         title: editingVente.title,
-        price: editingVente.price,
-        price_without_benefit: editingVente.price_without_benefit || '',
-        type: editingVente.type,
+        price: editingVente.price?.toString() || '',
+        price_without_benefit: editingVente.og_price?.toString() || '',
+        type: editingVente.type as 'compte' | 'cheat',
         notes: editingVente.notes || '',
-        selled_by: editingVente.selled_by,
+        selled_by: editingVente.selled_by || '',
         buy_by: editingVente.buy_by || '',
         email: editingVente.compte?.email || '',
         login: editingVente.compte?.login || '',
-        old_mdp: editingVente.compte?.old_mdp || '',
-        new_mdp: editingVente.compte?.new_mdp || '',
-        secret: editingVente.compte?.secret || '',
-        balance: editingVente.compte?.balance || '',
+        old_mdp: editingVente.compte?.old_password || '',
+        new_mdp: editingVente.compte?.new_password || '',
+        secret: '',
+        balance: editingVente.compte?.balance?.toString() || '',
         level: editingVente.compte?.level?.toString() || '',
         country: editingVente.compte?.country || '',
         region: editingVente.compte?.region || '',
         origin: editingVente.compte?.origin || '',
-        last_activity: editingVente.compte?.last_activity || '',
-        register_date: editingVente.compte?.register_date || '',
-        two_fa: editingVente.compte?.two_fa || false,
+        last_activity: (editingVente.compte?.last_activity as string) || '',
+        register_date: (editingVente.compte?.register as string) || '',
+        two_fa: editingVente.compte?.zla || false,
         friends: editingVente.compte?.friends?.toString() || '',
-        total_games: editingVente.compte?.total_games?.toString() || '',
-        total_skins: editingVente.compte?.total_skins?.toString() || '',
-        cheat_key: editingVente.cheat?.cheat_key || '',
+        total_games: editingVente.compte?.games?.toString() || '',
+        total_skins: editingVente.compte?.skins?.toString() || '',
+        cheat_key: editingVente.cheat?.key || '',
         link: editingVente.cheat?.link || '',
-        help: editingVente.cheat?.help || '',
-        review: editingVente.cheat?.review || false
+        help: editingVente.cheat?.notes || '',
+        review: false,
       });
     }
   }, [editingVente]);
@@ -93,10 +93,9 @@ export function EditVenteDialog({
     
     setIsSubmitting(true);
     try {
-      await onEditVente(editVente, editingVente.id);
+      await onEditVente(editVente, parseInt(editingVente.id));
       onOpenChange(false);
     } catch (error) {
-      console.error("Error");
     } finally {
       setIsSubmitting(false);
     }

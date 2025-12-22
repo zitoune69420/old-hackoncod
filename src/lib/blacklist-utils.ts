@@ -13,7 +13,6 @@ export async function blacklistUser(userId: string, reason?: string, addedBy?: s
   try {
     await addUserToBlacklist(userId, reason, addedBy);
   } catch (error) {
-    console.error("Error");
     throw error;
   }
 }
@@ -25,7 +24,6 @@ export async function unblacklistUser(userId: string): Promise<void> {
   try {
     await removeUserFromBlacklist(userId);
   } catch (error) {
-    console.error("Error");
     throw error;
   }
 }
@@ -37,7 +35,6 @@ export async function isUserBlacklisted(userId: string): Promise<boolean> {
   try {
     return await getUserFromBlacklist(userId);
   } catch (error) {
-    console.error("Error");
     return false;
   }
 }
@@ -49,7 +46,6 @@ export async function getUserStatus(userId: string): Promise<any> {
   try {
     return await getUserSpecialStatus(userId);
   } catch (error) {
-    console.error("Error");
     return null;
   }
 }
@@ -89,7 +85,6 @@ if (require.main === module) {
           process.exit(1);
       }
     } catch (error) {
-      console.error("Error");
       process.exit(1);
     }
   })();

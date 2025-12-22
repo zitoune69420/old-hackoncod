@@ -24,7 +24,7 @@ interface CheatsTableProps {
   sortField: keyof Cheat;
   sortDirection: "asc" | "desc";
   onEdit: (cheat: Cheat) => void;
-  onDelete: (id: number) => void;
+  onDelete: (id: string) => void;
 }
 
 export function CheatsTable({ 
@@ -79,7 +79,7 @@ export function CheatsTable({
           </TableHead>
           <TableHead
             className="cursor-pointer"
-            onClick={() => onSort("call_of_duty")}
+            onClick={() => onSort("game_id")}
           >
             <div className="flex items-center gap-1">
               {t("tableHeaders.game")}
@@ -124,7 +124,7 @@ export function CheatsTable({
             <TableCell>{cheat.name}</TableCell>
             <TableCell>{cheat.mode}</TableCell>
             <TableCell>{cheat.extension}</TableCell>
-            <TableCell>{cheat.call_of_duty}</TableCell>
+            <TableCell>{cheat.game_id || 'N/A'}</TableCell>
             <TableCell>
               {cheat.crack ? (
                 <CheckIcon className="h-4 w-4 text-green-400" />
@@ -148,7 +148,7 @@ export function CheatsTable({
             </TableCell>
             <TableCell>
               <a
-                href={cheat.link}
+                href={cheat.link || ''}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-blue-500 hover:underline"
@@ -166,7 +166,7 @@ export function CheatsTable({
                 </button>
                 <button
                   className="p-1 hover:bg-accent rounded"
-                  onClick={() => onDelete(Number(cheat.id))}
+                  onClick={() => onDelete(cheat.id)}
                 >
                   <TrashIcon className="h-4 w-4" />
                 </button>

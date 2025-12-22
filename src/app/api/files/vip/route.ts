@@ -31,14 +31,16 @@ export async function GET(request: NextRequest) {
 
     const supabase = getSupabaseClient();
     
-    const { data, error } = await supabase
-      .from('files')
-      .select('*')
-      .order('date_creation', { ascending: false });
+    // Récupérer les fichiers depuis Supabase Storage
+    const { data, error } = await supabase.storage
+      .from(process.env.SUPABASE_BUCKET || 'uploads')
+      .list('', {
+        limit: 1000,
+        sortBy: { column: 'created_at', order: 'desc' }
+      });
 
     if (error) {
       if (process.env.NODE_ENV === 'development') {
-        console.error('Failed to fetch files:', error.message);
       }
       return NextResponse.json(
         { error: 'Failed to fetch files' },
@@ -46,10 +48,20 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    return NextResponse.json({ files: data || [] });
+    // Transformer les données pour correspondre au format attendu
+    const files = (data || [])
+      .filter((item) => !item.name.endsWith('/'))
+      .map((item) => ({
+        id: item.name,
+        name: item.name.replace(/^\d+-/, ''),
+        link: item.name,
+        extension: item.name.split('.').pop() || '',
+        date_creation: item.created_at || new Date().toISOString()
+      }));
+
+    return NextResponse.json({ files });
   } catch (error) {
     if (process.env.NODE_ENV === 'development' && error instanceof Error) {
-      console.error('Failed to fetch files:', error.message);
     }
     return NextResponse.json(
       { error: 'Failed to fetch files' },

@@ -3,7 +3,7 @@ import { auth } from "@/auth";
 import { requireAdmin } from "@/lib/auth-utils";
 import { hasRole } from "@/lib/roles";
 import { validateAndSanitizeEmail, sanitizeString } from "@/lib/validation";
-import db from "@/lib/database";
+import { getSupabaseClient } from "@/lib/supabase";
 
 export async function GET(
   request: NextRequest,
@@ -26,52 +26,30 @@ export async function GET(
     }
 
     const { id } = await params;
-    const venteId = parseInt(id, 10);
     
-    if (isNaN(venteId) || venteId <= 0) {
-      return NextResponse.json({ error: "Invalid vente ID" }, { status: 400 });
+    // Validation UUID
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (!id || !uuidRegex.test(id)) {
+      return NextResponse.json({ error: "Invalid vente ID (must be UUID)" }, { status: 400 });
     }
+
+    const supabase = getSupabaseClient();
 
     // Récupérer la vente avec restrictions pour VIP/Partners
-    let ventes: any[];
-    if (isAdmin) {
-      // Les admins voient toutes les ventes
-      const [ventesResult] = await db.execute(`
-        SELECT 
-          v.id,
-          v.title,
-          v.price,
-          v.price_without_benefit,
-          v.selled_by,
-          v.date,
-          v.buy_by,
-          v.notes,
-          v.type
-        FROM ventes v
-        WHERE v.id = ?
-      `, [venteId]) as [any[], any];
-      ventes = ventesResult;
-    } else {
+    let query = supabase
+      .from('sale')
+      .select('*')
+      .eq('id', id);
+
+    if (!isAdmin) {
       // Les VIP/Partners ne voient que les ventes où ils sont impliqués
       const userId = session.user.id;
-      const [ventesResult] = await db.execute(`
-        SELECT 
-          v.id,
-          v.title,
-          v.price,
-          v.price_without_benefit,
-          v.selled_by,
-          v.date,
-          v.buy_by,
-          v.notes,
-          v.type
-        FROM ventes v
-        WHERE v.id = ? AND (v.selled_by = ? OR v.buy_by = ?)
-      `, [venteId, userId, userId]) as [any[], any];
-      ventes = ventesResult;
+      query = query.or(`selled_by.eq.${userId},buy_by.eq.${userId}`);
     }
 
-    if (ventes.length === 0) {
+    const { data: ventes, error: venteError } = await query;
+
+    if (venteError || !ventes || ventes.length === 0) {
       return NextResponse.json({ error: "Vente non trouvée" }, { status: 404 });
     }
 
@@ -81,33 +59,35 @@ export async function GET(
 
     // Récupérer les détails spécifiques
     if (vente.type === 'compte') {
-      const [compteData] = await db.execute(`
-        SELECT * FROM vente_compte 
-        WHERE ventes_id = ?
-      `, [venteId]) as [any[], any];
+      const { data: compteData, error: compteError } = await supabase
+        .from('sale_account')
+        .select('*')
+        .eq('sale_id', id)
+        .maybeSingle();
       
-      if (compteData.length > 0) {
-        compte = compteData[0];
+      if (!compteError && compteData) {
+        compte = compteData;
       }
     } else if (vente.type === 'cheat') {
-      const [cheatData] = await db.execute(`
-        SELECT * FROM vente_cheat 
-        WHERE ventes_id = ?
-      `, [venteId]) as [any[], any];
+      const { data: cheatData, error: cheatError } = await supabase
+        .from('sale_cheat')
+        .select('*')
+        .eq('sale_id', id)
+        .maybeSingle();
       
-      if (cheatData.length > 0) {
-        cheat = cheatData[0];
+      if (!cheatError && cheatData) {
+        cheat = cheatData;
       }
     }
 
     return NextResponse.json({
       ...vente,
+      price_without_benefit: vente.og_price, // Compatibilité avec l'ancien format
       compte,
       cheat
     });
   } catch (error) {
     if (process.env.NODE_ENV === 'development' && error instanceof Error) {
-      console.error('Failed to fetch vente:', error.message);
     }
     return NextResponse.json(
       { error: "Erreur interne du serveur" },
@@ -133,10 +113,11 @@ export async function PUT(
     }
 
     const { id } = await params;
-    const venteId = parseInt(id, 10);
     
-    if (isNaN(venteId) || venteId <= 0) {
-      return NextResponse.json({ error: "Invalid vente ID" }, { status: 400 });
+    // Validation UUID
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (!id || !uuidRegex.test(id)) {
+      return NextResponse.json({ error: "Invalid vente ID (must be UUID)" }, { status: 400 });
     }
     
     const body = await request.json();
@@ -148,6 +129,7 @@ export async function PUT(
       notes,
       selled_by,
       buy_by,
+      date,
       // Détails compte
       email: emailInput,
       login,
@@ -220,41 +202,84 @@ export async function PUT(
     const sanitizedSecret = secret ? sanitizeString(secret, 500) : null;
     const sanitizedCheatKey = cheat_key ? sanitizeString(cheat_key, 255) : null;
 
+    const supabase = getSupabaseClient();
+
     // Mettre à jour la vente principale
-    await db.execute(`
-      UPDATE ventes 
-      SET title = ?, price = ?, price_without_benefit = ?, selled_by = ?, 
-          buy_by = ?, notes = ?, type = ?
-      WHERE id = ?
-    `, [sanitizedTitle, price, price_without_benefit, selled_by, buy_by, sanitizedNotes, type, venteId]);
+    const { error: updateError } = await supabase
+      .from('sale')
+      .update({
+        title: sanitizedTitle,
+        price: priceNum,
+        og_price: price_without_benefit !== null && price_without_benefit !== undefined ? priceWithoutBenefitNum : null,
+        selled_by: selled_by || null,
+        buy_by: buy_by || null,
+        notes: sanitizedNotes,
+        type: type,
+        date: date || null,
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', id);
+
+    if (updateError) {
+      return NextResponse.json(
+        { error: "Erreur lors de la mise à jour de la vente" },
+        { status: 500 }
+      );
+    }
 
     // Supprimer les anciens détails
-    await db.execute(`DELETE FROM vente_compte WHERE ventes_id = ?`, [venteId]);
-    await db.execute(`DELETE FROM vente_cheat WHERE ventes_id = ?`, [venteId]);
+    await supabase.from('sale_account').delete().eq('sale_id', id);
+    await supabase.from('sale_cheat').delete().eq('sale_id', id);
 
     // Insérer les nouveaux détails selon le type
     if (type === 'compte') {
-      await db.execute(`
-        INSERT INTO vente_compte (
-          ventes_id, email, login, old_mdp, new_mdp, secret, last_activity,
-          balance, register_date, level, country, origin, two_fa, friends,
-          total_games, total_skins, region
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `, [
-        venteId, email, sanitizedLogin, old_mdp, new_mdp, sanitizedSecret, last_activity,
-        balance, register_date, level, country, origin, two_fa ? 1 : 0,
-        friends, total_games, total_skins, region
-      ]);
+      const { error: accountError } = await supabase
+        .from('sale_account')
+        .insert({
+          sale_id: id,
+          email: email || null,
+          login: sanitizedLogin,
+          old_password: old_mdp || null,
+          new_password: new_mdp || null,
+          last_activity: last_activity || null,
+          balance: balance || null,
+          register: register_date || null,
+          level: level || null,
+          country: country || null,
+          origin: origin || null,
+          zla: two_fa || false,
+          friends: friends || null,
+          games: total_games || null,
+          skins: total_skins || null,
+          region: region || null
+        });
+
+      if (accountError) {
+        return NextResponse.json(
+          { error: "Erreur lors de la création des détails du compte" },
+          { status: 500 }
+        );
+      }
     } else if (type === 'cheat') {
-      await db.execute(`
-        INSERT INTO vente_cheat (ventes_id, cheat_key, link, help, review)
-        VALUES (?, ?, ?, ?, ?)
-      `, [venteId, sanitizedCheatKey, link, help, review ? 1 : 0]);
+      const { error: cheatError } = await supabase
+        .from('sale_cheat')
+        .insert({
+          sale_id: id,
+          key: sanitizedCheatKey,
+          link: link || null,
+          notes: help || null
+        });
+
+      if (cheatError) {
+        return NextResponse.json(
+          { error: "Erreur lors de la création des détails du cheat" },
+          { status: 500 }
+        );
+      }
     }
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error("Error");
     return NextResponse.json(
       { error: "Erreur interne du serveur" },
       { status: 500 }
@@ -279,22 +304,34 @@ export async function DELETE(
     }
 
     const { id } = await params;
-    const venteId = parseInt(id, 10);
     
-    if (isNaN(venteId) || venteId <= 0) {
-      return NextResponse.json({ error: "Invalid vente ID" }, { status: 400 });
+    // Validation UUID
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (!id || !uuidRegex.test(id)) {
+      return NextResponse.json({ error: "Invalid vente ID (must be UUID)" }, { status: 400 });
     }
 
-    // Supprimer les détails d'abord
-    await db.execute(`DELETE FROM vente_compte WHERE ventes_id = ?`, [venteId]);
-    await db.execute(`DELETE FROM vente_cheat WHERE ventes_id = ?`, [venteId]);
+    const supabase = getSupabaseClient();
+
+    // Supprimer les détails d'abord (CASCADE devrait le faire automatiquement, mais on le fait manuellement pour être sûr)
+    await supabase.from('sale_account').delete().eq('sale_id', id);
+    await supabase.from('sale_cheat').delete().eq('sale_id', id);
 
     // Supprimer la vente principale
-    await db.execute(`DELETE FROM ventes WHERE id = ?`, [venteId]);
+    const { error: deleteError } = await supabase
+      .from('sale')
+      .delete()
+      .eq('id', id);
+
+    if (deleteError) {
+      return NextResponse.json(
+        { error: "Erreur lors de la suppression de la vente" },
+        { status: 500 }
+      );
+    }
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error("Error");
     return NextResponse.json(
       { error: "Erreur interne du serveur" },
       { status: 500 }

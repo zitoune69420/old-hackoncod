@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import db from '@/lib/database';
+import { getSupabaseClient } from '@/lib/supabase';
 import { auth } from '@/auth';
 
 export async function GET(request: NextRequest) {
@@ -32,25 +32,32 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // Check if game exists in database (case-insensitive, trim spaces)
-    const [rows] = await db.execute(
-      'SELECT id, title FROM games WHERE LOWER(TRIM(title)) = LOWER(TRIM(?))',
-      [gameTitle.trim()]
-    ) as [any[], any];
+    // Check if game exists in database (case-insensitive)
+    const supabase = getSupabaseClient();
+    const { data: gameData, error } = await supabase
+      .from('game')
+      .select('id, title')
+      .ilike('title', gameTitle.trim())
+      .maybeSingle();
 
-    const exists = Array.isArray(rows) && rows.length > 0;
+    if (error) {
+      return NextResponse.json(
+        { error: 'Internal server error' },
+        { status: 500 }
+      );
+    }
+
+    const exists = !!gameData;
 
     return NextResponse.json({
       exists,
-      game: exists ? rows[0] : null
+      game: exists ? gameData : null
     });
 
   } catch (error) {
-    console.error("Error");
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }
     );
   }
 }
-

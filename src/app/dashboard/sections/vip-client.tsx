@@ -132,7 +132,6 @@ export function VipClient({ userRoles }: VipClientProps) {
       setVipCheats(data.cheats || []);
       setCachedCheats(data.cheats || []);
     } catch (error) {
-      console.error("Error");
       setVipCheats([]);
       toast.error(t("toasts.errorLoading"));
     } finally {
@@ -161,7 +160,7 @@ export function VipClient({ userRoles }: VipClientProps) {
     };
 
     // Si c'est déjà une URL Supabase, on l'utilise directement
-    if (cheat.link.startsWith('http://') || cheat.link.startsWith('https://')) {
+    if (cheat.link && (cheat.link.startsWith('http://') || cheat.link.startsWith('https://'))) {
       if (cheat.link.includes('supabase.co') || cheat.link.includes('supabase')) {
         window.open(cheat.link, "_blank", "noopener,noreferrer");
         toast.success(t("toasts.downloadStarted"));
@@ -194,10 +193,10 @@ export function VipClient({ userRoles }: VipClientProps) {
       return;
     }
 
-    const fileId = getFileIdFromLink(cheat.link);
+    const fileId = cheat.link ? getFileIdFromLink(cheat.link) : null;
 
     if (!fileId) {
-      window.open(cheat.link, "_blank", "noopener,noreferrer");
+      window.open(cheat.link || '', "_blank", "noopener,noreferrer");
       toast.success(t("toasts.downloadStarted"));
       return;
     }
@@ -238,7 +237,7 @@ export function VipClient({ userRoles }: VipClientProps) {
           cheat.name
             .toLowerCase()
             .includes(debouncedSearchQuery.toLowerCase()) ||
-          cheat.mode.toLowerCase().includes(debouncedSearchQuery.toLowerCase())
+          cheat.mode?.toLowerCase().includes(debouncedSearchQuery.toLowerCase()) || false
       )
       .sort((a: Cheat, b: Cheat) => {
         const aValue = a[sortField];
@@ -348,7 +347,7 @@ export function VipClient({ userRoles }: VipClientProps) {
                   </TableHead>
                   <TableHead
                     className="cursor-pointer"
-                    onClick={() => handleSort("call_of_duty")}
+                    onClick={() => handleSort("game_id")}
                   >
                     <div className="flex items-center gap-1">
                       {t("tableHeaders.game")}
@@ -408,7 +407,7 @@ export function VipClient({ userRoles }: VipClientProps) {
                     <TableRow key={cheat.id}>
                       <TableCell>{cheat.id}</TableCell>
                       <TableCell>{cheat.name}</TableCell>
-                      <TableCell>{cheat.call_of_duty}</TableCell>
+                      <TableCell>{cheat.game_id || 'N/A'}</TableCell>
                       <TableCell>{cheat.mode}</TableCell>
                       <TableCell>{cheat.extension}</TableCell>
                       <TableCell>

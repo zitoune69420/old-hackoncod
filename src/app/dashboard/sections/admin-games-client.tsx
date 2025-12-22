@@ -56,7 +56,7 @@ const updateGame = async (id: number, game: Omit<Game, 'id' | 'created_at' | 'up
   return response.json();
 };
 
-const deleteGame = async (id: number) => {
+const deleteGame = async (id: string) => {
   const response = await fetch(`/api/admin/games?id=${id}`, {
     method: 'DELETE'
   });
@@ -85,16 +85,16 @@ export const AdminGamesClient: React.FC<AdminGamesClientProps> = ({ session, ini
   const [game, setGame] = useState<Omit<Game, 'id' | 'created_at' | 'updated_at'>>({
     title: "",
     description: "",
-    img: "",
-    steam_link: "",
-    download_link: "",
-    client_link: "",
+    image: "",
+    steam: null,
+    link: null,
+    client: null,
   });
 
-  const handleDelete = async (id: number) => {
+  const handleDelete = async (id: string) => {
     try {
       await deleteGame(id);
-      setGames(games.filter((game) => Number(game.id) !== id));
+      setGames(games.filter((game) => game.id !== id));
       toast.success(t("toasts.gameDeleted"));
     } catch (error) {
       toast.error(t("toasts.errorDeleting"));
@@ -106,10 +106,10 @@ export const AdminGamesClient: React.FC<AdminGamesClientProps> = ({ session, ini
     setGame({
       title: "",
       description: "",
-      img: "",
-      steam_link: "",
-      download_link: "",
-      client_link: "",
+      image: "",
+      steam: null,
+      link: null,
+      client: null,
     });
   };
 
@@ -132,7 +132,6 @@ export const AdminGamesClient: React.FC<AdminGamesClientProps> = ({ session, ini
         const response = await getAllGames();
         setGames(response);
       } catch (error) {
-        console.error("Error");
         toast.error(t("toasts.errorAdding"));
       }
     } else {
@@ -251,9 +250,9 @@ export const AdminGamesClient: React.FC<AdminGamesClientProps> = ({ session, ini
                   <Input
                     id="img"
                     placeholder={t("form.imagePlaceholder")}
-                    value={game.img}
+                    value={game.image}
                     onChange={(e) =>
-                      updateGamePopup({ img: e.target.value })
+                      updateGamePopup({ image: e.target.value })
                     }
                   />
                 </div>
@@ -262,9 +261,9 @@ export const AdminGamesClient: React.FC<AdminGamesClientProps> = ({ session, ini
                   <Input
                     id="steam_link"
                     placeholder={t("form.steamLinkPlaceholder")}
-                    value={game.steam_link}
+                    value={game.steam ?? ''}
                     onChange={(e) =>
-                      updateGamePopup({ steam_link: e.target.value })
+                      updateGamePopup({ steam: e.target.value || null })
                     }
                   />
                 </div>
@@ -273,9 +272,9 @@ export const AdminGamesClient: React.FC<AdminGamesClientProps> = ({ session, ini
                   <Input
                     id="download_link"
                     placeholder={t("form.downloadLinkPlaceholder")}
-                    value={game.download_link}
+                    value={game.link ?? ''}
                     onChange={(e) =>
-                      updateGamePopup({ download_link: e.target.value })
+                      updateGamePopup({ link: e.target.value || null })
                     }
                   />
                 </div>
@@ -284,9 +283,9 @@ export const AdminGamesClient: React.FC<AdminGamesClientProps> = ({ session, ini
                   <Input
                     id="client_link"
                     placeholder={t("form.clientLinkPlaceholder")}
-                    value={game.client_link}
+                    value={game.client ?? ''}
                     onChange={(e) =>
-                      updateGamePopup({ client_link: e.target.value })
+                      updateGamePopup({ client: e.target.value || null })
                     }
                   />
                 </div>
@@ -406,8 +405,8 @@ export const AdminGamesClient: React.FC<AdminGamesClientProps> = ({ session, ini
                 <Input
                   id="edit-img"
                   placeholder={t("form.imagePlaceholder")}
-                  value={selectedGame.img}
-                  onChange={(e) => updateSelectedGame({ img: e.target.value })}
+                  value={selectedGame.image}
+                  onChange={(e) => updateSelectedGame({ image: e.target.value })}
                 />
               </div>
               <div className="space-y-2">
@@ -415,9 +414,9 @@ export const AdminGamesClient: React.FC<AdminGamesClientProps> = ({ session, ini
                 <Input
                   id="edit-steam_link"
                   placeholder={t("form.steamLinkPlaceholder")}
-                  value={selectedGame.steam_link}
+                  value={selectedGame.steam ?? ''}
                   onChange={(e) =>
-                    updateSelectedGame({ steam_link: e.target.value })
+                    updateSelectedGame({ steam: e.target.value || null })
                   }
                 />
               </div>
@@ -426,9 +425,9 @@ export const AdminGamesClient: React.FC<AdminGamesClientProps> = ({ session, ini
                 <Input
                   id="edit-download_link"
                   placeholder={t("form.downloadLinkPlaceholder")}
-                  value={selectedGame.download_link}
+                  value={selectedGame.link ?? ''}
                   onChange={(e) =>
-                    updateSelectedGame({ download_link: e.target.value })
+                    updateSelectedGame({ link: e.target.value || null })
                   }
                 />
               </div>
@@ -437,9 +436,9 @@ export const AdminGamesClient: React.FC<AdminGamesClientProps> = ({ session, ini
                 <Input
                   id="edit-client_link"
                   placeholder={t("form.clientLinkPlaceholder")}
-                  value={selectedGame.client_link}
+                  value={selectedGame.client ?? ''}
                   onChange={(e) =>
-                    updateSelectedGame({ client_link: e.target.value })
+                    updateSelectedGame({ client: e.target.value || null })
                   }
                 />
               </div>

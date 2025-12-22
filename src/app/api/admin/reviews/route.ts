@@ -19,7 +19,6 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ reviews });
   } catch (error) {
     if (process.env.NODE_ENV === 'development' && error instanceof Error) {
-      console.error('Failed to fetch reviews:', error.message);
     }
     return NextResponse.json({ error: 'Failed to fetch reviews' }, { status: 500 });
   }
@@ -38,17 +37,15 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
     }
 
-    const { id, ...reviewData }: { id: number } & Omit<Review, 'id' | 'date_created'> = await request.json();
+    const { id, ...reviewData }: { id: string } & Omit<Review, 'id' | 'created_at' | 'updated_at'> = await request.json();
     
-    if (!id || isNaN(Number(id)) || Number(id) <= 0) {
-      return NextResponse.json({ error: 'Valid review ID is required' }, { status: 400 });
+    // Validation UUID
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (!id || !uuidRegex.test(id)) {
+      return NextResponse.json({ error: 'Valid review ID (UUID) is required' }, { status: 400 });
     }
 
     // Validation des champs
-    if (!reviewData.user_name || !reviewData.user_name.trim()) {
-      return NextResponse.json({ error: 'User name is required' }, { status: 400 });
-    }
-
     if (!reviewData.message || !reviewData.message.trim()) {
       return NextResponse.json({ error: 'Message is required' }, { status: 400 });
     }
@@ -57,7 +54,7 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json({ error: 'Note must be between 1 and 5' }, { status: 400 });
     }
 
-    await updateReview(Number(id), reviewData);
+    await updateReview(id, reviewData);
 
     // Logger l'action admin
     await logSecurityEventAPI({
@@ -69,7 +66,6 @@ export async function PUT(request: NextRequest) {
     return NextResponse.json({ message: 'Review updated successfully' });
   } catch (error) {
     if (process.env.NODE_ENV === 'development' && error instanceof Error) {
-      console.error('Failed to update review:', error.message);
     }
     return NextResponse.json({ error: 'Failed to update review' }, { status: 500 });
   }
@@ -91,11 +87,13 @@ export async function DELETE(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
 
-    if (!id || isNaN(Number(id)) || Number(id) <= 0) {
-      return NextResponse.json({ error: 'Valid review ID is required' }, { status: 400 });
+    // Validation UUID
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (!id || !uuidRegex.test(id)) {
+      return NextResponse.json({ error: 'Valid review ID (UUID) is required' }, { status: 400 });
     }
 
-    await deleteReview(Number(id));
+    await deleteReview(id);
 
     // Logger l'action admin
     await logSecurityEventAPI({
@@ -107,7 +105,6 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ message: 'Review deleted successfully' });
   } catch (error) {
     if (process.env.NODE_ENV === 'development' && error instanceof Error) {
-      console.error('Failed to delete review:', error.message);
     }
     return NextResponse.json({ error: 'Failed to delete review' }, { status: 500 });
   }

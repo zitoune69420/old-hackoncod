@@ -38,14 +38,12 @@ export async function GET(
     .getPublicUrl(file.id);
 
   if (!data?.publicUrl) {
-    console.error("Error");
     return NextResponse.json({ error: 'Failed to generate file URL' }, { status: 500 });
   }
 
   // On redirige directement vers l'URL publique Supabase
   return NextResponse.redirect(data.publicUrl, { status: 302 });
   } catch (error) {
-    console.error("Error");
     return NextResponse.json({ error: 'Failed to download file' }, { status: 500 });
   }
 }

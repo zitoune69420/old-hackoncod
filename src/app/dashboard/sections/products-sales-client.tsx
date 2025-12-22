@@ -58,14 +58,14 @@ const VenteRow = React.memo(({
       </Badge>
     </TableCell>
     <TableCell>
-      <span className="font-bold text-green-500">{parseFloat(vente.price)}€</span>
+      <span className="font-bold text-green-500">{parseFloat(vente.price.toString())}€</span>
     </TableCell>
     <TableCell>
-      <span className="font-bold text-green-500">{(parseFloat(vente.price) || 0) - (parseFloat(vente.price_without_benefit || '0') || 0)}€</span>
+      <span className="font-bold text-green-500">{(parseFloat(vente.price.toString()) || 0) - (parseFloat(vente.og_price?.toString() || '0') || 0)}€</span>
     </TableCell>
     <TableCell>
       {(() => {
-        const sellerInfo = vente.sellerInfo || discordCache.current[vente.selled_by];
+        const sellerInfo = vente.sellerInfo || discordCache.current[vente.selled_by || '' ];
         return sellerInfo ? (
           <div className="flex items-center gap-2">
             {sellerInfo.avatar && (
@@ -114,7 +114,7 @@ const VenteRow = React.memo(({
     </TableCell>
     <TableCell>
       <span className="text-sm">
-        {new Date(vente.date).toLocaleDateString('fr-FR', {
+        {new Date(vente.date as string).toLocaleDateString('fr-FR', {
           day: '2-digit',
           month: '2-digit',
           year: '2-digit'
@@ -154,7 +154,7 @@ const VenteRow = React.memo(({
           <Button
             variant="destructive"
             size="icon"
-            onClick={() => onDelete(vente.id)}
+            onClick={() => onDelete(parseInt(vente.id))}
             className="h-8 w-8 p-0"
           >
             <TrashIcon className="h-4 w-4" />
@@ -257,7 +257,7 @@ const ProductsSalesContent: React.FC<ProductsSalesClientProps> = ({ userRoles })
 
 
   const paginatedVentes = useMemo(() => {
-    const sortedVentes = [...ventes].sort((a, b) => b.id - a.id);
+    const sortedVentes = [...ventes].sort((a, b) => parseInt(b.id) - parseInt(a.id));
     const startIndex = (currentPage - 1) * itemsPerPage;
     return sortedVentes.slice(startIndex, startIndex + itemsPerPage);
   }, [ventes, currentPage]);
@@ -272,35 +272,35 @@ const ProductsSalesContent: React.FC<ProductsSalesClientProps> = ({ userRoles })
 
   const openEdit = useCallback((vente: Vente) => {
     setEditingVente(vente);
-    setEditVente({
+    setEditVente(prev => ({
       title: vente.title,
-      price: vente.price,
-      price_without_benefit: vente.price_without_benefit || '',
-      type: vente.type,
+      price: vente.price.toString(),
+      price_without_benefit: vente.og_price?.toString() || '',
+      type: vente.type as 'compte' | 'cheat',
       notes: vente.notes || '',
-      selled_by: vente.selled_by,
+      selled_by: vente.selled_by || '',
       buy_by: vente.buy_by || '',
       email: vente.compte?.email || '',
       login: vente.compte?.login || '',
-      old_mdp: vente.compte?.old_mdp || '',
-      new_mdp: vente.compte?.new_mdp || '',
-      secret: vente.compte?.secret || '',
-      balance: vente.compte?.balance || '',
+      old_mdp: vente.compte?.old_password || '',
+      new_mdp: vente.compte?.new_password || '',
+      balance: vente.compte?.balance?.toString() || '',
       level: vente.compte?.level?.toString() || '',
       country: vente.compte?.country || '',
       region: vente.compte?.region || '',
       origin: vente.compte?.origin || '',
       last_activity: vente.compte?.last_activity || '',
-      register_date: vente.compte?.register_date || '',
-      two_fa: vente.compte?.two_fa || false,
+      register_date: (vente.compte && 'register_date' in vente.compte) ? (vente.compte as any).register_date || '' : '',
+      two_fa: (vente.compte && 'two_fa' in vente.compte) ? (vente.compte as any).two_fa || false : false,
       friends: vente.compte?.friends?.toString() || '',
-      total_games: vente.compte?.total_games?.toString() || '',
-      total_skins: vente.compte?.total_skins?.toString() || '',
-      cheat_key: vente.cheat?.cheat_key || '',
+      total_games: (vente.compte && 'total_games' in vente.compte) ? (vente.compte as any).total_games?.toString() || '' : '',
+      total_skins: (vente.compte && 'total_skins' in vente.compte) ? (vente.compte as any).total_skins?.toString() || '' : '',
+      cheat_key: vente.cheat?.key || '',
       link: vente.cheat?.link || '',
-      help: vente.cheat?.help || '',
-      review: vente.cheat?.review || false
-    });
+      help: (vente.cheat && 'help' in vente.cheat) ? (vente.cheat as any).help || '' : '',
+      review: (vente.cheat && 'review' in vente.cheat) ? (vente.cheat as any).review || false : false,
+      secret: prev.secret || '',  // Preserve secret field from previous state
+    }));
     setOpenEditDialog(true);
   }, []);
 
@@ -319,9 +319,8 @@ const ProductsSalesContent: React.FC<ProductsSalesClientProps> = ({ userRoles })
       }
 
       toast.success(t("toasts.saleDeleted"));
-      setVentes(ventes.filter(vente => vente.id !== id));
+      setVentes(ventes.filter(vente => vente.id !== id.toString()));
     } catch (error) {
-      console.error("Error");
       toast.error(t("toasts.errorDeleting") || 'Error deleting sale');
     }
   }, [ventes, t]);
@@ -355,7 +354,6 @@ const ProductsSalesContent: React.FC<ProductsSalesClientProps> = ({ userRoles })
 
       setAvailableUsers(populatedUsers);
     } catch (error) {
-      console.error("Error");
       toast.error(t("toasts.errorLoadingUsers"));
       throw error;
     } finally {
@@ -392,7 +390,6 @@ const ProductsSalesContent: React.FC<ProductsSalesClientProps> = ({ userRoles })
       setVentes([{ ...addedVente, sellerInfo: sellerInfo || undefined, buyerInfo: buyerInfo || undefined }, ...ventes]);
       toast.success(t("toasts.saleAdded"));
     } catch (error) {
-      console.error("Error");
       toast.error(t("toasts.errorAdding"));
       throw error;
     }
@@ -422,7 +419,7 @@ const ProductsSalesContent: React.FC<ProductsSalesClientProps> = ({ userRoles })
       const updatedVente = await response.json();
 
       // Mettre à jour la liste des ventes
-      setVentes(ventes.map(v => v.id === venteId ? {
+      setVentes(ventes.map(v => v.id === venteId.toString() ? {
         ...updatedVente,
         sellerInfo: v.sellerInfo,
         buyerInfo: v.buyerInfo
@@ -430,7 +427,6 @@ const ProductsSalesContent: React.FC<ProductsSalesClientProps> = ({ userRoles })
 
       toast.success(t("toasts.saleEdited"));
     } catch (error) {
-      console.error("Error");
       toast.error(t("toasts.errorEditing"));
       throw error;
     }
@@ -468,7 +464,7 @@ const ProductsSalesContent: React.FC<ProductsSalesClientProps> = ({ userRoles })
 
         const uniqueUserIds = new Set<string>();
         for (const vente of data as Vente[]) {
-          uniqueUserIds.add(vente.selled_by);
+          uniqueUserIds.add(vente.selled_by || '');
           if (vente.buy_by) uniqueUserIds.add(vente.buy_by);
         }
 
@@ -481,14 +477,13 @@ const ProductsSalesContent: React.FC<ProductsSalesClientProps> = ({ userRoles })
 
         const populatedVentes: Vente[] = data.map((vente: Vente) => ({
           ...vente,
-          sellerInfo: discordCache.current[vente.selled_by] || undefined,
+          sellerInfo: discordCache.current[vente.selled_by || ''] || undefined,
           buyerInfo: vente.buy_by ? discordCache.current[vente.buy_by] || undefined : undefined
         }));
 
         setVentes(populatedVentes);
         setHasLoadedVentes(true);
       } catch (error) {
-        console.error("Error");
         toast.error(t("toasts.errorLoadingSales"));
       } finally {
         setLoading(false);

@@ -97,7 +97,6 @@ export function AddVenteDialog({
       resetForm();
       onOpenChange(false);
     } catch (error) {
-      console.error("Error");
     } finally {
       setIsSubmitting(false);
     }

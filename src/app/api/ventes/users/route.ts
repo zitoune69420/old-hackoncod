@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { hasRole } from "@/lib/roles";
-import db from "@/lib/database";
+import { getSupabaseClient } from "@/lib/supabase";
 
 export async function GET(request: NextRequest) {
   try {
@@ -17,27 +17,32 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: "Seuls les administrateurs peuvent accéder à cette ressource" }, { status: 403 });
     }
 
-    // Récupérer les utilisateurs disponibles (membres manuels)
-    const [users] = await db.execute(`
-      SELECT 
-        m.id,
-        m.name,
-        m.discord_id,
-        m.discord_username,
-        m.discord_global_name,
-        m.discord_avatar
-      FROM members m
-      ORDER BY m.name ASC
-    `) as [any[], any];
+    // Récupérer les utilisateurs disponibles depuis la table customer
+    // Note: La table "members" n'existe pas dans la nouvelle structure
+    // On utilise "customer" qui contient les utilisateurs avec discord
+    const supabase = getSupabaseClient();
+    const { data: customers, error } = await supabase
+      .from('customer')
+      .select('discord, user_id')
+      .order('created_at', { ascending: false });
 
-    const availableUsers = users.map(user => ({
-      id: user.discord_id,
-      name: user.name,
+    if (error) {
+      return NextResponse.json(
+        { error: "Erreur lors de la récupération des utilisateurs" },
+        { status: 500 }
+      );
+    }
+
+    // Pour l'instant, on retourne les customers avec leur discord_id
+    // TODO: Si vous avez une table users avec plus d'infos, les joindre ici
+    const availableUsers = (customers || []).map(customer => ({
+      id: customer.discord || customer.user_id,
+      name: customer.discord || 'Unknown',
       discord_info: {
-        id: user.discord_id,
-        username: user.discord_username,
-        global_name: user.discord_global_name,
-        avatar: user.discord_avatar ? { link: user.discord_avatar } : undefined,
+        id: customer.discord || customer.user_id,
+        username: customer.discord || 'Unknown',
+        global_name: customer.discord || 'Unknown',
+        avatar: undefined,
         discriminator: "0000",
         created_at: new Date().toISOString(),
         badges: [],
@@ -48,7 +53,6 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(availableUsers);
   } catch (error) {
     if (process.env.NODE_ENV === 'development' && error instanceof Error) {
-      console.error('Failed to fetch users:', error.message);
     }
     return NextResponse.json(
       { error: "Erreur interne du serveur" },

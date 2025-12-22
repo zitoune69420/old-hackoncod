@@ -29,14 +29,10 @@ export async function GET(request: NextRequest) {
     // Extraire uniquement le nom de fichier et supprimer les caractères dangereux
     const baseName = basename(decodedId).replace(/[^a-zA-Z0-9._ -]/g, '');
     if (!baseName) {
-      console.error('Invalid file ID after processing:', { rawId, decodedId, baseName });
       return NextResponse.json({ error: 'Invalid file ID' }, { status: 400 });
     }
 
-    console.log('Looking for file:', { rawId, decodedId, baseName, bucket: SUPABASE_FILES_BUCKET });
-    console.log('📦 [API Files Download] Bucket Supabase:', SUPABASE_FILES_BUCKET);
     // Ne pas logger l'URL Supabase (sécurité)
-    console.log('✅ [API Files Download] Source: Supabase Storage');
 
     const supabase = getSupabaseClient();
 
@@ -50,9 +46,7 @@ export async function GET(request: NextRequest) {
       });
 
     if (listError) {
-      console.error('Error listing files from bucket:', SUPABASE_FILES_BUCKET, listError);
       // Si on ne peut pas lister (bucket privé), on essaie directement avec le nom de fichier
-      console.log(`Attempting direct access with filename: "${baseName}"`);
       const storageKey = baseName;
       
       const { data, error } = await supabase.storage
@@ -60,8 +54,6 @@ export async function GET(request: NextRequest) {
         .createSignedUrl(storageKey, 60 * 5);
       
       if (error || !data?.signedUrl) {
-        console.error('Direct access failed:', error);
-        console.error(`File "${baseName}" not found in bucket "${SUPABASE_FILES_BUCKET}". Make sure the file exists in Supabase Storage.`);
         return NextResponse.json({ 
           error: 'File not found',
           details: `File "${baseName}" not found in bucket "${SUPABASE_FILES_BUCKET}". Please verify the file exists in Supabase Storage.`,
@@ -70,18 +62,15 @@ export async function GET(request: NextRequest) {
         }, { status: 404 });
       }
       
-      console.log('Direct access succeeded:', data.signedUrl.substring(0, 50) + '...');
       return NextResponse.json({ url: data.signedUrl });
     }
 
     // Filtrer les dossiers (qui se terminent par /) comme dans getAllFiles
     const files = (list || []).filter((item) => !item.name.endsWith('/'));
 
-    console.log(`Found ${files.length} files in bucket. Searching for: "${baseName}"`);
 
     // Si la liste est vide, on essaie quand même avec le nom de fichier directement
     if (files.length === 0) {
-      console.log(`Bucket "${SUPABASE_FILES_BUCKET}" appears empty. Attempting direct access with filename: "${baseName}"`);
       const storageKey = baseName;
       
       const { data, error } = await supabase.storage
@@ -89,8 +78,6 @@ export async function GET(request: NextRequest) {
         .createSignedUrl(storageKey, 60 * 5);
       
       if (error || !data?.signedUrl) {
-        console.error('Direct access failed:', error);
-        console.error(`File "${baseName}" not found in bucket "${SUPABASE_FILES_BUCKET}". Bucket appears empty.`);
         return NextResponse.json({ 
           error: 'File not found',
           details: `File "${baseName}" not found in bucket "${SUPABASE_FILES_BUCKET}". Bucket appears empty. Please upload files to Supabase Storage.`,
@@ -100,11 +87,9 @@ export async function GET(request: NextRequest) {
         }, { status: 404 });
       }
       
-      console.log('Direct access succeeded (empty bucket):', data.signedUrl.substring(0, 50) + '...');
       return NextResponse.json({ url: data.signedUrl });
     }
 
-    console.log(`Found ${files.length} files in bucket. Searching for: "${baseName}"`);
 
     // Normaliser le baseName pour la comparaison (enlever les espaces multiples, etc.)
     const normalizedBaseName = baseName.toLowerCase().trim();
@@ -117,9 +102,7 @@ export async function GET(request: NextRequest) {
       || files.find((file) => file.name.toLowerCase().includes(normalizedBaseName));
 
     if (!match) {
-      console.error(`File not found. Searched for: "${baseName}" (normalized: "${normalizedBaseName}"). Available files (first 10):`, files.map(f => f.name).slice(0, 10));
       // Dernière tentative : essayer directement avec le nom
-      console.log(`Attempting direct access with filename: "${baseName}"`);
       const storageKey = baseName;
       
       const { data, error } = await supabase.storage
@@ -143,8 +126,6 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'File not found' }, { status: 404 });
     }
 
-    console.log('✅ [API Files Download] Lien signé généré depuis Supabase Storage');
-    console.log('✅ [API Files Download] Confirmation: Fichier vient de Supabase Storage, pas d\'un dossier local');
     return NextResponse.json({ 
       url: data.signedUrl,
       source: 'supabase_storage',
@@ -152,7 +133,6 @@ export async function GET(request: NextRequest) {
       expiresIn: 300 // 5 minutes
     });
   } catch (error) {
-    console.error('💥 [API Files Download] Erreur:', error);
     return NextResponse.json({ error: 'Failed to resolve file URL' }, { status: 500 });
   }
 }

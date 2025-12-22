@@ -38,7 +38,6 @@ export async function GET(
     .getPublicUrl(file.id);
 
   if (!data?.publicUrl) {
-    console.error("Error");
     return NextResponse.json({ error: 'Failed to generate public URL' }, { status: 500 });
   }
 
@@ -51,7 +50,6 @@ export async function GET(
     createdAt: file.createdAt
   });
   } catch (error) {
-    console.error("Error");
     return NextResponse.json({ error: 'Failed to fetch file' }, { status: 500 });
   }
 }

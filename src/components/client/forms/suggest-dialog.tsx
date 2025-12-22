@@ -87,7 +87,6 @@ export function SuggestDialog({ open, onOpenChange, type, onSubmit, games }: Sug
       
       if (!response.ok) {
         const errorText = await response.text();
-        console.error("Error");
         setGameExistsInDb(null);
         return;
       }
@@ -98,7 +97,6 @@ export function SuggestDialog({ open, onOpenChange, type, onSubmit, games }: Sug
         setRequestGameAddition(false);
       }
     } catch (error) {
-      console.error("Error");
       setGameExistsInDb(null);
     } finally {
       setIsCheckingGame(false);
@@ -130,7 +128,6 @@ export function SuggestDialog({ open, onOpenChange, type, onSubmit, games }: Sug
       onOpenChange(false);
       toast.success("Suggestion sent successfully!");
     } catch (error) {
-      console.error("Error");
       toast.error("Error sending suggestion");
     } finally {
       setIsSubmitting(false);

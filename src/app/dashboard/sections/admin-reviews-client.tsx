@@ -54,7 +54,7 @@ const deleteReview = async (id: number) => {
   return response.json();
 };
 
-type SortField = "id" | "user_name" | "message" | "note" | "date_created";
+type SortField = "id" | "user_id" | "message" | "note" | "created_at";
 type SortOrder = "asc" | "desc";
 
 interface AdminReviewsClientProps {
@@ -70,7 +70,7 @@ export const AdminReviewsClient: React.FC<AdminReviewsClientProps> = ({ session,
   const [selectedReview, setSelectedReview] = useState<Review | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
-  const [sortField, setSortField] = useState<SortField>("date_created");
+  const [sortField, setSortField] = useState<SortField>("created_at");
   const [sortOrder, setSortOrder] = useState<SortOrder>("desc");
   const itemsPerPage = 10;
 
@@ -111,7 +111,7 @@ export const AdminReviewsClient: React.FC<AdminReviewsClientProps> = ({ session,
   const filteredReviews = useMemo(() => {
     return reviews.filter(
       (review) =>
-        review.user_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        review.user_id?.toLowerCase().includes(searchQuery.toLowerCase()) ||
         review.message.toLowerCase().includes(searchQuery.toLowerCase())
     );
   }, [reviews, searchQuery]);
@@ -121,21 +121,21 @@ export const AdminReviewsClient: React.FC<AdminReviewsClientProps> = ({ session,
       let comparison = 0;
       switch (sortField) {
         case "id":
-          comparison = (a.id ?? 0) - (b.id ?? 0);
+          comparison = (a.id as string).localeCompare(b.id as string);
           break;
-        case "user_name":
-          comparison = a.user_name.localeCompare(b.user_name);
+        case "user_id":
+          comparison = a.user_id?.localeCompare(b.user_id || "") || 0;
           break;
         case "message":
           comparison = a.message.localeCompare(b.message);
           break;
         case "note":
-          comparison = a.note - b.note;
+          comparison = a.note - (b.note as number);
           break;
-        case "date_created":
+        case "created_at":
           comparison =
-            new Date(a.date_created ?? 0).getTime() -
-            new Date(b.date_created ?? 0).getTime();
+            new Date(a.created_at as string).getTime() -
+            new Date(b.created_at as string).getTime();
           break;
       }
       return sortOrder === "asc" ? comparison : -comparison;
@@ -310,11 +310,11 @@ export const AdminReviewsClient: React.FC<AdminReviewsClientProps> = ({ session,
                 <Label htmlFor="user_name">{t("form.username")}</Label>
                 <Input
                   id="user_name"
-                  value={selectedReview.user_name}
+                  value={selectedReview.user_id || ""}
                   onChange={(e) =>
                     setSelectedReview({
                       ...selectedReview,
-                      user_name: e.target.value,
+                      user_id: e.target.value,
                     })
                   }
                 />

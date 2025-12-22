@@ -41,7 +41,6 @@ export async function GET(request: NextRequest) {
       first10Names: files.slice(0, 10).map(f => f.name)
     });
   } catch (error) {
-    console.error('Error listing files:', error);
     return NextResponse.json({ 
       error: 'Failed to list files',
       details: error instanceof Error ? error.message : 'Unknown error',

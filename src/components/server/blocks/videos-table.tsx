@@ -76,11 +76,11 @@ export function VideosTable({
           <TableRow key={video.id}>
             <TableCell>{video.id}</TableCell>
             <TableCell>{video.title}</TableCell>
-            <TableCell title={video.description}>
-              {truncateText(video.description)}
+            <TableCell title={video.description || ''}>
+              {truncateText(video.description || '')}
             </TableCell>
-            <TableCell title={video.img}>
-              {truncateText(video.img)}
+            <TableCell title={video.image || ''}>
+              {truncateText(video.image || '')}
             </TableCell>
             <TableCell title={video.link}>
               {truncateText(video.link)}

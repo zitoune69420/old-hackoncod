@@ -12,7 +12,6 @@ export async function IntlProviderWrapper({ children }: { children: React.ReactN
       </MessagesProvider>
     );
   } catch (error) {
-    console.error("Error");
     // En cas d'erreur, retourner les enfants sans provider pour éviter de casser l'app
     return <>{children}</>;
   }

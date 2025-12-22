@@ -19,7 +19,6 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ videos });
   } catch (error) {
     if (process.env.NODE_ENV === 'development' && error instanceof Error) {
-      console.error('Failed to fetch videos:', error.message);
     }
     return NextResponse.json({ error: 'Failed to fetch videos' }, { status: 500 });
   }
@@ -56,11 +55,11 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Invalid URL format for link' }, { status: 400 });
     }
 
-    if (videoData.img && videoData.img.trim()) {
+    if (videoData.image && videoData.image.trim()) {
       try {
-        new URL(videoData.img);
+        new URL(videoData.image);
       } catch {
-        return NextResponse.json({ error: 'Invalid URL format for img' }, { status: 400 });
+        return NextResponse.json({ error: 'Invalid URL format for image' }, { status: 400 });
       }
     }
 
@@ -76,7 +75,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ message: 'Video added successfully' }, { status: 201 });
   } catch (error) {
     if (process.env.NODE_ENV === 'development' && error instanceof Error) {
-      console.error('Failed to add video:', error.message);
     }
     return NextResponse.json({ error: 'Failed to add video' }, { status: 500 });
   }
@@ -95,10 +93,12 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
     }
 
-    const { id, ...videoData }: { id: number } & Omit<Video, 'id' | 'created_at' | 'updated_at'> = await request.json();
+    const { id, ...videoData }: { id: string } & Omit<Video, 'id' | 'created_at' | 'updated_at'> = await request.json();
     
-    if (!id || isNaN(Number(id)) || Number(id) <= 0) {
-      return NextResponse.json({ error: 'Valid video ID is required' }, { status: 400 });
+    // Validation UUID
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (!id || !uuidRegex.test(id)) {
+      return NextResponse.json({ error: 'Valid video ID (UUID) is required' }, { status: 400 });
     }
 
     if (!videoData.title || !videoData.title.trim()) {
@@ -116,15 +116,15 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json({ error: 'Invalid URL format for link' }, { status: 400 });
     }
 
-    if (videoData.img && videoData.img.trim()) {
+    if (videoData.image && videoData.image.trim()) {
       try {
-        new URL(videoData.img);
+        new URL(videoData.image);
       } catch {
-        return NextResponse.json({ error: 'Invalid URL format for img' }, { status: 400 });
+        return NextResponse.json({ error: 'Invalid URL format for image' }, { status: 400 });
       }
     }
 
-    await updateVideo(Number(id), videoData);
+    await updateVideo(id, videoData);
 
     // Logger l'action admin
     await logSecurityEventAPI({
@@ -136,7 +136,6 @@ export async function PUT(request: NextRequest) {
     return NextResponse.json({ message: 'Video updated successfully' });
   } catch (error) {
     if (process.env.NODE_ENV === 'development' && error instanceof Error) {
-      console.error('Failed to update video:', error.message);
     }
     return NextResponse.json({ error: 'Failed to update video' }, { status: 500 });
   }
@@ -158,11 +157,13 @@ export async function DELETE(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
 
-    if (!id || isNaN(Number(id)) || Number(id) <= 0) {
-      return NextResponse.json({ error: 'Valid video ID is required' }, { status: 400 });
+    // Validation UUID
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (!id || !uuidRegex.test(id)) {
+      return NextResponse.json({ error: 'Valid video ID (UUID) is required' }, { status: 400 });
     }
 
-    await deleteVideo(Number(id));
+    await deleteVideo(id);
 
     // Logger l'action admin
     await logSecurityEventAPI({
@@ -174,7 +175,6 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ message: 'Video deleted successfully' });
   } catch (error) {
     if (process.env.NODE_ENV === 'development' && error instanceof Error) {
-      console.error('Failed to delete video:', error.message);
     }
     return NextResponse.json({ error: 'Failed to delete video' }, { status: 500 });
   }

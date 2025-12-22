@@ -23,7 +23,6 @@ export async function GET(request: NextRequest) {
       csrfToken: token 
     });
   } catch (error) {
-    console.error('💥 [API CSRF Token] Erreur:', error);
     return NextResponse.json(
       { error: 'Failed to generate CSRF token' },
       { status: 500 }

@@ -85,7 +85,7 @@ export const AdminVideosClient: React.FC<AdminVideosClientProps> = ({ session, i
   const [video, setVideo] = useState<Omit<Video, 'id' | 'created_at' | 'updated_at'>>({
     title: "",
     description: "",
-    img: "",
+    image: "",
     link: "",
   });
 
@@ -104,7 +104,7 @@ export const AdminVideosClient: React.FC<AdminVideosClientProps> = ({ session, i
     setVideo({
       title: "",
       description: "",
-      img: "",
+      image: "",
       link: "",
     });
   };
@@ -128,7 +128,6 @@ export const AdminVideosClient: React.FC<AdminVideosClientProps> = ({ session, i
         const response = await getVideos();
         setVideos(response);
       } catch (error) {
-        console.error("Error");
         toast.error(t("toasts.errorAdding"));
       }
     } else {
@@ -237,7 +236,7 @@ export const AdminVideosClient: React.FC<AdminVideosClientProps> = ({ session, i
                   <Textarea
                     id="description"
                     placeholder={t("form.descriptionPlaceholder")}
-                    value={video.description}
+                    value={video.description || ""}
                     onChange={(e) =>
                       updateVideoPopup({ description: e.target.value })
                     }
@@ -248,9 +247,9 @@ export const AdminVideosClient: React.FC<AdminVideosClientProps> = ({ session, i
                   <Input
                     id="thumbnail"
                     placeholder={t("form.thumbnailPlaceholder")}
-                    value={video.img}
+                    value={video.image || ""}
                     onChange={(e) =>
-                      updateVideoPopup({ img: e.target.value })
+                      updateVideoPopup({ image: e.target.value })
                     }
                   />
                 </div>
@@ -368,7 +367,7 @@ export const AdminVideosClient: React.FC<AdminVideosClientProps> = ({ session, i
                 <Textarea
                   id="edit-description"
                   placeholder={t("form.descriptionPlaceholder")}
-                  value={selectedVideo.description}
+                  value={selectedVideo.description || ""}
                   onChange={(e) =>
                     updateSelectedVideo({ description: e.target.value })
                   }
@@ -379,8 +378,8 @@ export const AdminVideosClient: React.FC<AdminVideosClientProps> = ({ session, i
                 <Input
                   id="edit-thumbnail"
                   placeholder={t("form.thumbnailPlaceholder")}
-                  value={selectedVideo.img}
-                  onChange={(e) => updateSelectedVideo({ img: e.target.value })}
+                  value={selectedVideo.image || ""}
+                  onChange={(e) => updateSelectedVideo({ image: e.target.value })}
                 />
               </div>
               <div className="space-y-2">

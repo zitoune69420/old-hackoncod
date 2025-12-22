@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import db from '@/lib/database';
+import { getSupabaseClient } from '@/lib/supabase';
 import { auth } from '@/auth';
 import { hasRole } from '@/lib/roles';
 
@@ -24,10 +24,10 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Admin access required' }, { status: 403 });
     }
     const { searchParams } = new URL(request.url);
-    const game = searchParams.get('game');
+    const gameTitle = searchParams.get('game');
     
     // Clé de cache
-    const cacheKey = `cheats:stats:${game || 'all'}`;
+    const cacheKey = `cheats:stats:${gameTitle || 'all'}`;
     
     // Vérification du cache
     const cached = statsCache.get(cacheKey);
@@ -38,64 +38,102 @@ export async function GET(request: NextRequest) {
       });
     }
 
+    const supabase = getSupabaseClient();
+    let gameId: string | null = null;
+
+    // Si un game est fourni, récupérer son ID
+    if (gameTitle) {
+      const { data: gameData } = await supabase
+        .from('game')
+        .select('id')
+        .ilike('title', gameTitle)
+        .maybeSingle();
+      
+      if (gameData) {
+        gameId = gameData.id;
+      }
+    }
+
     // Requêtes en parallèle pour les stats
+    let totalQuery = supabase.from('cheat').select('*', { count: 'exact', head: true });
+    let byGameQuery = supabase.from('cheat').select('game_id, vip');
+    let byCategoryQuery = supabase.from('cheat').select('mode');
+    let byPlatformQuery = supabase.from('cheat').select('platform');
+    let recentQuery = supabase.from('cheat').select('created_at');
+
+    if (gameId) {
+      totalQuery = totalQuery.eq('game_id', gameId);
+      byGameQuery = byGameQuery.eq('game_id', gameId);
+      byCategoryQuery = byCategoryQuery.eq('game_id', gameId);
+      byPlatformQuery = byPlatformQuery.eq('game_id', gameId);
+      recentQuery = recentQuery.eq('game_id', gameId);
+    }
+
     const [totalResult, byGameResult, byCategoryResult, byPlatformResult, recentResult] = await Promise.all([
-      // Total des cheats
-      db.execute(`
-        SELECT COUNT(*) as total 
-        FROM cheats 
-        ${game ? 'WHERE call_of_duty = ?' : ''}
-      `, game ? [game] : []) as Promise<[any[], any]>,
-      
-      // Répartition par jeu
-      db.execute(`
-        SELECT 
-          call_of_duty as game, 
-          COUNT(*) as count,
-          COUNT(CASE WHEN vip = 1 THEN 1 END) as vip_count
-        FROM cheats 
-        GROUP BY call_of_duty 
-        ORDER BY count DESC
-      `) as Promise<[any[], any]>,
-      
-      // Répartition par catégorie
-      db.execute(`
-        SELECT 
-          mode as category, 
-          COUNT(*) as count
-        FROM cheats 
-        ${game ? 'WHERE call_of_duty = ?' : ''}
-        GROUP BY mode 
-        ORDER BY count DESC
-      `, game ? [game] : []) as Promise<[any[], any]>,
-      
-      // Répartition par plateforme
-      db.execute(`
-        SELECT 
-          platform, 
-          COUNT(*) as count
-        FROM cheats 
-        ${game ? 'WHERE call_of_duty = ?' : ''}
-        GROUP BY platform 
-        ORDER BY count DESC
-      `, game ? [game] : []) as Promise<[any[], any]>,
-      
-      // Cheats récents (basé sur l'ID, approximation des 7 derniers jours)
-      db.execute(`
-        SELECT 
-          'recent' as period,
-          COUNT(*) as count
-        FROM cheats 
-        WHERE id > (SELECT MAX(id) - 100 FROM cheats)
-        ${game ? 'AND call_of_duty = ?' : ''}
-      `, game ? [game] : []) as Promise<[any[], any]>
+      totalQuery,
+      byGameQuery,
+      byCategoryQuery,
+      byPlatformQuery,
+      recentQuery
     ]);
 
-    const total = totalResult[0][0]?.total || 0;
-    const byGame = byGameResult[0] || [];
-    const byCategory = byCategoryResult[0] || [];
-    const byPlatform = byPlatformResult[0] || [];
-    const recent = recentResult[0] || [];
+    const total = totalResult.count || 0;
+
+    // Traiter les résultats par jeu
+    const gameCounts = new Map<string, { count: number; vipCount: number }>();
+    (byGameResult.data || []).forEach((cheat: any) => {
+      const gid = cheat.game_id || 'unknown';
+      if (!gameCounts.has(gid)) {
+        gameCounts.set(gid, { count: 0, vipCount: 0 });
+      }
+      const stats = gameCounts.get(gid)!;
+      stats.count++;
+      if (cheat.vip) stats.vipCount++;
+    });
+
+    // Récupérer les titres des jeux
+    const gameIds = Array.from(gameCounts.keys()).filter(id => id !== 'unknown');
+    const { data: gamesData } = await supabase
+      .from('game')
+      .select('id, title')
+      .in('id', gameIds);
+
+    const gameMap = new Map((gamesData || []).map((g: any) => [g.id, g.title]));
+    const byGame = Array.from(gameCounts.entries()).map(([gameId, stats]) => ({
+      game: gameMap.get(gameId) || gameId,
+      count: stats.count,
+      vip_count: stats.vipCount
+    })).sort((a, b) => b.count - a.count);
+
+    // Traiter les résultats par catégorie
+    const categoryCounts = new Map<string, number>();
+    (byCategoryResult.data || []).forEach((cheat: any) => {
+      const mode = cheat.mode || 'unknown';
+      categoryCounts.set(mode, (categoryCounts.get(mode) || 0) + 1);
+    });
+    const byCategory = Array.from(categoryCounts.entries()).map(([category, count]) => ({
+      category,
+      count
+    })).sort((a, b) => b.count - a.count);
+
+    // Traiter les résultats par plateforme
+    const platformCounts = new Map<string, number>();
+    (byPlatformResult.data || []).forEach((cheat: any) => {
+      const platform = cheat.platform || 'unknown';
+      platformCounts.set(platform, (platformCounts.get(platform) || 0) + 1);
+    });
+    const byPlatform = Array.from(platformCounts.entries()).map(([platform, count]) => ({
+      platform,
+      count
+    })).sort((a, b) => b.count - a.count);
+
+    // Cheats récents (7 derniers jours)
+    const sevenDaysAgo = new Date();
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+    const recentCount = (recentResult.data || []).filter((cheat: any) => {
+      if (!cheat.created_at) return false;
+      return new Date(cheat.created_at) >= sevenDaysAgo;
+    }).length;
 
     // Calcul des stats VIP
     const vipStats = byGame.reduce((acc, item) => {
@@ -104,8 +142,7 @@ export async function GET(request: NextRequest) {
       return acc;
     }, { total: 0, percentage: 0 });
 
-    // Génération des données récentes (approximation basée sur l'ID)
-    const recentCount = recent[0]?.count || 0;
+    // Génération des données récentes
     const last7Days = [
       {
         period: 'recent',

@@ -27,7 +27,6 @@ export async function GET(request: NextRequest) {
 
   } catch (error) {
     if (process.env.NODE_ENV === 'development' && error instanceof Error) {
-      console.error('Failed to fetch suggestions:', error.message);
     }
     return NextResponse.json(
       { error: 'Internal server error' },
@@ -56,16 +55,17 @@ export async function PATCH(request: NextRequest) {
       );
     }
 
-    const suggestionId = parseInt(String(id), 10);
-    if (isNaN(suggestionId) || suggestionId <= 0) {
+    // Validation UUID
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (!id || typeof id !== 'string' || !uuidRegex.test(id)) {
       return NextResponse.json(
-        { error: 'Invalid suggestion ID' },
+        { error: 'Invalid suggestion ID (must be UUID)' },
         { status: 400 }
       );
     }
 
     if (action === 'archive') {
-      await archiveSuggestion(suggestionId);
+      await archiveSuggestion(id);
       return NextResponse.json({ 
         success: true,
         message: 'Suggestion archived successfully'
@@ -79,7 +79,6 @@ export async function PATCH(request: NextRequest) {
 
   } catch (error) {
     if (process.env.NODE_ENV === 'development' && error instanceof Error) {
-      console.error('Failed to archive suggestion:', error.message);
     }
     return NextResponse.json(
       { error: 'Internal server error' },

@@ -40,13 +40,13 @@ export const ForumClient: React.FC<ForumClientProps> = ({ discussions }) => {
           {discussion.title}
         </h3>
         <p className="text-sm text-muted-foreground">
-          {discussion.content.length > 100
+          {discussion.content && discussion.content?.length > 100
             ? discussion.content.slice(0, 100) + "..."
-            : discussion.content}
+            : discussion.content || ""}
         </p>
-        {discussion.createdAt && (
+        {discussion.created_at && (
           <p className="text-xs text-muted-foreground mt-2">
-            {new Date(discussion.createdAt).toLocaleDateString()}
+            {new Date(discussion.created_at).toLocaleDateString()}
           </p>
         )}
       </CardHeader>

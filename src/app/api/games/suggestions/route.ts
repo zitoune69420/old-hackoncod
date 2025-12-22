@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import db from '@/lib/database';
+import { getSupabaseClient } from '@/lib/supabase';
 import { auth } from '@/auth';
 
 // Cache pour les suggestions games
@@ -50,35 +50,29 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    // Suggestions de titres de games (sanitized query utilisé)
-    const [titleResults] = await db.execute(`
-      SELECT DISTINCT title, id
-      FROM games 
-      WHERE title LIKE ?
-      ORDER BY 
-        CASE 
-          WHEN title LIKE ? THEN 1
-          WHEN title LIKE ? THEN 2
-          ELSE 3
-        END,
-        title
-      LIMIT ?
-    `, [
-      `%${sanitizedQuery}%`,
-      `${sanitizedQuery}%`,  // Commence par la requête
-      `%${sanitizedQuery}%`, // Contient la requête
-      limit
-    ]) as [any[], any];
+    // Suggestions de titres de games
+    const supabase = getSupabaseClient();
+    const { data: gamesData, error } = await supabase
+      .from('game')
+      .select('id, title')
+      .ilike('title', `%${sanitizedQuery}%`)
+      .order('title', { ascending: true })
+      .limit(limit);
 
-    const suggestions = titleResults.map(item => ({
+    if (error) {
+      return NextResponse.json(
+        { error: 'Failed to fetch games suggestions' },
+        { status: 500 }
+      );
+    }
+
+    // Trier les suggestions par pertinence (ceux qui commencent par la requête en premier)
+    const suggestions = (gamesData || []).map(item => ({
       type: 'title',
       value: item.title,
       id: item.id,
       label: item.title
-    }));
-
-    // Trier les suggestions par pertinence
-    suggestions.sort((a, b) => {
+    })).sort((a, b) => {
       const aStartsWith = a.value.toLowerCase().startsWith(sanitizedQuery.toLowerCase());
       const bStartsWith = b.value.toLowerCase().startsWith(sanitizedQuery.toLowerCase());
       

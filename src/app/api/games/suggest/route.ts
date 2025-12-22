@@ -35,14 +35,11 @@ export async function POST(request: NextRequest) {
     try {
       await createSuggestion({
         user_id: userInfo.id,
-        user_name: userInfo.name,
-        thing_to_add: suggestion,
-        need_to_add_game: false,
-        game_to_add: null,
-        suggestion_type: 'game'
+        subject: suggestion,
+        type: 'game',
+        game: null
       });
     } catch (dbError) {
-      console.error("Error");
       // On continue même si la sauvegarde en DB échoue, pour ne pas casser le flux existant
     }
 
@@ -77,7 +74,6 @@ export async function POST(request: NextRequest) {
     const webhookUrl = process.env.DISCORD_WEBHOOK_SUGGESTIONS || process.env.DISCORD_WEBHOOK_DATA;
     
     if (!webhookUrl) {
-      console.error("Error");
       return NextResponse.json(
         { error: 'Webhook not configured' },
         { status: 500 }
@@ -98,7 +94,6 @@ export async function POST(request: NextRequest) {
 
     if (!response.ok) {
       const errorText = await response.text();
-      console.error("Error");
       return NextResponse.json(
         { error: 'Failed to send suggestion to Discord', details: errorText },
         { status: 500 }
@@ -111,7 +106,6 @@ export async function POST(request: NextRequest) {
     });
 
   } catch (error) {
-    console.error("Error");
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/auth';
 import { hasRole } from '@/lib/roles';
-import { query } from '@/lib/database';
+import { getSupabaseClient } from '@/lib/supabase';
 import { DISCORD_ROLES } from '@/lib/config/roles';
 
 export async function GET(request: NextRequest) {
@@ -29,16 +29,24 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // Récupérer tous les cheats VIP (requête sécurisée avec paramètres)
-    const vipCheats = await query(
-      'SELECT * FROM cheats WHERE vip = ? ORDER BY id DESC',
-      [1]
-    );
+    // Récupérer tous les cheats VIP depuis Supabase
+    const supabase = getSupabaseClient();
+    const { data: vipCheats, error } = await supabase
+      .from('cheat')
+      .select('*')
+      .eq('vip', true)
+      .order('created_at', { ascending: false });
 
-    return NextResponse.json({ cheats: vipCheats });
+    if (error) {
+      return NextResponse.json(
+        { error: 'Failed to fetch VIP cheats' },
+        { status: 500 }
+      );
+    }
+
+    return NextResponse.json({ cheats: vipCheats || [] });
   } catch (error) {
     if (process.env.NODE_ENV === 'development' && error instanceof Error) {
-      console.error('Failed to fetch VIP cheats:', error.message);
     }
     return NextResponse.json(
       { error: 'Failed to fetch VIP cheats' },

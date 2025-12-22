@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import db from '@/lib/database';
+import { getSupabaseClient } from '@/lib/supabase';
 import { auth } from '@/auth';
 import { hasRole } from '@/lib/roles';
 
@@ -35,42 +35,47 @@ export async function GET(request: NextRequest) {
       });
     }
 
+    const supabase = getSupabaseClient();
+
     // Requêtes en parallèle pour les stats
-    const [totalResult, recentResult, withSteamResult, withClientResult] = await Promise.all([
+    const [totalResult, allGamesResult, withSteamResult, withClientResult] = await Promise.all([
       // Total des games
-      db.execute('SELECT COUNT(*) as total FROM games') as Promise<[any[], any]>,
+      supabase.from('game').select('*', { count: 'exact', head: true }),
       
-      // Games récents (basé sur created_at si disponible, sinon id)
-      db.execute(`
-        SELECT 
-          DATE(created_at) as date,
-          COUNT(*) as count
-        FROM games 
-        WHERE created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)
-        GROUP BY DATE(created_at)
-        ORDER BY date DESC
-        LIMIT 7
-      `) as Promise<[any[], any]>,
+      // Tous les games pour calculer les récents
+      supabase.from('game').select('created_at'),
       
       // Games avec lien Steam
-      db.execute(`
-        SELECT COUNT(*) as count
-        FROM games 
-        WHERE steam_link IS NOT NULL AND steam_link != ''
-      `) as Promise<[any[], any]>,
+      supabase.from('game').select('steam', { count: 'exact', head: true }).not('steam', 'is', null),
       
       // Games avec client
-      db.execute(`
-        SELECT COUNT(*) as count
-        FROM games 
-        WHERE client_link IS NOT NULL AND client_link != ''
-      `) as Promise<[any[], any]>
+      supabase.from('game').select('client', { count: 'exact', head: true }).not('client', 'is', null)
     ]);
 
-    const total = totalResult[0][0]?.total || 0;
-    const recent = recentResult[0] || [];
-    const withSteam = withSteamResult[0][0]?.count || 0;
-    const withClient = withClientResult[0][0]?.count || 0;
+    const total = totalResult.count || 0;
+    const withSteam = withSteamResult.count || 0;
+    const withClient = withClientResult.count || 0;
+
+    // Calculer les games récents (30 derniers jours)
+    const thirtyDaysAgo = new Date();
+    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+    
+    const recentGames = (allGamesResult.data || []).filter((game: any) => {
+      if (!game.created_at) return false;
+      return new Date(game.created_at) >= thirtyDaysAgo;
+    });
+
+    // Grouper par date
+    const recentByDate = new Map<string, number>();
+    recentGames.forEach((game: any) => {
+      const date = new Date(game.created_at).toISOString().split('T')[0];
+      recentByDate.set(date, (recentByDate.get(date) || 0) + 1);
+    });
+
+    const recent = Array.from(recentByDate.entries()).map(([date, count]) => ({
+      date,
+      count
+    })).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 7);
 
     // Génération des données des 7 derniers jours
     const last7Days = [];

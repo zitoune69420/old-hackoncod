@@ -29,7 +29,6 @@ export default function PartnersClient({ userRoles }: PartnersClientProps) {
                 }));
                 setMessageHistory(parsedHistory);
             } catch (error) {
-                console.error("Error");
             }
         }
     }, []);

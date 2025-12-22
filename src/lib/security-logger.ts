@@ -82,7 +82,6 @@ export async function logSecurityEvent(
     
     await addSecurityLog(logData);
   } catch (error) {
-    console.error("Error");
   }
 }
 
@@ -93,7 +92,6 @@ export async function logSecurityEventServer(
   try {
     await logSecurityEvent(context);
   } catch (error) {
-    console.error("Error");
   }
 }
 
@@ -105,7 +103,6 @@ export async function logSecurityEventAPI(
   try {
     await logSecurityEvent(context, request);
   } catch (error) {
-    console.error("Error");
   }
 }
 

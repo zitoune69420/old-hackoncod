@@ -6,5 +6,5 @@ export interface VipClientProps {
   };
 }
 
-export type SortField = "id" | "name" | "mode" | "extension" | "call_of_duty" | "crack" | "client";
+export type SortField = "id" | "name" | "mode" | "extension" | "game_id" | "crack" | "client";
 export type SortOrder = "asc" | "desc";

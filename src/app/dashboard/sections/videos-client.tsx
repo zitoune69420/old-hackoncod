@@ -43,7 +43,7 @@ export function VideosClient({ videos }: VideosClientProps) {
         <div className="w-full">
           <Image
             className="h-40 w-full rounded-l-md object-cover object-center"
-            src={video.img || "https://shadcnblocks.com/images/block/placeholder-1.svg"}
+            src={video.image || "https://shadcnblocks.com/images/block/placeholder-1.svg"}
             alt={video.title}
             width={160}
             height={160}

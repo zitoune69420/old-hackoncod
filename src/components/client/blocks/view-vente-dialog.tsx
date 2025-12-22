@@ -31,12 +31,12 @@ export function ViewVenteDialog({ open, onOpenChange, vente }: ViewVenteDialogPr
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label className="text-sm font-medium text-muted-foreground">Prix</Label>
-              <p className="text-2xl font-bold text-green-500">{vente.price}€</p>
+              <p className="text-2xl font-bold text-green-500">{vente.price.toString()}€</p>
             </div>
             <div className="space-y-2">
               <Label className="text-sm font-medium text-muted-foreground">Date de vente</Label>
               <p className="text-sm pt-1">
-                {new Date(vente.date).toLocaleDateString('fr-FR', {
+                {new Date(vente.date as string).toLocaleDateString('fr-FR', {
                   year: 'numeric',
                   month: 'long',
                   day: 'numeric',
@@ -124,11 +124,11 @@ export function ViewVenteDialog({ open, onOpenChange, vente }: ViewVenteDialogPr
                   <Label className="text-xs text-muted-foreground">Login</Label>
                 </div>
                 <div className="space-y-1">
-                  <p className="text-sm font-mono font-bold">{vente.compte.old_mdp}</p>
+                  <p className="text-sm font-mono font-bold">{vente.compte.old_password}</p>
                   <Label className="text-xs text-muted-foreground">Ancien mot de passe</Label>
                 </div>
                 <div className="space-y-1">
-                  <p className="text-sm font-mono font-bold">{vente.compte.new_mdp}</p>
+                  <p className="text-sm font-mono font-bold">{vente.compte.new_password}</p>
                   <Label className="text-xs text-muted-foreground">Nouveau mot de passe</Label>
                 </div>
               </div>
@@ -144,7 +144,7 @@ export function ViewVenteDialog({ open, onOpenChange, vente }: ViewVenteDialogPr
                     <Label className="text-xs text-muted-foreground">Solde</Label>
                   </div>
                   <div className="space-y-1">
-                    <p className="text-sm font-bold">{vente.compte.two_fa ? 'Activé' : 'Désactivé'}</p>
+                    <p className="text-sm font-bold">{(vente.compte && 'two_fa' in vente.compte) ? (vente.compte as any).two_fa ? 'Activé' : 'Désactivé' : 'Inconnu'}</p>
                     <Label className="text-xs text-muted-foreground">2FA</Label>
                   </div>
                 </div>
@@ -166,11 +166,11 @@ export function ViewVenteDialog({ open, onOpenChange, vente }: ViewVenteDialogPr
                     <Label className="text-xs text-muted-foreground">Amis</Label>
                   </div>
                   <div className="space-y-1">
-                    <p className="text-sm font-bold">{vente.compte.total_games}</p>
+                    <p className="text-sm font-bold">{(vente.compte && 'total_games' in vente.compte) ? (vente.compte as any).total_games?.toString() || '' : 'Inconnu'}</p>
                     <Label className="text-xs text-muted-foreground">Jeux</Label>
                   </div>
                   <div className="space-y-1">
-                    <p className="text-sm font-bold">{vente.compte.total_skins}</p>
+                    <p className="text-sm font-bold">{(vente.compte && 'total_skins' in vente.compte) ? (vente.compte as any).total_skins?.toString() || '' : 'Inconnu'}</p>
                     <Label className="text-xs text-muted-foreground">Skins</Label>
                   </div>
                 </div>
@@ -178,26 +178,26 @@ export function ViewVenteDialog({ open, onOpenChange, vente }: ViewVenteDialogPr
 
               <div className="dark:bg-neutral-900/50 bg-neutral-100 p-4 rounded-lg border border-neutral-200 dark:border-neutral-800/50">
                 <div className="space-y-1">
-                  <p className="text-sm font-bold">{vente.compte.secret}</p>
+                  <p className="text-sm font-bold">{(vente.compte && 'secret' in vente.compte) ? (vente.compte as any).secret || '' : 'Inconnu'}</p>
                   <Label className="text-xs text-muted-foreground">Question secrète</Label>
                 </div>
 
                 <div className="grid grid-cols-2 gap-4 mt-4">
                   <div className="space-y-1">
                     <p className="text-sm font-bold">
-                      {vente.compte.last_activity ?
-                        new Date(vente.compte.last_activity).toLocaleDateString('fr-FR') :
+                      {(vente.compte && 'last_activity' in vente.compte) ? (vente.compte as any).last_activity ?
+                        new Date((vente.compte as any).last_activity as string).toLocaleDateString('fr-FR') :
                         'Inconnue'
-                      }
+                      : 'Inconnu'}
                     </p>
                     <Label className="text-xs text-muted-foreground">Dernière activité</Label>
                   </div>
                   <div className="space-y-1">
                     <p className="text-sm font-bold">
-                      {vente.compte.register_date ?
-                        new Date(vente.compte.register_date).toLocaleDateString('fr-FR') :
+                      {(vente.compte && 'register_date' in vente.compte) ? (vente.compte as any).register_date ?
+                        new Date((vente.compte as any).register_date as string).toLocaleDateString('fr-FR') :
                         'Inconnue'
-                      }
+                      : 'Inconnu'}
                     </p>
                     <Label className="text-xs text-muted-foreground">Date d&apos;inscription</Label>
                   </div>
@@ -214,19 +214,19 @@ export function ViewVenteDialog({ open, onOpenChange, vente }: ViewVenteDialogPr
                 <div className="grid grid-cols-3 gap-4">
                   <div className="space-y-1 col-span-2">
                     <p className="text-sm font-mono font-bold">
-                      {vente.cheat.cheat_key}
+                      {(vente.cheat && 'key' in vente.cheat) ? (vente.cheat as any).key || '' : 'Inconnu'}
                     </p>
                     <Label className="text-xs text-muted-foreground">Clé d&apos;activation</Label>
                   </div>
                   <div className="space-y-1 col-span-1">
-                    <p className="text-sm font-bold">{vente.cheat.review ? 'Positif' : 'Négatif'}</p>
+                    <p className="text-sm font-bold">{(vente.cheat && 'review' in vente.cheat) ? (vente.cheat as any).review ? 'Positif' : 'Négatif' : 'Inconnu'}</p>
                     <Label className="text-xs text-muted-foreground">Avis</Label>
                   </div>
                 </div>
 
                 <div className="space-y-1 mt-2">
                   <a
-                    href={vente.cheat.link}
+                    href={vente.cheat.link || ''}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-sm hover:underline break-all font-bold"
@@ -238,7 +238,7 @@ export function ViewVenteDialog({ open, onOpenChange, vente }: ViewVenteDialogPr
               </div>
 
               <div className="dark:bg-neutral-900/50 bg-neutral-100 p-4 rounded-lg border border-neutral-200 dark:border-neutral-800/50 space-y-1">
-                <pre className="text-sm dark:text-neutral-200 text-neutral-500 whitespace-pre-wrap">{vente.cheat.help}</pre>
+                <pre className="text-sm dark:text-neutral-200 text-neutral-500 whitespace-pre-wrap">{(vente.cheat && 'help' in vente.cheat) ? (vente.cheat as any).help || '' : 'Inconnu'}</pre>
                 <Label className="text-xs text-muted-foreground">Instructions d&apos;aide</Label>
               </div>
             </div>

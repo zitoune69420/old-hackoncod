@@ -57,7 +57,7 @@ export function AdminMessengerClient({ session, initialSuggestions }: AdminMesse
   const [loading, setLoading] = useState(false);
   const [suggestions, setSuggestions] = useState<Suggestion[]>(initialSuggestions.filter(s => !s.archived));
   const [archivedSuggestions, setArchivedSuggestions] = useState<Suggestion[]>(initialSuggestions.filter(s => s.archived));
-  const [selectedSuggestionId, setSelectedSuggestionId] = useState<number | null>(null);
+  const [selectedSuggestionId, setSelectedSuggestionId] = useState<string | null>(null);
   const [messageType, setMessageType] = useState<"simple" | "embed">("simple");
   const [userId, setUserId] = useState("");
   const [simpleContent, setSimpleContent] = useState("");
@@ -96,7 +96,6 @@ export function AdminMessengerClient({ session, initialSuggestions }: AdminMesse
         });
       }
     } catch (error) {
-      console.error("Error");
     }
   }, [AUTO_FOOTER]);
 
@@ -111,7 +110,6 @@ export function AdminMessengerClient({ session, initialSuggestions }: AdminMesse
     try {
       localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(draft));
     } catch (error) {
-      console.error("Error");
     }
   }, [messageType, userId, simpleContent, embed]);
 
@@ -133,7 +131,6 @@ export function AdminMessengerClient({ session, initialSuggestions }: AdminMesse
         setArchivedSuggestions(data.suggestions || []);
       }
     } catch (error) {
-      console.error("Error");
     }
   };
 
@@ -170,7 +167,7 @@ export function AdminMessengerClient({ session, initialSuggestions }: AdminMesse
     setUserId(suggestion.user_id);
     setMessageType("embed");
     setEmbed({
-      title: `${t("rePrefix")} ${suggestion.thing_to_add || t("noTitle")}`,
+      title: `${t("rePrefix")} ${suggestion.subject || t("noTitle")}`,
       description: "",
       color: "#5865F2",
       footer: AUTO_FOOTER,
@@ -186,7 +183,7 @@ export function AdminMessengerClient({ session, initialSuggestions }: AdminMesse
     document.getElementById("message-form")?.scrollIntoView({ behavior: "smooth" });
   };
 
-  const handleArchive = async (suggestionId: number) => {
+  const handleArchive = async (suggestionId: string) => {
     try {
       const response = await fetch("/api/admin/suggestions", {
         method: "PATCH",
@@ -377,19 +374,17 @@ export function AdminMessengerClient({ session, initialSuggestions }: AdminMesse
                     <div className="flex items-start justify-between">
                       <div className="flex-1">
                         <CardTitle className="text-base gap-2 flex items-center flex-wrap">
-                          {suggestion.thing_to_add || t("noTitle")}
+                          {suggestion.subject || t("noTitle")}
                           <Badge variant="outline">
-                            {suggestion.suggestion_type}
+                            {suggestion.type}
                           </Badge>
-                          {suggestion.need_to_add_game && (
+                          {suggestion.game && (
                             <Badge variant="secondary">{t("gameRequest")}</Badge>
                           )}
                         </CardTitle>
                         <CardDescription className="mt-1">
                           <div className="flex items-center gap-2 flex-wrap">
-                            {suggestion.user_name && (
-                              <span className="text-xs">{t("by")} {suggestion.user_name}</span>
-                            )}
+                            <span className="text-xs">{t("by")} {suggestion.user_id}</span>
                           </div>
                         </CardDescription>
                       </div>
@@ -415,10 +410,10 @@ export function AdminMessengerClient({ session, initialSuggestions }: AdminMesse
                   </CardHeader>
                   <CardContent>
                     <div className="space-y-2 text-sm">
-                      {suggestion.game_to_add && (
+                      {suggestion.game && (
                         <div>
                           <span className="font-medium">{t("game")}: </span>
-                          <span className="text-muted-foreground">{suggestion.game_to_add}</span>
+                          <span className="text-muted-foreground">{suggestion.game}</span>
                         </div>
                       )}
                       <div>
@@ -446,19 +441,19 @@ export function AdminMessengerClient({ session, initialSuggestions }: AdminMesse
                       <div className="flex items-start justify-between">
                         <div className="flex-1">
                           <CardTitle className="text-base gap-2 flex items-center flex-wrap">
-                            {suggestion.thing_to_add || t("noTitle")}
+                            {suggestion.subject || t("noTitle")}
                             <Badge variant="outline">
-                              {suggestion.suggestion_type}
+                              {suggestion.type}
                             </Badge>
-                            {suggestion.need_to_add_game && (
+                            {suggestion.game && (
                               <Badge variant="secondary">{t("gameRequest")}</Badge>
                             )}
                             <Badge variant="secondary">{t("archived")}</Badge>
                           </CardTitle>
                           <CardDescription className="mt-1">
                             <div className="flex items-center gap-2 flex-wrap">
-                              {suggestion.user_name && (
-                                <span className="text-xs">{t("by")} {suggestion.user_name}</span>
+                              {suggestion.user_id && (
+                                <span className="text-xs">{t("by")} {suggestion.user_id}</span>
                               )}
                             </div>
                           </CardDescription>
@@ -467,10 +462,10 @@ export function AdminMessengerClient({ session, initialSuggestions }: AdminMesse
                     </CardHeader>
                     <CardContent>
                       <div className="space-y-2 text-sm">
-                        {suggestion.game_to_add && (
+                        {suggestion.game && (
                           <div>
                             <span className="font-medium">{t("game")}: </span>
-                            <span className="text-muted-foreground">{suggestion.game_to_add}</span>
+                            <span className="text-muted-foreground">{suggestion.game}</span>
                           </div>
                         )}
                         <div>

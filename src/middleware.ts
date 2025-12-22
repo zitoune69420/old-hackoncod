@@ -39,7 +39,6 @@ export default auth(async (req) => {
       
       // Autoriser uniquement les requêtes vers le même host ou localhost
       if (urlHost !== requestHost && urlHost !== 'localhost' && urlHost !== '127.0.0.1') {
-        console.error('❌ [Middleware] Tentative de SSRF bloquée:', urlHost);
         return NextResponse.next();
       }
       
@@ -57,7 +56,6 @@ export default auth(async (req) => {
         }
       }
     } catch (error) {
-      console.error("Error")
     }
   }
 

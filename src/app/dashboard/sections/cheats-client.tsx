@@ -208,7 +208,6 @@ function useCheatsCache() {
         }
       }
     } catch (error) {
-      console.error("Error");
       localStorage.removeItem(`${CACHE_KEY}_${game}`);
     }
     return null;
@@ -219,7 +218,6 @@ function useCheatsCache() {
       const cacheData = { data, timestamp: Date.now() };
       localStorage.setItem(`${CACHE_KEY}_${game}`, JSON.stringify(cacheData));
     } catch (error) {
-      console.error("Error");
     }
   }, []);
 
@@ -231,7 +229,6 @@ function useCheatsCache() {
         }
       });
     } catch (error) {
-      console.error("Error");
     }
   }, []);
 
@@ -300,7 +297,6 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
       setAllCheats(data.cheats);
       setCachedCheats(game, data.cheats);
     } catch (error) {
-      console.error("Error");
       setAllCheats([]);
       toast.error("Error loading cheats");
     } finally {
@@ -327,6 +323,11 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
       }
     };
 
+    if (!cheat.link) {
+      toast.error(t("toasts.noLinkAvailable"));
+      return;
+    }
+
     let finalUrl = cheat.link;
     
     // Si le lien est déjà une URL Supabase, on l'utilise directement
@@ -341,8 +342,6 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
       // Si c'est une URL qui contient /uploads/, on essaie de la résoudre via Supabase
       if (cheat.link.includes('/uploads/')) {
         const fileId = getFileIdFromLink(cheat.link);
-        console.log('Download attempt (URL with /uploads/):', { originalLink: cheat.link, extractedFileId: fileId });
-        
         if (fileId) {
           try {
             const response = await fetch(`/api/files/download?id=${encodeURIComponent(fileId)}`);
@@ -350,18 +349,15 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
               const data = await response.json();
               if (data.url) {
                 finalUrl = data.url;
-                console.log('Supabase URL resolved:', finalUrl);
                 window.open(finalUrl, "_blank", "noopener,noreferrer");
                 toast.success(t("toasts.downloadStarted"));
                 return;
               }
             } else {
               const errorData = await response.json().catch(() => null);
-              console.warn(`Failed to resolve Supabase URL for file "${fileId}":`, errorData?.error || response.statusText, errorData);
               // Si ça échoue, on essaie quand même avec le lien original
             }
           } catch (error) {
-            console.warn(`Error fetching Supabase URL for file "${fileId}":`, error);
             // Si ça échoue, on essaie quand même avec le lien original
           }
         }
@@ -375,7 +371,6 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
 
     // Sinon (lien relatif comme /uploads/file.zip), on essaie d'extraire le nom de fichier et de le résoudre via Supabase
     const fileId = getFileIdFromLink(cheat.link);
-    console.log('Download attempt:', { originalLink: cheat.link, extractedFileId: fileId });
 
     if (fileId) {
       try {
@@ -384,15 +379,12 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
           const data = await response.json();
           if (data.url) {
             finalUrl = data.url;
-            console.log('Supabase URL resolved:', finalUrl);
           }
         } else {
           // Si l'API retourne une erreur, on log pour debug mais on continue avec le lien original
           const errorData = await response.json().catch(() => null);
-          console.warn(`Failed to resolve Supabase URL for file "${fileId}":`, errorData?.error || response.statusText, errorData);
         }
       } catch (error) {
-        console.warn(`Error fetching Supabase URL for file "${fileId}":`, error);
         // On continue avec le lien original
       }
     }
@@ -415,7 +407,7 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
 
     const filtered = accessibleCheats.filter((cheat: Cheat) =>
       cheat.name.toLowerCase().includes(debouncedSearchQuery.toLowerCase()) ||
-      cheat.mode.toLowerCase().includes(debouncedSearchQuery.toLowerCase())
+      (cheat.mode && cheat.mode.toLowerCase().includes(debouncedSearchQuery.toLowerCase()))
     );
 
     const sorted = filtered.sort((a: Cheat, b: Cheat) => {
@@ -503,7 +495,7 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
         body: JSON.stringify({
           cheatId: reportCheat.id,
           cheatName: reportCheat.name,
-          game: reportCheat.call_of_duty || selectedGame,
+          game: selectedGame, // Le game est maintenant passé via selectedGame
           reason: reportReason,
           comment: reportComment,
         }),
@@ -520,7 +512,6 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
       setReportReason("");
       setReportComment("");
     } catch (error) {
-      console.error("Error sending report:", error);
       toast.error("Error sending report");
     } finally {
       setIsReporting(false);
@@ -542,7 +533,6 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>{t("tableHeaders.id")}</TableHead>
                   <TableHead>{t("tableHeaders.name")}</TableHead>
                   <TableHead>{t("tableHeaders.mode")}</TableHead>
                   <TableHead>{t("tableHeaders.extension")}</TableHead>
@@ -685,15 +675,6 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
               <TableRow>
                 <TableHead>
                   <div
-                    onClick={() => handleSort("id")}
-                    className="flex items-center gap-1 cursor-pointer hover:text-primary"
-                  >
-                    {t("tableHeaders.id")}
-                    <ArrowsUpDownIcon className="h-4 w-4" />
-                  </div>
-                </TableHead>
-                <TableHead>
-                  <div
                     onClick={() => handleSort("name")}
                     className="flex items-center gap-1 cursor-pointer hover:text-primary"
                   >
@@ -737,7 +718,6 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
               ) : (
                 processedCheats.paginated.map((cheat) => (
                   <TableRow key={cheat.id}>
-                    <TableCell className="font-mono">{cheat.id}</TableCell>
                     <TableCell className="font-medium">{cheat.name}</TableCell>
                     <TableCell>
                       <Badge variant="outline">{cheat.mode}</Badge>

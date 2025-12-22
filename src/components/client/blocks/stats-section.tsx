@@ -61,8 +61,8 @@ export function StatsSection({ ventes, recentVentes }: StatsSectionProps) {
       { label: last7DaysData[0]?.label ?? '-', count: last7DaysData[0]?.count ?? 0 }
     );
 
-    const totalPrice = recentVentes.reduce((acc, vente) => acc + (parseFloat(vente.price) || 0), 0);
-    const totalPriceWithoutBenefit = recentVentes.reduce((acc, vente) => acc + (parseFloat(vente.price_without_benefit || '0') || 0), 0);
+    const totalPrice = recentVentes.reduce((acc, vente) => acc + (parseFloat(vente.price.toString()) || 0), 0);
+    const totalPriceWithoutBenefit = recentVentes.reduce((acc, vente) => acc + (parseFloat(vente.og_price?.toString() || '0') || 0), 0);
     const totalBenefit = totalPrice - totalPriceWithoutBenefit;
 
     return { total, avg, today, best, totalPrice, totalBenefit };
@@ -71,10 +71,10 @@ export function StatsSection({ ventes, recentVentes }: StatsSectionProps) {
   // Calcul des statistiques globales
   const globalStats = useMemo(() => {
     const totalVentes = ventes.length;
-    const totalRevenue = ventes.reduce((acc, vente) => acc + (parseFloat(vente.price) || 0), 0);
+    const totalRevenue = ventes.reduce((acc, vente) => acc + (parseFloat(vente.price.toString()) || 0), 0);
     const totalBenefit = ventes.reduce((acc, vente) => {
-      const price = parseFloat(vente.price) || 0;
-      const priceWithoutBenefit = parseFloat(vente.price_without_benefit || '0') || 0;
+      const price = parseFloat(vente.price.toString()) || 0;
+      const priceWithoutBenefit = parseFloat(vente.og_price?.toString() || '0') || 0;
       return acc + (price - priceWithoutBenefit);
     }, 0);
     

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import db from '@/lib/database';
+import { getSupabaseClient } from '@/lib/supabase';
 import { auth } from '@/auth';
 
 // Cache pour les suggestions (TTL plus long car les suggestions changent peu)
@@ -55,95 +55,97 @@ export async function GET(request: NextRequest) {
       });
     }
 
+    const supabase = getSupabaseClient();
     const suggestions: any[] = [];
 
-    // Suggestions de noms de cheats (sanitized query utilisé)
+    // Suggestions de noms de cheats
     if (type === 'all' || type === 'names') {
-      const [nameResults] = await db.execute(`
-        SELECT DISTINCT name, call_of_duty as game
-        FROM cheats 
-        WHERE name LIKE ?
-        ORDER BY 
-          CASE 
-            WHEN name LIKE ? THEN 1
-            WHEN name LIKE ? THEN 2
-            ELSE 3
-          END,
-          name
-        LIMIT ?
-      `, [
-        `%${sanitizedQuery}%`,
-        `${sanitizedQuery}%`,  // Commence par la requête
-        `%${sanitizedQuery}%`, // Contient la requête
-        Math.ceil(limit / 2)
-      ]) as [any[], any];
+      const { data: cheatsData } = await supabase
+        .from('cheat')
+        .select('name, game_id')
+        .ilike('name', `%${sanitizedQuery}%`)
+        .limit(Math.ceil(limit / 2));
 
-      suggestions.push(...nameResults.map(item => ({
-        type: 'name',
-        value: item.name,
-        game: item.game,
-        label: `${item.name} (${item.game})`
-      })));
+      if (cheatsData) {
+        // Récupérer les titres des jeux
+        const gameIds = [...new Set(cheatsData.map((c: any) => c.game_id).filter(Boolean))];
+        const gameMap = new Map<string, string>();
+        
+        if (gameIds.length > 0) {
+          const { data: gamesData } = await supabase
+            .from('game')
+            .select('id, title')
+            .in('id', gameIds);
+          
+          (gamesData || []).forEach((g: any) => {
+            gameMap.set(g.id, g.title);
+          });
+        }
+
+        suggestions.push(...cheatsData.map((item: any) => ({
+          type: 'name',
+          value: item.name,
+          game: item.game_id ? gameMap.get(item.game_id) || item.game_id : 'Unknown',
+          label: `${item.name} (${item.game_id ? gameMap.get(item.game_id) || item.game_id : 'Unknown'})`
+        })));
+      }
     }
 
-    // Suggestions de jeux (sanitized query utilisé)
+    // Suggestions de jeux
     if (type === 'all' || type === 'games') {
-      const [gameResults] = await db.execute(`
-        SELECT DISTINCT call_of_duty as game, COUNT(*) as count
-        FROM cheats 
-        WHERE call_of_duty LIKE ?
-        GROUP BY call_of_duty
-        ORDER BY 
-          CASE 
-            WHEN call_of_duty LIKE ? THEN 1
-            WHEN call_of_duty LIKE ? THEN 2
-            ELSE 3
-          END,
-          count DESC
-        LIMIT ?
-      `, [
-        `%${sanitizedQuery}%`,
-        `${sanitizedQuery}%`,
-        `%${sanitizedQuery}%`,
-        Math.ceil(limit / 3)
-      ]) as [any[], any];
+      // Récupérer les jeux qui ont des cheats
+      const { data: cheatsData } = await supabase
+        .from('cheat')
+        .select('game_id')
+        .not('game_id', 'is', null);
 
-      suggestions.push(...gameResults.map(item => ({
-        type: 'game',
-        value: item.game,
-        count: item.count,
-        label: `${item.game} (${item.count} cheats)`
-      })));
+      const gameIds = [...new Set((cheatsData || []).map((c: any) => c.game_id))];
+      
+      if (gameIds.length > 0) {
+        const { data: gamesData } = await supabase
+          .from('game')
+          .select('id, title')
+          .in('id', gameIds)
+          .ilike('title', `%${sanitizedQuery}%`)
+          .limit(Math.ceil(limit / 3));
+
+        // Compter les cheats par jeu
+        const cheatCounts = new Map<string, number>();
+        (cheatsData || []).forEach((c: any) => {
+          cheatCounts.set(c.game_id, (cheatCounts.get(c.game_id) || 0) + 1);
+        });
+
+        suggestions.push(...(gamesData || []).map((item: any) => ({
+          type: 'game',
+          value: item.title,
+          count: cheatCounts.get(item.id) || 0,
+          label: `${item.title} (${cheatCounts.get(item.id) || 0} cheats)`
+        })));
+      }
     }
 
-    // Suggestions de catégories (sanitized query utilisé)
+    // Suggestions de catégories
     if (type === 'all' || type === 'categories') {
-      const [categoryResults] = await db.execute(`
-        SELECT DISTINCT mode as category, COUNT(*) as count
-        FROM cheats 
-        WHERE mode LIKE ?
-        GROUP BY mode
-        ORDER BY 
-          CASE 
-            WHEN mode LIKE ? THEN 1
-            WHEN mode LIKE ? THEN 2
-            ELSE 3
-          END,
-          count DESC
-        LIMIT ?
-      `, [
-        `%${sanitizedQuery}%`,
-        `${sanitizedQuery}%`,
-        `%${sanitizedQuery}%`,
-        Math.ceil(limit / 3)
-      ]) as [any[], any];
+      const { data: cheatsData } = await supabase
+        .from('cheat')
+        .select('mode')
+        .ilike('mode', `%${sanitizedQuery}%`)
+        .not('mode', 'is', null);
 
-      suggestions.push(...categoryResults.map(item => ({
+      // Compter les occurrences de chaque mode
+      const categoryCounts = new Map<string, number>();
+      (cheatsData || []).forEach((c: any) => {
+        if (c.mode) {
+          categoryCounts.set(c.mode, (categoryCounts.get(c.mode) || 0) + 1);
+        }
+      });
+
+      suggestions.push(...Array.from(categoryCounts.entries()).map(([category, count]) => ({
         type: 'category',
-        value: item.category,
-        count: item.count,
-        label: `${item.category} (${item.count} cheats)`
-      })));
+        value: category,
+        count,
+        label: `${category} (${count} cheats)`
+      })).slice(0, Math.ceil(limit / 3)));
     }
 
     // Trier les suggestions par pertinence

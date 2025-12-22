@@ -76,7 +76,6 @@ export async function GET(request: NextRequest) {
       
       if (error || !data?.signedUrl) {
         if (process.env.NODE_ENV === 'development') {
-          console.error('Direct VIP access failed:', error?.message);
         }
         return NextResponse.json({ error: 'File not found' }, { status: 404 });
       }
@@ -89,7 +88,6 @@ export async function GET(request: NextRequest) {
 
     // Si la liste est vide, on essaie quand même avec le nom de fichier directement
     if (files.length === 0) {
-      console.log(`Bucket "${SUPABASE_FILES_BUCKET}" appears empty. Attempting direct VIP access with filename: "${baseName}"`);
       const storageKey = baseName;
       
       // Durée très courte pour VIP (2 minutes) pour éviter la réutilisation
@@ -101,7 +99,6 @@ export async function GET(request: NextRequest) {
       
       if (error || !data?.signedUrl) {
         if (process.env.NODE_ENV === 'development') {
-          console.error('Direct VIP access failed:', error?.message);
         }
         return NextResponse.json({ error: 'File not found or bucket is empty' }, { status: 404 });
       }
@@ -154,7 +151,6 @@ export async function GET(request: NextRequest) {
     });
   } catch (error) {
     if (process.env.NODE_ENV === 'development' && error instanceof Error) {
-      console.error('Failed to generate VIP download URL:', error.message);
     }
     return NextResponse.json(
       { error: 'Failed to generate VIP download URL' },

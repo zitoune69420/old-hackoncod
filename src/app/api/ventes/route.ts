@@ -3,7 +3,7 @@ import { auth } from "@/auth";
 import { hasRole } from "@/lib/roles";
 import { requireAdmin } from "@/lib/auth-utils";
 import { validateAndSanitizeEmail, sanitizeString } from "@/lib/validation";
-import db from "@/lib/database";
+import { getSupabaseClient } from "@/lib/supabase";
 
 export async function GET(request: NextRequest) {
   try {
@@ -22,82 +22,60 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: "Accès refusé" }, { status: 403 });
     }
 
-    // Vérifier que la base de données est accessible
-    if (!db) {
-      if (process.env.NODE_ENV === 'development') {
-        console.error('Database not configured');
-      }
-      return NextResponse.json({ error: "Erreur de configuration de la base de données" }, { status: 500 });
-    }
+    const supabase = getSupabaseClient();
 
     // Récupérer les ventes avec restrictions pour VIP/Partners
-    let ventes: any[];
-    if (isAdmin) {
-      // Les admins voient toutes les ventes
-      const [ventesResult] = await db.execute(`
-        SELECT 
-          v.id,
-          v.title,
-          v.price,
-          v.price_without_benefit,
-          v.selled_by,
-          v.date,
-          v.buy_by,
-          v.notes,
-          v.type
-        FROM ventes v
-        ORDER BY v.date DESC
-      `) as [any[], any];
-      ventes = ventesResult;
-    } else {
+    let query = supabase
+      .from('sale')
+      .select('*')
+      .order('date', { ascending: false });
+
+    if (!isAdmin) {
       // Les VIP/Partners ne voient que les ventes où ils sont impliqués
       const userId = session.user.id;
-      const [ventesResult] = await db.execute(`
-        SELECT 
-          v.id,
-          v.title,
-          v.price,
-          v.price_without_benefit,
-          v.selled_by,
-          v.date,
-          v.buy_by,
-          v.notes,
-          v.type
-        FROM ventes v
-        WHERE v.selled_by = ? OR v.buy_by = ?
-        ORDER BY v.date DESC
-      `, [userId, userId]) as [any[], any];
-      ventes = ventesResult;
+      query = query.or(`selled_by.eq.${userId},buy_by.eq.${userId}`);
+    }
+
+    const { data: ventes, error } = await query;
+
+    if (error) {
+      return NextResponse.json(
+        { error: "Erreur interne du serveur" },
+        { status: 500 }
+      );
     }
 
     // Pour chaque vente, récupérer les détails spécifiques
     const ventesWithDetails = await Promise.all(
-      (ventes as any[]).map(async (vente) => {
+      (ventes || []).map(async (vente: any) => {
         let compte = null;
         let cheat = null;
 
         if (vente.type === 'compte') {
-          const [compteData] = await db.execute(`
-            SELECT * FROM vente_compte 
-            WHERE ventes_id = ?
-          `, [vente.id]) as [any[], any];
+          const { data: compteData, error: compteError } = await supabase
+            .from('sale_account')
+            .select('*')
+            .eq('sale_id', vente.id)
+            .single();
           
-          if (compteData.length > 0) {
-            compte = compteData[0];
+          if (!compteError && compteData) {
+            compte = compteData;
           }
         } else if (vente.type === 'cheat') {
-          const [cheatData] = await db.execute(`
-            SELECT * FROM vente_cheat 
-            WHERE ventes_id = ?
-          `, [vente.id]) as [any[], any];
+          const { data: cheatData, error: cheatError } = await supabase
+            .from('sale_cheat')
+            .select('*')
+            .eq('sale_id', vente.id)
+            .single();
           
-          if (cheatData.length > 0) {
-            cheat = cheatData[0];
+          if (!cheatError && cheatData) {
+            cheat = cheatData;
           }
         }
 
         return {
           ...vente,
+          price_without_benefit: vente.og_price, // Compatibilité avec l'ancien format
           compte,
           cheat
         };
@@ -107,7 +85,6 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(ventesWithDetails);
   } catch (error) {
     if (process.env.NODE_ENV === 'development' && error instanceof Error) {
-      console.error('Failed to fetch ventes:', error.message);
     }
     return NextResponse.json(
       { error: "Erreur interne du serveur" },
@@ -138,6 +115,7 @@ export async function POST(request: NextRequest) {
       notes,
       selled_by,
       buy_by,
+      date,
       // Détails compte
       email: emailInput,
       login,
@@ -210,38 +188,87 @@ export async function POST(request: NextRequest) {
     const sanitizedSecret = secret ? sanitizeString(secret, 500) : null;
     const sanitizedCheatKey = cheat_key ? sanitizeString(cheat_key, 255) : null;
 
-    // Insérer la vente principale
-    const [result] = await db.execute(`
-      INSERT INTO ventes (title, price, price_without_benefit, selled_by, buy_by, notes, type)
-      VALUES (?, ?, ?, ?, ?, ?, ?)
-    `, [sanitizedTitle, price, price_without_benefit, selled_by, buy_by, sanitizedNotes, type]) as [any, any];
+    const supabase = getSupabaseClient();
 
-    const venteId = result.insertId;
+    // Insérer la vente principale
+    const { data: saleData, error: saleError } = await supabase
+      .from('sale')
+      .insert({
+        title: sanitizedTitle,
+        price: priceNum,
+        og_price: price_without_benefit !== null && price_without_benefit !== undefined ? priceWithoutBenefitNum : null,
+        selled_by: selled_by || null,
+        buy_by: buy_by || null,
+        notes: sanitizedNotes,
+        type: type,
+        date: date || null
+      })
+      .select('id')
+      .single();
+
+    if (saleError || !saleData) {
+      return NextResponse.json(
+        { error: "Erreur lors de la création de la vente" },
+        { status: 500 }
+      );
+    }
+
+    const saleId = saleData.id;
 
     // Insérer les détails spécifiques selon le type
     if (type === 'compte') {
-      await db.execute(`
-        INSERT INTO vente_compte (
-          ventes_id, email, login, old_mdp, new_mdp, secret, last_activity,
-          balance, register_date, level, country, origin, two_fa, friends,
-          total_games, total_skins, region
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `, [
-        venteId, email, sanitizedLogin, old_mdp, new_mdp, sanitizedSecret, last_activity,
-        balance, register_date, level, country, origin, two_fa ? 1 : 0,
-        friends, total_games, total_skins, region
-      ]);
+      const { error: accountError } = await supabase
+        .from('sale_account')
+        .insert({
+          sale_id: saleId,
+          email: email || null,
+          login: sanitizedLogin,
+          old_password: old_mdp || null,
+          new_password: new_mdp || null,
+          last_activity: last_activity || null,
+          balance: balance || null,
+          register: register_date || null,
+          level: level || null,
+          country: country || null,
+          origin: origin || null,
+          zla: two_fa || false,
+          friends: friends || null,
+          games: total_games || null,
+          skins: total_skins || null,
+          region: region || null
+        });
+
+      if (accountError) {
+        // Supprimer la vente principale en cas d'erreur
+        await supabase.from('sale').delete().eq('id', saleId);
+        return NextResponse.json(
+          { error: "Erreur lors de la création des détails du compte" },
+          { status: 500 }
+        );
+      }
     } else if (type === 'cheat') {
-      await db.execute(`
-        INSERT INTO vente_cheat (ventes_id, cheat_key, link, help, review)
-        VALUES (?, ?, ?, ?, ?)
-      `, [venteId, sanitizedCheatKey, link, help, review ? 1 : 0]);
+      const { error: cheatError } = await supabase
+        .from('sale_cheat')
+        .insert({
+          sale_id: saleId,
+          key: sanitizedCheatKey,
+          link: link || null,
+          notes: help || null
+        });
+
+      if (cheatError) {
+        // Supprimer la vente principale en cas d'erreur
+        await supabase.from('sale').delete().eq('id', saleId);
+        return NextResponse.json(
+          { error: "Erreur lors de la création des détails du cheat" },
+          { status: 500 }
+        );
+      }
     }
 
-    return NextResponse.json({ success: true, id: venteId });
+    return NextResponse.json({ success: true, id: saleId });
   } catch (error) {
     if (process.env.NODE_ENV === 'development' && error instanceof Error) {
-      console.error('Failed to create vente:', error.message);
     }
     return NextResponse.json(
       { error: "Erreur interne du serveur" },

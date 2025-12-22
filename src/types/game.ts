@@ -1,11 +1,11 @@
 export interface Game {
-    id: number;
+    id: string; // UUID
     title: string;
     description: string;
-    img: string;
-    steam_link: string;
-    download_link: string;
-    client_link: string;
+    image: string; // anciennement img
+    steam: string | null; // anciennement steam_link
+    link: string | null; // anciennement download_link
+    client: string | null; // anciennement client_link
     created_at: string;
     updated_at: string;
 }

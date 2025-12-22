@@ -18,7 +18,6 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ users });
   } catch (error) {
     if (process.env.NODE_ENV === 'development' && error instanceof Error) {
-      console.error('Failed to fetch special users:', error.message);
     }
     return NextResponse.json({ error: 'Failed to fetch special users' }, { status: 500 });
   }
@@ -87,7 +86,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ success: true, message: 'User added/updated successfully' });
   } catch (error) {
     if (process.env.NODE_ENV === 'development' && error instanceof Error) {
-      console.error('Failed to add/update user:', error.message);
     }
     return NextResponse.json(
       { error: 'Failed to add/update user' },
@@ -141,7 +139,6 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ success: true, message: 'User removed successfully' });
   } catch (error) {
     if (process.env.NODE_ENV === 'development' && error instanceof Error) {
-      console.error('Failed to remove user:', error.message);
     }
     return NextResponse.json(
       { error: 'Failed to remove user' },

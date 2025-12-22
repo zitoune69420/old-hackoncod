@@ -41,7 +41,6 @@ export async function hasRole(roleId: string): Promise<boolean> {
 async function fetchUserRoles(userId: string, roleId: string): Promise<boolean> {
   try {
     if (!process.env.DISCORD_BOT_TOKEN) {
-      console.error("Error");
       return false;
     }
 
@@ -61,7 +60,6 @@ async function fetchUserRoles(userId: string, roleId: string): Promise<boolean> 
 
     return roles.includes(roleId);
   } catch (error) {
-    console.error("Error");
     return false;
   }
 }

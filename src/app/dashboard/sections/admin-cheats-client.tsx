@@ -15,12 +15,13 @@ const addCheat = async (cheat: Omit<Cheat, 'id'>, file: File | null, csrfToken: 
   
   // Ajouter les champs du cheat
   formData.append('name', cheat.name);
-  formData.append('mode', cheat.mode);
-  formData.append('extension', cheat.extension);
+  formData.append('mode', cheat.mode || '');
+  formData.append('extension', cheat.extension || '');
   formData.append('platform', 'PC');
-  formData.append('call_of_duty', cheat.call_of_duty);
+  // Envoyer call_of_duty (titre du jeu) - l'API le convertira en game_id
+  formData.append('call_of_duty', (cheat as any).call_of_duty || '');
   formData.append('crack', String(cheat.crack));
-  formData.append('client', String(cheat.client));
+  formData.append('client', cheat.client || '');
   formData.append('vip', String(cheat.vip));
   formData.append('statut', cheat.statut || 'Working');
   
@@ -43,23 +44,29 @@ const addCheat = async (cheat: Omit<Cheat, 'id'>, file: File | null, csrfToken: 
   return response.json();
 };
 
-const updateCheat = async (id: number, cheat: Omit<Cheat, 'id'>, csrfToken: string | null) => {
+const updateCheat = async (id: string, cheat: Omit<Cheat, 'id'>, csrfToken: string | null) => {
   const headers: HeadersInit = {
     'Content-Type': 'application/json'
   };
   if (csrfToken) {
     headers['x-csrf-token'] = csrfToken;
   }
+  // Convertir le cheat pour envoyer call_of_duty si nécessaire (pour compatibilité)
+  const cheatToSend = { ...cheat } as any;
+  if (cheatToSend.game_id && !cheatToSend.call_of_duty) {
+    // Si on a game_id mais pas call_of_duty, on garde game_id
+    // Sinon, on envoie call_of_duty pour que l'API le convertisse
+  }
   const response = await fetch('/api/admin/cheats', {
     method: 'PUT',
     headers,
-    body: JSON.stringify({ id, ...cheat })
+    body: JSON.stringify({ id, ...cheatToSend, call_of_duty: (cheat as any).call_of_duty })
   });
   if (!response.ok) throw new Error('Failed to update cheat');
   return response.json();
 };
 
-const deleteCheat = async (id: number, csrfToken: string | null) => {
+const deleteCheat = async (id: string, csrfToken: string | null) => {
   const headers: HeadersInit = {
     'Content-Type': 'application/json'
   };
@@ -151,16 +158,18 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
   // État pour gérer l'input personnalisé dans l'édition
   const [editCustomGame, setEditCustomGame] = useState("");
 
-  const [cheat, setCheat] = useState<Omit<Cheat, 'id'>>({
+  const [cheat, setCheat] = useState<Omit<Cheat, 'id' | 'created_at' | 'updated_at'>>({
     name: "",
-    mode: "",
-    extension: "",
-    call_of_duty: "",
-    crack: false,
-    client: false,
+    mode: null,
+    extension: null,
+    game_id: null,
+    platform: null,
+    crack: null,
+    client: null,
     vip: false,
-    link: "",
-    statut: "",
+    semi_vip: false,
+    link: null,
+    statut: null,
   });
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
@@ -169,10 +178,10 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
     return predefinedCODGames.includes(gameName);
   };
 
-  const handleDelete = async (id: number) => {
+  const handleDelete = async (id: string) => {
     try {
       await deleteCheat(id, csrfToken || null);
-      setCheats(cheats.filter((cheat) => Number(cheat.id) !== id));
+      setCheats(cheats.filter((cheat) => cheat.id !== id));
       toast.success(t("toasts.cheatDeleted"));
     } catch (error) {
       toast.error(t("toasts.errorDeleting"));
@@ -183,14 +192,16 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
     setIsAddCheatOpen(false);
     setCheat({
       name: "",
-      mode: "",
-      extension: "",
-      call_of_duty: "",
-      crack: false,
-      client: false,
+      mode: null,
+      extension: null,
+      game_id: null,
+      platform: null,
+      crack: null,
+      client: null,
       vip: false,
-      link: "",
-      statut: "",
+      semi_vip: false,
+      link: null,
+      statut: null,
     });
     setSelectedFile(null);
   };
@@ -206,9 +217,10 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
     setSelectedCheat(cheat);
     
     // Si le jeu n'est pas dans la liste prédéfinie, on met "Other" et on remplit l'input
-    if (!isGamePredefined(cheat.call_of_duty)) {
-      setEditCustomGame(cheat.call_of_duty);
-      setSelectedCheat({...cheat, call_of_duty: "Other"});
+    const cheatWithCallOfDuty = cheat as any;
+    if (!isGamePredefined(cheatWithCallOfDuty.call_of_duty)) {
+      setEditCustomGame(cheatWithCallOfDuty.call_of_duty);
+      setSelectedCheat({...cheat, call_of_duty: "Other"} as any);
     } else {
       setEditCustomGame("");
     }
@@ -234,9 +246,10 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
         setIsLoadingAdd(true);
 
         // Créer un objet cheat sans l'ID pour l'ajout (l'ID sera généré par le backend)
+        const cheatWithCallOfDuty = cheat as any;
         const cheatToAdd = {
           name: cheat.name,
-          call_of_duty: cheat.call_of_duty,
+          call_of_duty: cheatWithCallOfDuty.call_of_duty,
           mode: cheat.mode,
           crack: cheat.crack,
           client: cheat.client,
@@ -247,7 +260,7 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
           statut: cheat.statut || "Working", // Valeur par défaut si vide
         };
         
-        await addCheat(cheatToAdd as Cheat, selectedFile, csrfToken);
+        await addCheat(cheatToAdd as unknown as Cheat, selectedFile, csrfToken);
         toast.success(t("toasts.cheatAdded"));
         handleClose();
         const response = await getAllCheats();
@@ -275,12 +288,13 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
         setIsLoadingEdit(true);
 
         // Si "Other" est sélectionné, utiliser la valeur de l'input personnalisé
+        const selectedCheatWithCallOfDuty = selectedCheat as any;
         const finalCheat = {
           ...selectedCheat,
-          call_of_duty: selectedCheat.call_of_duty === "Other" ? editCustomGame : selectedCheat.call_of_duty
-        };
+          call_of_duty: selectedCheatWithCallOfDuty.call_of_duty === "Other" ? editCustomGame : selectedCheatWithCallOfDuty.call_of_duty
+        } as any;
         
-        await updateCheat(Number(selectedCheat.id), finalCheat, csrfToken || null);
+        await updateCheat(selectedCheat.id, finalCheat, csrfToken || null);
         toast.success(t("toasts.cheatUpdated"));
         handleEditClose();
         const response = await getAllCheats();
@@ -319,8 +333,8 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
       .filter(
         (cheat) =>
           cheat.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          cheat.mode.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          cheat.call_of_duty.toLowerCase().includes(searchTerm.toLowerCase())
+          (cheat.mode && cheat.mode.toLowerCase().includes(searchTerm.toLowerCase())) ||
+          (cheat.game_id && cheat.game_id.toLowerCase().includes(searchTerm.toLowerCase()))
       )
       .sort((a, b) => {
         const aValue = a[sortField];
@@ -393,7 +407,7 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
                 <div className="space-y-2">
                   <Label htmlFor="mode">{t("form.mode")}</Label>
                   <Select
-                    value={cheat.mode}
+                    value={cheat.mode ?? undefined}
                     onValueChange={(value) =>
                       updateCheatPopup({ mode: value })
                     }
@@ -421,9 +435,9 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
                 <div className="space-y-2">
                   <Label htmlFor="call_of_duty">{t("form.callOfDuty")}</Label>
                   <Select
-                    value={cheat.call_of_duty}
+                    value={(cheat as any).call_of_duty}
                     onValueChange={(value) =>
-                      updateCheatPopup({ call_of_duty: value })
+                      updateCheatPopup({ call_of_duty: value } as any)
                     }
                   >
                     <SelectTrigger className="w-full">
@@ -476,14 +490,14 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
                     </SelectContent>
                   </Select>
                 </div>
-                {cheat.call_of_duty === "Other" && (
+                {(cheat as any).call_of_duty === "Other" && (
                   <div className="space-y-2">
                     <Label htmlFor="other">{t("form.other")}</Label>
                     <Input
                       id="other"
                       placeholder={t("form.otherGamePlaceholder")}
                       onChange={(e) =>
-                        updateCheatPopup({ call_of_duty: e.target.value })
+                        updateCheatPopup({ call_of_duty: e.target.value } as any)
                       }
                     />
                   </div>
@@ -491,7 +505,7 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
                 <div className="space-y-2">
                   <Label htmlFor="extension">{t("form.extension")}</Label>
                   <Select
-                    value={cheat.extension}
+                    value={cheat.extension ?? undefined}
                     onValueChange={(value) =>
                       updateCheatPopup({ extension: value })
                     }
@@ -512,7 +526,7 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
                 <div className="space-y-2">
                   <Label htmlFor="statut">{t("form.status")}</Label>
                   <Select
-                    value={cheat.statut}
+                    value={cheat.statut ?? undefined}
                     onValueChange={(value) =>
                       updateCheatPopup({ statut: value })
                     }
@@ -535,7 +549,7 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
                   <div className="flex items-center space-x-2">
                     <Checkbox
                       id="crack"
-                      checked={cheat.crack}
+                      checked={cheat.crack ?? undefined}
                       onCheckedChange={(checked) => {
                         updateCheatPopup({ crack: checked as boolean });
                       }}
@@ -545,9 +559,9 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
                   <div className="flex items-center space-x-2">
                     <Checkbox
                       id="client"
-                      checked={cheat.client}
+                      checked={!!cheat.client}
                       onCheckedChange={(checked) => {
-                        updateCheatPopup({ client: checked as boolean });
+                        updateCheatPopup({ client: checked ? 'true' : null });
                       }}
                     />
                     <Label htmlFor="client">{t("form.client")}</Label>
@@ -771,7 +785,7 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
               <div className="space-y-2">
                 <Label htmlFor="edit-mode">{t("form.mode")}</Label>
                 <Select
-                  value={selectedCheat.mode}
+                  value={selectedCheat.mode ?? undefined}
                   onValueChange={(value) =>
                     updateSelectedCheat({ mode: value })
                   }
@@ -794,9 +808,9 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
               <div className="space-y-2">
                 <Label htmlFor="edit-call_of_duty">{t("form.callOfDuty")}</Label>
                 <Select
-                  value={selectedCheat.call_of_duty}
+                  value={(selectedCheat as any).call_of_duty}
                   onValueChange={(value) =>
-                    updateSelectedCheat({ call_of_duty: value })
+                    updateSelectedCheat({ call_of_duty: value } as any)
                   }
                 >
                   <SelectTrigger className="w-full">
@@ -846,7 +860,7 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
                   </SelectContent>
                 </Select>
               </div>
-              {selectedCheat.call_of_duty === "Other" && (
+              {(selectedCheat as any).call_of_duty === "Other" && (
                 <div className="space-y-2">
                   <Label htmlFor="edit-other">{t("form.otherGame")}</Label>
                   <Input
@@ -860,7 +874,7 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
               <div className="space-y-2">
                 <Label htmlFor="edit-extension">{t("form.extension")}</Label>
                 <Select
-                  value={selectedCheat.extension}
+                  value={selectedCheat.extension ?? undefined}
                   onValueChange={(value) =>
                     updateSelectedCheat({ extension: value })
                   }
@@ -881,7 +895,7 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
               <div className="space-y-2">
                 <Label htmlFor="edit-statut">{t("form.status")}</Label>
                 <Select
-                  value={selectedCheat.statut}
+                  value={selectedCheat.statut ?? undefined}
                   onValueChange={(value) =>
                     updateSelectedCheat({ statut: value })
                   }
@@ -904,7 +918,7 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
                 <div className="flex items-center space-x-2">
                   <Checkbox
                     id="edit-crack"
-                    checked={selectedCheat.crack}
+                    checked={selectedCheat.crack ?? undefined}
                     onCheckedChange={(checked) => {
                       updateSelectedCheat({ crack: checked as boolean });
                     }}
@@ -914,9 +928,9 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
                 <div className="flex items-center space-x-2">
                   <Checkbox
                     id="edit-client"
-                    checked={selectedCheat.client}
+                    checked={!!selectedCheat.client}
                     onCheckedChange={(checked) => {
-                      updateSelectedCheat({ client: checked as boolean });
+                      updateSelectedCheat({ client: checked ? 'true' : null });
                     }}
                   />
                   <Label htmlFor="edit-client">{t("form.client")}</Label>
@@ -937,7 +951,7 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
                 <Input
                   id="edit-link"
                   placeholder={t("form.linkPlaceholder")}
-                  value={selectedCheat.link}
+                  value={selectedCheat.link ?? ''}
                   onChange={(e) =>
                     updateSelectedCheat({ link: e.target.value })
                   }

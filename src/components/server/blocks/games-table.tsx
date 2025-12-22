@@ -23,7 +23,7 @@ interface GamesTableProps {
   sortField: keyof Game;
   sortDirection: "asc" | "desc";
   onEdit: (game: Game) => void;
-  onDelete: (id: number) => void;
+  onDelete: (id: string) => void;
 }
 
 export function GamesTable({
@@ -81,17 +81,17 @@ export function GamesTable({
             <TableCell title={game.description}>
               {truncateText(game.description)}
             </TableCell>
-            <TableCell title={game.img}>
-              {truncateText(game.img)}
+            <TableCell title={game.image || ''}>
+              {truncateText(game.image || '')}
             </TableCell>
-            <TableCell title={game.steam_link}>
-              {truncateText(game.steam_link)}
+            <TableCell title={game.steam || ''}>
+              {truncateText(game.steam || '')}
             </TableCell>
-            <TableCell title={game.download_link}>
-              {truncateText(game.download_link)}
+            <TableCell title={game.link || ''}>
+              {truncateText(game.link || '')}
             </TableCell>
-            <TableCell title={game.client_link}>
-              {truncateText(game.client_link)}
+            <TableCell title={game.client || ''}>
+              {truncateText(game.client || '')}
             </TableCell>
             <TableCell>
               <div className="flex gap-2">
@@ -103,7 +103,7 @@ export function GamesTable({
                 </button>
                 <button
                   className="p-1 hover:bg-accent rounded"
-                  onClick={() => onDelete(Number(game.id))}
+                  onClick={() => onDelete(game.id)}
                 >
                   <TrashIcon className="h-4 w-4" />
                 </button>

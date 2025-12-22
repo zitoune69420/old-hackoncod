@@ -156,7 +156,6 @@ function useGamesCache() {
         }
       }
     } catch (error) {
-      console.error("Error");
       localStorage.removeItem(CACHE_KEY);
     }
     return null;
@@ -168,7 +167,6 @@ function useGamesCache() {
       const cacheData = { data, timestamp: Date.now() };
       localStorage.setItem(CACHE_KEY, JSON.stringify(cacheData));
     } catch (error) {
-      console.error("Error");
     }
   }, []);
 
@@ -177,7 +175,6 @@ function useGamesCache() {
     try {
       localStorage.removeItem(CACHE_KEY);
     } catch (error) {
-      console.error("Error");
     }
   }, []);
 
@@ -251,12 +248,10 @@ export function GamesClient({ userRoles, session }: GamesClientProps) {
         const gamesLoadedText = t("toasts.gamesLoaded");
         toast.success(`${data.games.length} ${gamesLoadedText}`);
       } else {
-        console.error("Error");
         setAllGames([]);
         toast.error(t("toasts.noGamesData"));
       }
     } catch (error) {
-      console.error("Error");
       toast.error(t("toasts.errorLoading"));
       setAllGames([]);
     } finally {
@@ -275,13 +270,13 @@ export function GamesClient({ userRoles, session }: GamesClientProps) {
     if (debouncedSearchQuery) {
       filtered = allGames.filter((game: Game) =>
         game.title.toLowerCase().includes(debouncedSearchQuery.toLowerCase()) ||
-        game.description.toLowerCase().includes(debouncedSearchQuery.toLowerCase())
+        (game.description && game.description.toLowerCase().includes(debouncedSearchQuery.toLowerCase()))
       );
     }
 
     filtered.sort((a, b) => {
-      let aValue = a[sortField];
-      let bValue = b[sortField];
+      let aValue: string | number = a[sortField];
+      let bValue: string | number = b[sortField];
 
       if (sortField === "updated_at") {
         aValue = new Date(aValue as string).getTime();
@@ -420,15 +415,6 @@ export function GamesClient({ userRoles, session }: GamesClientProps) {
               <TableRow>
                 <TableHead>
                   <div
-                    onClick={() => handleSort("id")}
-                    className="flex items-center gap-1 cursor-pointer hover:text-primary"
-                  >
-                    {t("tableHeaders.id")}
-                    <ArrowUpDownIcon className="h-4 w-4" />
-                  </div>
-                </TableHead>
-                <TableHead>
-                  <div
                     onClick={() => handleSort("title")}
                     className="flex items-center gap-1 cursor-pointer hover:text-primary"
                   >
@@ -460,40 +446,39 @@ export function GamesClient({ userRoles, session }: GamesClientProps) {
               ) : (
                 processedGames.paginated.map((game) => (
                   <TableRow key={game.id}>
-                    <TableCell className="font-mono">{game.id}</TableCell>
                     <TableCell className="font-medium">{game.title}</TableCell>
                     <TableCell className="max-w-xs truncate text-sm text-muted-foreground">
-                      {game.description}
+                      {game.description || '-'}
                     </TableCell>
                     <TableCell className="justify-center">
                       <div className="flex gap-2 justify-center">
-                        {game.steam_link && (
+                        {game.steam && (
                           <Button
                             variant="outline"
                             size="sm"
-                            onClick={() => window.open(game.steam_link, '_blank')}
+                            onClick={() => window.open(game.steam ?? '', '_blank')}
                             className="flex items-center gap-2"
                           >
                             <Download className="h-4 w-4" />
                             {t("steam")}
                           </Button>
                         )}
-                        {game.download_link && (
+                        {game.link && (
                           <Button
                             variant="outline"
                             size="sm"
-                            onClick={() => window.open(game.download_link, '_blank')}
+                            onClick={() => window.open(game.link ?? '', '_blank')}
                             className="flex items-center gap-2"
                           >
                             <Download className="h-4 w-4" />
                             {t("download")}
                           </Button>
                         )}
-                        {game.client_link && (
+                        {game.client && (
                           <Button
                             variant="outline"
                             size="sm"
-                            onClick={() => window.open(game.client_link, '_blank')}
+                            onClick={() => window.open(game.client ?? '', '_blank')}
                             className="flex items-center gap-2"
                           >
                             <Download className="h-4 w-4" />

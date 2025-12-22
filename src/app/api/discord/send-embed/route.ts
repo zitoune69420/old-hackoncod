@@ -36,7 +36,6 @@ const WEBHOOK_CONFIG = {
 
 export async function POST(request: NextRequest) {
   try {
-    console.log('📨 [API Discord Send Embed] POST - Envoi d\'un embed Discord');
     
     const session = await auth();
     
@@ -155,7 +154,6 @@ export async function POST(request: NextRequest) {
 
     if (!response.ok) {
       const errorText = await response.text();
-      console.error("Error");
       return NextResponse.json(
         { error: 'Failed to send message to Discord', details: errorText },
         { status: 500 }
@@ -169,7 +167,6 @@ export async function POST(request: NextRequest) {
     });
 
   } catch (error) {
-    console.error("Error");
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }

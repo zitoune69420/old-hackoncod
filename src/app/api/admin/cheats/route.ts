@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAllCheats, addCheat, updateCheat, deleteCheat } from '@/lib/database';
-import db from '@/lib/database';
 import { auth } from '@/auth';
 import { requireAdmin } from '@/lib/auth-utils';
 import { logSecurityEventAPI, SecurityActions } from '@/lib/security-logger';
@@ -21,7 +20,6 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ cheats });
   } catch (error) {
     if (process.env.NODE_ENV === 'development' && error instanceof Error) {
-      console.error('Failed to fetch cheats:', error.message);
     }
     return NextResponse.json(
       { error: 'Failed to fetch cheats' },
@@ -49,15 +47,44 @@ export async function POST(request: NextRequest) {
     const mode = formData.get('mode') as string;
     const extension = formData.get('extension') as string;
     const platform = formData.get('platform') as string || 'PC';
-    const call_of_duty = formData.get('call_of_duty') as string;
+    const game_id = formData.get('game_id') as string; // UUID du jeu ou titre
+    const call_of_duty = formData.get('call_of_duty') as string; // Titre du jeu (pour compatibilité)
     const crack = formData.get('crack') === 'true';
-    const client = formData.get('client') === 'true';
+    const client = formData.get('client') as string || null;
     const vip = formData.get('vip') === 'true';
-    const statut = formData.get('statut') as string || 'Working';
+    const semi_vip = formData.get('semi_vip') === 'true';
+    const statut = formData.get('statut') as string || 'Undetected';
 
-    if (!name || !mode || !extension || !call_of_duty) {
+    if (!name || !mode || !extension) {
       return NextResponse.json(
         { error: 'Missing required fields' },
+        { status: 400 }
+      );
+    }
+
+    // Si game_id n'est pas fourni mais call_of_duty l'est, convertir le titre en game_id
+    let finalGameId: string | null = game_id || null;
+    if (!finalGameId && call_of_duty) {
+      const supabase = getSupabaseClient();
+      const { data: gameData, error: gameError } = await supabase
+        .from('game')
+        .select('id')
+        .ilike('title', call_of_duty)
+        .maybeSingle();
+      
+      if (gameError || !gameData) {
+        return NextResponse.json(
+          { error: `Game "${call_of_duty}" not found. Please create the game first.` },
+          { status: 400 }
+        );
+      }
+      
+      finalGameId = gameData.id;
+    }
+
+    if (!finalGameId) {
+      return NextResponse.json(
+        { error: 'Game ID or game title is required' },
         { status: 400 }
       );
     }
@@ -108,7 +135,6 @@ export async function POST(request: NextRequest) {
     
     if (uploadError) {
       if (process.env.NODE_ENV === 'development') {
-        console.error('Failed to upload file:', uploadError.message);
       }
       return NextResponse.json(
         { error: 'Failed to upload file to storage' },
@@ -128,28 +154,28 @@ export async function POST(request: NextRequest) {
 
     await addCheat({
       name,
+      game_id: finalGameId,
       mode,
       extension,
       platform,
-      call_of_duty,
       crack: crack || false,
-      client: client || false,
+      client: client || null,
       vip: vip || false,
+      semi_vip: semi_vip || false,
       link: fileLink,
-      statut: statut || 'Working'
+      statut: statut || 'Undetected'
     });
 
     // Logger l'action admin
     await logSecurityEventAPI({
       action_type: SecurityActions.CHEAT_ADD,
       discord_id: session.user.id,
-      extra: { cheat_name: name, game: call_of_duty, file_name: sanitizedFileName }
+      extra: { cheat_name: name, game_id: finalGameId, file_name: sanitizedFileName }
     }, request);
 
     return NextResponse.json({ success: true, message: 'Cheat added successfully' });
   } catch (error) {
     if (process.env.NODE_ENV === 'development' && error instanceof Error) {
-      console.error('Failed to add cheat:', error.message);
     }
     return NextResponse.json(
       { error: 'Failed to add cheat' },
@@ -172,57 +198,75 @@ export async function PUT(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { id, name, mode, extension, platform, call_of_duty, crack, client, vip, link, statut } = body;
+    const { id, name, mode, extension, platform, game_id, call_of_duty, crack, client, vip, semi_vip, link, statut } = body;
 
-    if (!id || !name || !mode || !extension || !platform || !call_of_duty || !link) {
+    if (!id || !name || !mode || !extension || !platform) {
       return NextResponse.json(
         { error: 'Missing required fields' },
         { status: 400 }
       );
     }
 
-    const cheatId = parseInt(String(id), 10);
-    if (isNaN(cheatId) || cheatId <= 0) {
+    // Si game_id n'est pas fourni mais call_of_duty l'est, convertir le titre en game_id
+    let finalGameId: string | null = game_id || null;
+    if (!finalGameId && call_of_duty) {
+      const supabase = getSupabaseClient();
+      const { data: gameData, error: gameError } = await supabase
+        .from('game')
+        .select('id')
+        .ilike('title', call_of_duty)
+        .maybeSingle();
+      
+      if (gameError || !gameData) {
+        return NextResponse.json(
+          { error: `Game "${call_of_duty}" not found. Please create the game first.` },
+          { status: 400 }
+        );
+      }
+      
+      finalGameId = gameData.id;
+    }
+
+    if (!finalGameId) {
       return NextResponse.json(
-        { error: 'Invalid cheat ID' },
+        { error: 'Game ID or game title is required' },
         { status: 400 }
       );
     }
 
-    // Validation de l'URL
-    try {
-      new URL(link);
-    } catch {
+    // Validation UUID
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (!uuidRegex.test(id)) {
       return NextResponse.json(
-        { error: 'Invalid URL format for link' },
+        { error: 'Invalid cheat ID format (must be UUID)' },
         { status: 400 }
       );
     }
 
-    await updateCheat(cheatId, {
+    await updateCheat(id, {
       name,
+      game_id: finalGameId,
       mode,
       extension,
       platform,
-      call_of_duty,
       crack: crack || false,
-      client: client || false,
+      client: client || null,
       vip: vip || false,
-      link,
-      statut: statut || 'Working'
+      semi_vip: semi_vip || false,
+      link: link || null,
+      statut: statut || 'Undetected'
     });
 
     // Logger l'action admin
     await logSecurityEventAPI({
       action_type: SecurityActions.CHEAT_EDIT,
       discord_id: session.user.id,
-      extra: { cheat_id: id, cheat_name: name, game: call_of_duty }
+      extra: { cheat_id: id, cheat_name: name, game_id: finalGameId }
     }, request);
 
     return NextResponse.json({ success: true, message: 'Cheat updated successfully' });
   } catch (error) {
     if (process.env.NODE_ENV === 'development' && error instanceof Error) {
-      console.error('Failed to update cheat:', error.message);
     }
     return NextResponse.json(
       { error: 'Failed to update cheat' },
@@ -254,21 +298,22 @@ export async function DELETE(request: NextRequest) {
       );
     }
 
-    const cheatId = parseInt(id, 10);
-    if (isNaN(cheatId) || cheatId <= 0) {
+    // Validation UUID
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (!uuidRegex.test(id)) {
       return NextResponse.json(
-        { error: 'Invalid cheat ID' },
+        { error: 'Invalid cheat ID format (must be UUID)' },
         { status: 400 }
       );
     }
 
     // Récupérer le cheat avant de le supprimer pour obtenir le lien du fichier
-    const [cheats] = await db.execute(
-      'SELECT link, name FROM cheats WHERE id = ?',
-      [cheatId]
-    ) as [any[], any];
-
-    const cheatData = Array.isArray(cheats) && cheats.length > 0 ? cheats[0] : null;
+    const supabase = getSupabaseClient();
+    const { data: cheatData, error: fetchError } = await supabase
+      .from('cheat')
+      .select('link, name')
+      .eq('id', id)
+      .single();
 
     if (cheatData && cheatData.link) {
       // Vérifier si c'est un fichier uploadé (commence par un timestamp ou ne contient pas http/https)
@@ -276,20 +321,18 @@ export async function DELETE(request: NextRequest) {
       const isUploadedFile = !cheatData.link.startsWith('http://') && !cheatData.link.startsWith('https://');
       
       if (isUploadedFile) {
-        const supabase = getSupabaseClient();
         const { error: deleteFileError } = await supabase.storage
           .from(SUPABASE_FILES_BUCKET)
           .remove([cheatData.link]);
 
         if (deleteFileError && process.env.NODE_ENV === 'development') {
-          console.error('Failed to delete file:', deleteFileError.message);
         }
         // On continue quand même la suppression du cheat en base
       }
     }
 
     // Supprimer le cheat de la base de données
-    await deleteCheat(cheatId);
+    await deleteCheat(id);
 
     // Logger l'action admin
     await logSecurityEventAPI({
@@ -301,7 +344,6 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ success: true, message: 'Cheat deleted successfully' });
   } catch (error) {
     if (process.env.NODE_ENV === 'development' && error instanceof Error) {
-      console.error('Failed to delete cheat:', error.message);
     }
     return NextResponse.json(
       { error: 'Failed to delete cheat' },

@@ -24,7 +24,6 @@ export function useCsrfToken() {
         setToken(data.csrfToken);
         setError(null);
       } catch (err) {
-        console.error('Error fetching CSRF token:', err);
         setError(err instanceof Error ? err.message : 'Unknown error');
       } finally {
         setLoading(false);

@@ -87,7 +87,6 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ files });
   } catch (error) {
     if (process.env.NODE_ENV === 'development' && error instanceof Error) {
-      console.error('Failed to fetch files:', error.message);
     }
     return NextResponse.json({ error: 'Failed to fetch files' }, { status: 500 });
   }
@@ -153,25 +152,12 @@ export async function POST(request: NextRequest) {
     
     if (uploadError) {
       if (process.env.NODE_ENV === 'development') {
-        console.error('Failed to upload file:', uploadError.message);
       }
       return NextResponse.json({ error: 'Failed to upload file to storage' }, { status: 500 });
     }
 
-    // Synchroniser avec la table SQL 'files'
-    const ext = extname(sanitizedFileName).replace(".", "");
-    const { error: insertError } = await supabase
-      .from("files")
-      .insert({
-        name: sanitizedFileName,
-        link: fileName,
-        extension: ext,
-        date_creation: new Date().toISOString()
-      });
-
-    if (insertError && process.env.NODE_ENV === 'development') {
-      console.error('Failed to insert file record:', insertError.message);
-    }
+    // Note: Les fichiers sont maintenant gérés uniquement via Supabase Storage
+    // La table 'file' existe dans la nouvelle structure mais n'est pas utilisée pour le stockage
 
     // Logger l'action admin
     await logSecurityEventAPI({
@@ -183,7 +169,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ message: 'File uploaded successfully' }, { status: 201 });
   } catch (error) {
     if (process.env.NODE_ENV === 'development' && error instanceof Error) {
-      console.error('Failed to upload file:', error.message);
     }
     return NextResponse.json({ error: 'Failed to upload file' }, { status: 500 });
   }
@@ -218,16 +203,7 @@ export async function DELETE(request: NextRequest) {
     // Supprimer le fichier du bucket
     await deleteFile(sanitizedId);
 
-    // Synchroniser avec la table SQL 'files' - supprimer l'entrée correspondante
-    const supabase = getSupabaseClient();
-    const { error: deleteError } = await supabase
-      .from("files")
-      .delete()
-      .eq("link", sanitizedId);
-
-    if (deleteError && process.env.NODE_ENV === 'development') {
-      console.error('Failed to delete file record:', deleteError.message);
-    }
+    // Note: Les fichiers sont maintenant gérés uniquement via Supabase Storage
 
     // Logger l'action admin
     await logSecurityEventAPI({
@@ -239,7 +215,6 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ message: 'File deleted successfully' });
   } catch (error) {
     if (process.env.NODE_ENV === 'development' && error instanceof Error) {
-      console.error('Failed to delete file:', error.message);
     }
     return NextResponse.json({ error: 'Failed to delete file' }, { status: 500 });
   }

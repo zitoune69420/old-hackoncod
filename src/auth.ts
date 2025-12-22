@@ -67,11 +67,9 @@ async function isUserBannedOnDiscord(userId: string): Promise<boolean> {
 
     // Erreur (401, 403, etc.)
     if (res.status === 401 || res.status === 403) {
-      console.error("Error")
     }
     return false
   } catch (error) {
-    console.error("Error")
     return false
   }
 }
@@ -126,7 +124,6 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
                   "discord-ban-check"
                 );
               } catch (error) {
-                console.error("Error");
               }
 
               token.blacklisted = true;
@@ -134,7 +131,6 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             }
           }
         } catch (error) {
-          console.error("Error");
         }
         
         try {
@@ -159,7 +155,6 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
                 guildsData = await guildsResponse.json();
               }
             } catch (guildsError) {
-              console.error("Error");
             }
             
             const discordData: DiscordUserData = {
@@ -307,17 +302,13 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
                 if (webhookResponse.ok) {
                   const responseData = await webhookResponse.text();
                 } else {
-                  console.error("Error");
                   const errorText = await webhookResponse.text();
-                  console.error("Error");
                 }
               } catch (webhookError) {
-                console.error("Error");
               }
             }
           }
         } catch (error) {
-          console.error("Error");
         }
       }
       return token;

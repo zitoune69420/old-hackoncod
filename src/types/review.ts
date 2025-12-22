@@ -1,7 +1,8 @@
 export interface Review {
-  id: number;
-  user_name: string;
+  id: string; // UUID
+  user_id: string | null; // UUID référence vers users
   message: string;
   note: number;
-  date_created: Date;
+  created_at: string;
+  updated_at: string;
 }

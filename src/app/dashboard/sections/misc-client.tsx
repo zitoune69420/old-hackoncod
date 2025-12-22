@@ -62,7 +62,6 @@ export const MiscClient: React.FC = () => {
               }
             }
           } catch (error) {
-            console.warn('Error resolving file:', error);
           }
         }
       }

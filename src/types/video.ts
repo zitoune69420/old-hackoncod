@@ -1,9 +1,9 @@
 export interface Video {
-    id: number;
+    id: string; // UUID
     title: string;
-    description: string;
+    description: string | null;
+    image: string | null; // anciennement img
     link: string;
-    img: string;
     created_at: string;
     updated_at: string;
 }

@@ -62,7 +62,6 @@ export function ProductsPurchasesClient({ session }: ProductsPurchasesClientProp
 							return venteDetails;
 
 						} catch (error) {
-							console.error("Error");
 							return vente;
 						}
 					})

@@ -19,7 +19,6 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ games });
   } catch (error) {
     if (process.env.NODE_ENV === 'development' && error instanceof Error) {
-      console.error('Failed to fetch games:', error.message);
     }
     return NextResponse.json({ error: 'Failed to fetch games' }, { status: 500 });
   }
@@ -45,8 +44,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Title is required' }, { status: 400 });
     }
 
-    // Validation des URLs
-    const urlFields = ['steam_link', 'download_link', 'client_link', 'img'];
+    // Validation des URLs - adapter aux nouveaux noms de colonnes
+    const urlFields = ['steam', 'link', 'client', 'image'];
     for (const field of urlFields) {
       const url = (gameData as any)[field];
       if (url && url.trim()) {
@@ -70,7 +69,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ message: 'Game added successfully' }, { status: 201 });
   } catch (error) {
     if (process.env.NODE_ENV === 'development' && error instanceof Error) {
-      console.error('Failed to add game:', error.message);
     }
     return NextResponse.json({ error: 'Failed to add game' }, { status: 500 });
   }
@@ -89,18 +87,20 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
     }
 
-    const { id, ...gameData }: { id: number } & Omit<Game, 'id' | 'created_at' | 'updated_at'> = await request.json();
+    const { id, ...gameData }: { id: string } & Omit<Game, 'id' | 'created_at' | 'updated_at'> = await request.json();
     
-    if (!id || isNaN(Number(id)) || Number(id) <= 0) {
-      return NextResponse.json({ error: 'Valid game ID is required' }, { status: 400 });
+    // Validation UUID
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (!id || !uuidRegex.test(id)) {
+      return NextResponse.json({ error: 'Valid game ID (UUID) is required' }, { status: 400 });
     }
 
     if (!gameData.title || !gameData.title.trim()) {
       return NextResponse.json({ error: 'Title is required' }, { status: 400 });
     }
 
-    // Validation des URLs
-    const urlFields = ['steam_link', 'download_link', 'client_link', 'img'];
+    // Validation des URLs - adapter aux nouveaux noms de colonnes
+    const urlFields = ['steam', 'link', 'client', 'image'];
     for (const field of urlFields) {
       const url = (gameData as any)[field];
       if (url && url.trim()) {
@@ -112,7 +112,7 @@ export async function PUT(request: NextRequest) {
       }
     }
 
-    await updateGame(Number(id), gameData);
+    await updateGame(id, gameData);
 
     // Logger l'action admin
     await logSecurityEventAPI({
@@ -124,7 +124,6 @@ export async function PUT(request: NextRequest) {
     return NextResponse.json({ message: 'Game updated successfully' });
   } catch (error) {
     if (process.env.NODE_ENV === 'development' && error instanceof Error) {
-      console.error('Failed to update game:', error.message);
     }
     return NextResponse.json({ error: 'Failed to update game' }, { status: 500 });
   }
@@ -146,11 +145,13 @@ export async function DELETE(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
 
-    if (!id || isNaN(Number(id)) || Number(id) <= 0) {
-      return NextResponse.json({ error: 'Valid game ID is required' }, { status: 400 });
+    // Validation UUID
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (!id || !uuidRegex.test(id)) {
+      return NextResponse.json({ error: 'Valid game ID (UUID) is required' }, { status: 400 });
     }
 
-    await deleteGame(Number(id));
+    await deleteGame(id);
 
     // Logger l'action admin
     await logSecurityEventAPI({
@@ -162,7 +163,6 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ message: 'Game deleted successfully' });
   } catch (error) {
     if (process.env.NODE_ENV === 'development' && error instanceof Error) {
-      console.error('Failed to delete game:', error.message);
     }
     return NextResponse.json({ error: 'Failed to delete game' }, { status: 500 });
   }

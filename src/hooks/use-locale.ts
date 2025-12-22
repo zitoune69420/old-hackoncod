@@ -26,7 +26,6 @@ export function useLocale() {
 
   const setLocale = async (newLocale: string) => {
     if (newLocale !== 'fr' && newLocale !== 'en') {
-      console.error("Error");
       return;
     }
 
@@ -46,7 +45,6 @@ export function useLocale() {
         body: JSON.stringify({ locale: newLocale }),
       });
     } catch (error) {
-      console.error("Error");
     }
     
     startTransition(() => {

@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import React from "react";
 import { useTranslations } from "@/hooks/use-translations";
 
-type SortField = "id" | "user_name" | "message" | "note" | "date_created";
+type SortField = "id" | "user_id" | "message" | "note" | "created_at";
 type SortOrder = "asc" | "desc";
 
 interface ReviewsTableProps {
@@ -56,7 +56,7 @@ export function ReviewsTable({
           <TableHead>
             <Button
               variant="ghost"
-              onClick={() => onSort("user_name")}
+              onClick={() => onSort("user_id")}
               className="flex items-center gap-1"
             >
               {t("tableHeaders.username")}
@@ -86,7 +86,7 @@ export function ReviewsTable({
           <TableHead>
             <Button
               variant="ghost"
-              onClick={() => onSort("date_created")}
+              onClick={() => onSort("created_at")}
               className="flex items-center gap-1"
             >
               {t("tableHeaders.date")}
@@ -101,7 +101,7 @@ export function ReviewsTable({
           <TableRow key={review.id}>
             <TableCell>{review.id}</TableCell>
             <TableCell className="font-medium">
-              {review.user_name}
+              {review.user_id || '-'}
             </TableCell>
             <TableCell className="max-w-md truncate">
               {review.message}
@@ -120,7 +120,7 @@ export function ReviewsTable({
               </div>
             </TableCell>
             <TableCell>
-              {new Date(review.date_created ?? "").toLocaleDateString()}
+              {new Date(review.created_at ?? "").toLocaleDateString()}
             </TableCell>
             <TableCell>
               <div className="flex gap-2">

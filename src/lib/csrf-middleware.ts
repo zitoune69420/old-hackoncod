@@ -26,7 +26,6 @@ export async function csrfMiddleware(request: NextRequest): Promise<NextResponse
   const csrfCheck = await requireCsrfToken(request);
   
   if (!csrfCheck.valid) {
-    console.log('❌ [CSRF Middleware] Token CSRF invalide pour:', pathname);
     return NextResponse.json(
       { 
         error: csrfCheck.error || 'CSRF token validation failed',

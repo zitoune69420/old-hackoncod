@@ -39,7 +39,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    console.log('📨 [API Discord Send DM] POST - Envoi d\'un message DM');
     
     // Vérifier les droits admin
     const adminCheck = await requireAdmin(request);
@@ -91,7 +90,6 @@ export async function POST(request: NextRequest) {
 
     if (!createDMResponse.ok) {
       const errorText = await createDMResponse.text();
-      console.error("Error");
       return NextResponse.json(
         { error: 'Failed to create DM channel', details: errorText },
         { status: createDMResponse.status }
@@ -159,7 +157,6 @@ export async function POST(request: NextRequest) {
 
     if (!sendMessageResponse.ok) {
       const errorText = await sendMessageResponse.text();
-      console.error("Error");
       return NextResponse.json(
         { error: 'Failed to send message', details: errorText },
         { status: sendMessageResponse.status }
@@ -176,7 +173,6 @@ export async function POST(request: NextRequest) {
     });
 
   } catch (error) {
-    console.error("Error");
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }

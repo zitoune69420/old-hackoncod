@@ -72,7 +72,6 @@ export async function GET(request: NextRequest) {
 
     if (error) {
       if (process.env.NODE_ENV === 'development') {
-        console.error('Failed to generate download URL:', error.message);
       }
       return NextResponse.json(
         { error: 'Failed to generate download URL' },
@@ -95,7 +94,6 @@ export async function GET(request: NextRequest) {
     });
   } catch (error) {
     if (process.env.NODE_ENV === 'development' && error instanceof Error) {
-      console.error('Failed to generate download URL:', error.message);
     }
     return NextResponse.json(
       { error: 'Failed to generate download URL' },

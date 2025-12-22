@@ -25,7 +25,6 @@ export async function GET(request: NextRequest) {
 
     if (listError) {
       if (process.env.NODE_ENV === 'development') {
-        console.error('Failed to list files:', listError.message);
       }
       return NextResponse.json({ 
         error: 'Failed to list files',
@@ -52,7 +51,6 @@ export async function GET(request: NextRequest) {
     });
   } catch (error) {
     if (process.env.NODE_ENV === 'development' && error instanceof Error) {
-      console.error('Failed to list files:', error.message);
     }
     return NextResponse.json({ 
       error: 'Failed to list files'

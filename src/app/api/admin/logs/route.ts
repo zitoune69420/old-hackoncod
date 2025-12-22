@@ -47,7 +47,6 @@ export async function GET(request: NextRequest) {
     });
   } catch (error) {
     if (process.env.NODE_ENV === 'development' && error instanceof Error) {
-      console.error('Failed to fetch logs:', error.message);
     }
     return NextResponse.json({ error: 'Failed to fetch logs' }, { status: 500 });
   }

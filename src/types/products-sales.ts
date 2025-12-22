@@ -20,45 +20,49 @@ export interface DiscordUser {
 }
 
 export interface VenteCompte {
-  id: number;
-  ventes_id: number;
-  email: string;
-  login: string;
-  old_mdp: string;
-  new_mdp: string;
-  secret: string;
-  last_activity: string;
-  balance: string;
-  register_date: string;
-  level: number;
-  country: string;
-  origin: string;
-  two_fa: boolean;
-  friends: number;
-  total_games: number;
-  total_skins: number;
-  region: string;
+  id: string; // UUID
+  sale_id: string; // UUID référence vers sale (anciennement ventes_id)
+  email: string | null;
+  login: string | null;
+  old_password: string | null; // anciennement old_mdp
+  new_password: string | null; // anciennement new_mdp
+  last_activity: string | null;
+  balance: number | null;
+  register: string | null; // anciennement register_date
+  level: number | null;
+  country: string | null;
+  origin: string | null;
+  zla: boolean | null; // anciennement two_fa
+  friends: number | null;
+  games: number | null; // anciennement total_games
+  skins: number | null; // anciennement total_skins
+  region: string | null;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface VenteCheat {
-  id: number;
-  ventes_id: number;
-  cheat_key: string;
-  link: string;
-  help: string;
-  review: boolean;
+  id: string; // UUID
+  sale_id: string; // UUID référence vers sale (anciennement ventes_id)
+  key: string | null; // anciennement cheat_key
+  link: string | null;
+  notes: string | null; // anciennement help
+  created_at: string;
+  updated_at: string;
 }
 
 export interface Vente {
-  id: number;
+  id: string; // UUID
   title: string;
-  price: string;
-  price_without_benefit?: string | null;
-  selled_by: string;
-  date: string;
-  buy_by: string | null;
+  price: number;
+  og_price: number | null; // anciennement price_without_benefit
+  selled_by: string | null; // UUID référence vers users
+  buy_by: string | null; // UUID référence vers users
+  date: string | null;
+  type: string | null;
   notes: string | null;
-  type: 'compte' | 'cheat';
+  created_at: string;
+  updated_at: string;
   compte?: VenteCompte;
   cheat?: VenteCheat;
   sellerInfo?: DiscordUser;
