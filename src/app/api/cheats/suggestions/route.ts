@@ -27,8 +27,8 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    // Limiter la longueur de la requête
-    const sanitizedQuery = query.trim().substring(0, 100);
+    // Limiter la longueur de la requête et supprimer les caractères dangereux
+    const sanitizedQuery = query.trim().substring(0, 100).replace(/[%_]/g, '');
     
     // Validation du type
     const allowedTypes = ['all', 'names', 'games', 'categories'];

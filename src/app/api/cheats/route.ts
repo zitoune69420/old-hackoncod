@@ -99,7 +99,11 @@ export async function GET(request: NextRequest) {
     }
 
     if (params.search) {
-      query = query.or(`name.ilike.%${params.search}%,mode.ilike.%${params.search}%`);
+      // Sanitizer le terme de recherche pour éviter les injections
+      const sanitizedSearch = params.search.trim().substring(0, 100).replace(/[%_]/g, '');
+      if (sanitizedSearch.length > 0) {
+        query = query.or(`name.ilike.%${sanitizedSearch}%,mode.ilike.%${sanitizedSearch}%`);
+      }
     }
 
     if (params.category) {

@@ -118,7 +118,7 @@ export function FilesTable({
       <TableBody>
         {files.map((file) => (
           <TableRow key={file.id}>
-            <TableCell>{file.id}</TableCell>
+            <TableCell title={file.id}>{file.id.substring(0, 8)}</TableCell>
             <TableCell className="font-medium">{file.name}</TableCell>
             <TableCell>{file.type}</TableCell>
             <TableCell>{formatFileSize(file.size)}</TableCell>

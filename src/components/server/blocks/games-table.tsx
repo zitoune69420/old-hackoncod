@@ -76,7 +76,7 @@ export function GamesTable({
       <TableBody>
         {games.map((game) => (
           <TableRow key={game.id}>
-            <TableCell>{game.id}</TableCell>
+            <TableCell title={game.id}>{game.id.substring(0, 8)}</TableCell>
             <TableCell>{game.title}</TableCell>
             <TableCell title={game.description}>
               {truncateText(game.description)}

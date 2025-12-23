@@ -99,7 +99,7 @@ export function ReviewsTable({
       <TableBody>
         {reviews.map((review) => (
           <TableRow key={review.id}>
-            <TableCell>{review.id}</TableCell>
+            <TableCell title={review.id}>{review.id.substring(0, 8)}</TableCell>
             <TableCell className="font-medium">
               {review.user_id || '-'}
             </TableCell>

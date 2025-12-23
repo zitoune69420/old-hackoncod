@@ -43,8 +43,14 @@ export async function GET(
 
     if (!isAdmin) {
       // Les VIP/Partners ne voient que les ventes où ils sont impliqués
+      // Valider que userId est un UUID valide pour éviter les injections
       const userId = session.user.id;
-      query = query.or(`selled_by.eq.${userId},buy_by.eq.${userId}`);
+      const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+      if (userId && uuidRegex.test(userId)) {
+        query = query.or(`selled_by.eq.${userId},buy_by.eq.${userId}`);
+      } else {
+        return NextResponse.json({ error: "Invalid user ID" }, { status: 400 });
+      }
     }
 
     const { data: ventes, error: venteError } = await query;

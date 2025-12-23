@@ -28,6 +28,7 @@ import { AdminReviewsHeader } from "@/components/server/blocks/admin-reviews-hea
 import { ReviewsTable } from "@/components/server/blocks/reviews-table";
 import { StarIcon } from "@heroicons/react/24/outline";
 import { useCsrfToken } from "@/hooks/use-csrf";
+import { useDeleteWithRollback } from "@/hooks/use-delete-with-rollback";
 
 // Fonctions d'API pour l'administration des reviews
 const getAllReviews = async () => {
@@ -75,6 +76,7 @@ interface AdminReviewsClientProps {
 export const AdminReviewsClient: React.FC<AdminReviewsClientProps> = ({ session, initialReviews }) => {
   const t = useTranslations("adminReviews");
   const { token: csrfToken } = useCsrfToken();
+  const { deleteWithRollback } = useDeleteWithRollback<Review>();
   const [reviews, setReviews] = useState<Review[]>(initialReviews);
   const [loading, setLoading] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
@@ -103,19 +105,37 @@ export const AdminReviewsClient: React.FC<AdminReviewsClientProps> = ({ session,
     }
   };
 
-  const handleDelete = async (id: string) => {
+  const handleDelete = (id: string) => {
     if (!session?.user) return;
-    try {
-      if (!csrfToken) {
-        toast.error('Token CSRF manquant. Veuillez rafraîchir la page.');
-        return;
-      }
-      await deleteReview(id, csrfToken);
-      setReviews(reviews.filter((review) => review.id !== id));
-      toast.success(t("toasts.reviewDeleted"));
-    } catch (error) {
-      toast.error(t("toasts.errorDeleting"));
+    
+    const reviewToDelete = reviews.find((review) => review.id === id);
+    if (!reviewToDelete) return;
+
+    if (!csrfToken) {
+      toast.error('Token CSRF manquant. Veuillez rafraîchir la page.');
+      return;
     }
+
+    deleteWithRollback({
+      item: reviewToDelete,
+      itemId: id,
+      onDelete: async (itemId) => {
+        await deleteReview(itemId as string, csrfToken);
+        setReviews((prevReviews) => prevReviews.filter((review) => review.id !== itemId));
+      },
+      onRestore: (item) => {
+        setReviews((prevReviews) => {
+          const exists = prevReviews.some((review) => review.id === item.id);
+          if (!exists) {
+            return [...prevReviews, item].sort((a, b) => a.id.localeCompare(b.id));
+          }
+          return prevReviews;
+        });
+      },
+      successMessage: t("toasts.reviewDeleted"),
+      cancelMessage: "Suppression annulée",
+      countdownSeconds: 5,
+    });
   };
 
   const handleSort = (field: SortField) => {

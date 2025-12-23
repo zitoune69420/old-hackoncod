@@ -122,11 +122,11 @@ export function CheatsTable({
       <TableBody>
         {cheats.map((cheat) => (
           <TableRow key={cheat.id}>
-            <TableCell>{cheat.id}</TableCell>
+            <TableCell title={cheat.id}>{cheat.id.substring(0, 8)}</TableCell>
             <TableCell>{cheat.name}</TableCell>
             <TableCell>{cheat.mode}</TableCell>
             <TableCell>{cheat.extension}</TableCell>
-            <TableCell>{cheat.game_id ? (gameTitles[cheat.game_id] || cheat.game_id) : 'N/A'}</TableCell>
+            <TableCell>{cheat.game_id ? (gameTitles[cheat.game_id] || cheat.game_id.substring(0, 8)) : 'N/A'}</TableCell>
             <TableCell>
               {cheat.crack ? (
                 <CheckIcon className="h-4 w-4 text-green-400" />

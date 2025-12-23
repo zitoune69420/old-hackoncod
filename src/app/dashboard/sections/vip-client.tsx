@@ -115,11 +115,29 @@ export function VipClient({ userRoles }: VipClientProps) {
     if (gameIds.length === 0) return;
 
     try {
-      // Récupérer tous les jeux en une seule requête
-      const response = await fetch(`/api/games?limit=1000`);
+      // Utiliser /api/games/all pour récupérer tous les jeux (même ceux avec displayed: false)
+      // Cette route est accessible uniquement aux utilisateurs VIP/Admin/Partner
+      const response = await fetch(`/api/games/all?limit=1000`);
       if (!response.ok) {
+        // Si l'API all n'est pas accessible, fallback sur /api/games
+        const fallbackResponse = await fetch(`/api/games?limit=1000`);
+        if (!fallbackResponse.ok) {
+          return;
+        }
+        const fallbackData = await fallbackResponse.json();
+        const games = fallbackData.games || [];
+        
+        const titlesMap: Record<string, string> = {};
+        games.forEach((game: { id: string; title: string }) => {
+          if (gameIds.includes(game.id)) {
+            titlesMap[game.id] = game.title;
+          }
+        });
+        
+        setGameTitles(prev => ({ ...prev, ...titlesMap }));
         return;
       }
+      
       const data = await response.json();
       const games = data.games || [];
       

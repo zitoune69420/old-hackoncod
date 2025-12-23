@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/auth';
 import { createSuggestion } from '@/lib/database';
+import { sanitizeString, addSecurityHeaders } from '@/lib/security-utils';
 
 export async function POST(request: NextRequest) {
   try {
@@ -16,18 +17,24 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const { suggestion, game, requestGameAddition } = body;
 
-    if (!suggestion || !suggestion.trim()) {
-      return NextResponse.json(
+    // Sanitizer et valider les entrées
+    const sanitizedSuggestion = sanitizeString(suggestion, 1000);
+    const sanitizedGame = sanitizeString(game, 255);
+
+    if (!sanitizedSuggestion || sanitizedSuggestion.length === 0) {
+      const response = NextResponse.json(
         { error: 'Suggestion is required' },
         { status: 400 }
       );
+      return addSecurityHeaders(response);
     }
 
-    if (!game || !game.trim()) {
-      return NextResponse.json(
+    if (!sanitizedGame || sanitizedGame.length === 0) {
+      const response = NextResponse.json(
         { error: 'Game is required' },
         { status: 400 }
       );
+      return addSecurityHeaders(response);
     }
 
     // Get Discord user information
@@ -42,9 +49,9 @@ export async function POST(request: NextRequest) {
     try {
       await createSuggestion({
         user_id: userInfo.id,
-        subject: suggestion,
+        subject: sanitizedSuggestion,
         type: 'cheat',
-        game: requestGameAddition ? game : null
+        game: requestGameAddition ? sanitizedGame : null
       });
     } catch (dbError) {
       // On continue même si la sauvegarde en DB échoue, pour ne pas casser le flux existant
@@ -54,7 +61,7 @@ export async function POST(request: NextRequest) {
     const cheatFields: any[] = [
       {
         name: '🎮 Game',
-        value: `\`\`\`\n${game}\n\`\`\``,
+        value: `\`\`\`\n${sanitizedGame}\n\`\`\``,
         inline: false,
       },
       {
@@ -72,7 +79,7 @@ export async function POST(request: NextRequest) {
     // Build Discord embed for cheat suggestion
     const cheatEmbed: any = {
       title: '💻 New cheat suggestion',
-      description: `\`\`\`\n${suggestion}\n\`\`\``,
+      description: `\`\`\`\n${sanitizedSuggestion}\n\`\`\``,
       color: 0x5865F2, // Discord blue color
       author: {
         name: userInfo.name,
@@ -109,11 +116,11 @@ export async function POST(request: NextRequest) {
     });
 
     if (!cheatResponse.ok) {
-      const errorText = await cheatResponse.text();
-      return NextResponse.json(
-        { error: 'Failed to send suggestion to Discord', details: errorText },
+      const response = NextResponse.json(
+        { error: 'Failed to send suggestion to Discord' },
         { status: 500 }
       );
+      return addSecurityHeaders(response);
     }
 
     // Get the message ID from the response to link the second message
@@ -129,7 +136,7 @@ export async function POST(request: NextRequest) {
     if (requestGameAddition) {
       const gameEmbed: any = {
         title: '🎮 Game addition request',
-        description: `\`\`\`\n${game}\n\`\`\``,
+        description: `\`\`\`\n${sanitizedGame}\n\`\`\``,
         color: 0xFFA500, // Orange color for game requests
         author: {
           name: userInfo.name,

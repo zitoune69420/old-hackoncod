@@ -479,6 +479,13 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
   };
 
   const handleSubmitReport = async () => {
+    // Vérifier que l'utilisateur est connecté
+    if (!session?.user) {
+      setShowReportDialog(false);
+      setShowLoginDialog(true);
+      return;
+    }
+
     if (!reportCheat) return;
     if (!reportReason) {
       toast.error("Please select a reason");
@@ -503,6 +510,15 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
 
       if (!response.ok) {
         const error = await response.json().catch(() => null);
+        
+        // Si erreur d'authentification, afficher le popup de login
+        if (response.status === 401) {
+          setShowReportDialog(false);
+          setShowLoginDialog(true);
+          toast.error("Please log in to submit a report");
+          return;
+        }
+        
         throw new Error(error?.error || "Failed to send report");
       }
 
@@ -597,6 +613,11 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
         open={showReportDialog}
         onOpenChange={(open) => {
           if (!isReporting) {
+            // Vérifier que l'utilisateur est toujours connecté avant d'ouvrir le dialog
+            if (open && !session?.user) {
+              setShowLoginDialog(true);
+              return;
+            }
             setShowReportDialog(open);
             if (!open) {
               setReportCheat(null);

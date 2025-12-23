@@ -98,6 +98,7 @@ import React, { useState, useMemo, useCallback, useEffect } from "react";
 import { Cheat } from "@/types/cheat";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCsrfToken } from "@/hooks/use-csrf";
+import { useDeleteWithRollback } from "@/hooks/use-delete-with-rollback";
 import {
   Dialog,
   DialogContent,
@@ -139,6 +140,7 @@ interface AdminCheatsClientProps {
 export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, initialCheats }) => {
   const t = useTranslations("adminCheats");
   const { token: csrfToken } = useCsrfToken();
+  const { deleteWithRollback } = useDeleteWithRollback<Cheat>();
   const [cheats, setCheats] = useState<Cheat[]>(initialCheats);
   const [loading, setLoading] = useState(false);
   const [isLoadingAdd, setIsLoadingAdd] = useState(false);
@@ -238,14 +240,31 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
     }
   }, [cheats, loadGameTitles]);
 
-  const handleDelete = async (id: string) => {
-    try {
-      await deleteCheat(id, csrfToken || null);
-      setCheats(cheats.filter((cheat) => cheat.id !== id));
-      toast.success(t("toasts.cheatDeleted"));
-    } catch (error) {
-      toast.error(t("toasts.errorDeleting"));
-    }
+  const handleDelete = (id: string) => {
+    const cheatToDelete = cheats.find((cheat) => cheat.id === id);
+    if (!cheatToDelete) return;
+
+    deleteWithRollback({
+      item: cheatToDelete,
+      itemId: id,
+      onDelete: async (itemId) => {
+        await deleteCheat(itemId as string, csrfToken || null);
+        setCheats((prevCheats) => prevCheats.filter((cheat) => cheat.id !== itemId));
+      },
+      onRestore: (item) => {
+        // Restaurer l'élément dans la liste
+        setCheats((prevCheats) => {
+          const exists = prevCheats.some((cheat) => cheat.id === item.id);
+          if (!exists) {
+            return [...prevCheats, item].sort((a, b) => a.id.localeCompare(b.id));
+          }
+          return prevCheats;
+        });
+      },
+      successMessage: t("toasts.cheatDeleted"),
+      cancelMessage: "Suppression annulée",
+      countdownSeconds: 5,
+    });
   };
 
   const handleClose = () => {
@@ -585,6 +604,9 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
                       <SelectItem value="DLL">DLL</SelectItem>
                       <SelectItem value="GSC">GSC</SelectItem>
                       <SelectItem value="EXE">EXE</SelectItem>
+                      <SelectItem value="ZIP">ZIP</SelectItem>
+                      <SelectItem value="RAR">RAR</SelectItem>
+                      <SelectItem value="UNKNOWN">Unknown</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -905,10 +927,13 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
                       className="w-full"
                     />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent className="z-[9999]">
                     <SelectItem value="DLL">DLL</SelectItem>
                     <SelectItem value="GSC">GSC</SelectItem>
                     <SelectItem value="EXE">EXE</SelectItem>
+                    <SelectItem value="ZIP">ZIP</SelectItem>
+                    <SelectItem value="RAR">RAR</SelectItem>
+                    <SelectItem value="UNKNOWN">Unknown</SelectItem>
                   </SelectContent>
                 </Select>
               </div>

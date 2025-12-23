@@ -4,7 +4,8 @@ import { auth } from '@/auth';
 import { requireAdmin } from '@/lib/auth-utils';
 import { logSecurityEventAPI, SecurityActions } from '@/lib/security-logger';
 import { getSupabaseClient, SUPABASE_FILES_BUCKET } from '@/lib/supabase';
-import { basename, extname } from 'path';
+import { basename } from 'path';
+import { isValidUUID, sanitizeString, addSecurityHeaders } from '@/lib/security-utils';
 
 export async function GET(request: NextRequest) {
   try {
@@ -14,7 +15,7 @@ export async function GET(request: NextRequest) {
       return adminCheck;
     }
 
-    const session = await auth();
+    await auth(); // Vérification de l'authentification via requireAdmin
 
     const cheats = await getAllCheats();
     return NextResponse.json({ cheats });
@@ -69,58 +70,56 @@ export async function POST(request: NextRequest) {
 
     // Vérifier les champs requis (non vides après trim)
     if (!name || name.length === 0) {
-      return NextResponse.json(
-        { 
-          error: 'Missing required field: name',
-          debug: { nameValue, nameType: typeof nameValue, name }
-        },
+      const response = NextResponse.json(
+        { error: 'Missing required field: name' },
         { status: 400 }
       );
+      return addSecurityHeaders(response);
     }
     if (!mode || mode.length === 0) {
-      return NextResponse.json(
-        { 
-          error: 'Missing required field: mode',
-          debug: { modeValue, modeType: typeof modeValue, mode }
-        },
+      const response = NextResponse.json(
+        { error: 'Missing required field: mode' },
         { status: 400 }
       );
+      return addSecurityHeaders(response);
     }
     if (!extension || extension.length === 0) {
-      return NextResponse.json(
-        { 
-          error: 'Missing required field: extension',
-          debug: { extensionValue, extensionType: typeof extensionValue, extension }
-        },
+      const response = NextResponse.json(
+        { error: 'Missing required field: extension' },
         { status: 400 }
       );
+      return addSecurityHeaders(response);
     }
 
     // Si game_id n'est pas fourni mais call_of_duty l'est, convertir le titre en game_id
     let finalGameId: string | null = (game_id && game_id.length > 0) ? game_id : null;
     if (!finalGameId && call_of_duty && call_of_duty.length > 0) {
+      // Sanitizer le titre du jeu avant la recherche
+      const sanitizedCallOfDuty = sanitizeString(call_of_duty, 255);
       const supabase = getSupabaseClient();
       const { data: gameData, error: gameError } = await supabase
         .from('game')
         .select('id')
-        .ilike('title', call_of_duty)
+        .ilike('title', sanitizedCallOfDuty)
         .maybeSingle();
       
       if (gameError || !gameData) {
-        return NextResponse.json(
-          { error: `Game "${call_of_duty}" not found. Please create the game first.` },
+        const response = NextResponse.json(
+          { error: `Game "${sanitizedCallOfDuty}" not found. Please create the game first.` },
           { status: 400 }
         );
+        return addSecurityHeaders(response);
       }
       
       finalGameId = gameData.id;
     }
 
     if (!finalGameId || finalGameId.trim().length === 0) {
-      return NextResponse.json(
+      const response = NextResponse.json(
         { error: 'Game ID or game title is required' },
         { status: 400 }
       );
+      return addSecurityHeaders(response);
     }
 
     if (!file) {
@@ -242,10 +241,20 @@ export async function PATCH(request: NextRequest) {
     const idStr = id ? String(id).trim() : '';
 
     if (!idStr || idStr.length === 0) {
-      return NextResponse.json(
+      const response = NextResponse.json(
         { error: 'Missing required field: id' },
         { status: 400 }
       );
+      return addSecurityHeaders(response);
+    }
+
+    // Valider que l'ID est un UUID valide
+    if (!isValidUUID(idStr)) {
+      const response = NextResponse.json(
+        { error: 'Invalid ID format. Must be a valid UUID.' },
+        { status: 400 }
+      );
+      return addSecurityHeaders(response);
     }
     if (!nameStr || nameStr.length === 0) {
       return NextResponse.json(
@@ -269,28 +278,32 @@ export async function PATCH(request: NextRequest) {
     // Si game_id n'est pas fourni mais call_of_duty l'est, convertir le titre en game_id
     let finalGameId: string | null = (game_id && game_id.length > 0) ? game_id : null;
     if (!finalGameId && call_of_duty && call_of_duty.length > 0) {
+      // Sanitizer le titre du jeu avant la recherche
+      const sanitizedCallOfDuty = sanitizeString(call_of_duty, 255);
       const supabase = getSupabaseClient();
       const { data: gameData, error: gameError } = await supabase
         .from('game')
         .select('id')
-        .ilike('title', call_of_duty)
+        .ilike('title', sanitizedCallOfDuty)
         .maybeSingle();
       
       if (gameError || !gameData) {
-        return NextResponse.json(
-          { error: `Game "${call_of_duty}" not found. Please create the game first.` },
+        const response = NextResponse.json(
+          { error: `Game "${sanitizedCallOfDuty}" not found. Please create the game first.` },
           { status: 400 }
         );
+        return addSecurityHeaders(response);
       }
       
       finalGameId = gameData.id;
     }
 
     if (!finalGameId || finalGameId.trim().length === 0) {
-      return NextResponse.json(
+      const response = NextResponse.json(
         { error: 'Game ID or game title is required' },
         { status: 400 }
       );
+      return addSecurityHeaders(response);
     }
 
     // Validation UUID
@@ -368,7 +381,7 @@ export async function DELETE(request: NextRequest) {
 
     // Récupérer le cheat avant de le supprimer pour obtenir le lien du fichier
     const supabase = getSupabaseClient();
-    const { data: cheatData, error: fetchError } = await supabase
+    const { data: cheatData } = await supabase
       .from('cheat')
       .select('link, name')
       .eq('id', id)

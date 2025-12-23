@@ -74,7 +74,7 @@ export function VideosTable({
       <TableBody>
         {videos.map((video) => (
           <TableRow key={video.id}>
-            <TableCell>{video.id}</TableCell>
+            <TableCell title={String(video.id)}>{String(video.id).substring(0, 8)}</TableCell>
             <TableCell>{video.title}</TableCell>
             <TableCell title={video.description || ''}>
               {truncateText(video.description || '')}

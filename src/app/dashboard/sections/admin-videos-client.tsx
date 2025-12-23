@@ -28,6 +28,7 @@ import {
 import { AdminVideosHeader } from "@/components/server/blocks/admin-videos-header";
 import { VideosTable } from "@/components/server/blocks/videos-table";
 import { useCsrfToken } from "@/hooks/use-csrf";
+import { useDeleteWithRollback } from "@/hooks/use-delete-with-rollback";
 
 // Fonctions d'API pour l'administration des videos
 const getVideos = async () => {
@@ -86,6 +87,7 @@ interface AdminVideosClientProps {
 export const AdminVideosClient: React.FC<AdminVideosClientProps> = ({ session, initialVideos }) => {
   const t = useTranslations("adminVideos");
   const { token: csrfToken } = useCsrfToken();
+  const { deleteWithRollback } = useDeleteWithRollback<Video>();
   const [videos, setVideos] = useState<Video[]>(initialVideos);
   const [loading, setLoading] = useState(false);
   const [selectedVideo, setSelectedVideo] = useState<Video | null>(null);
@@ -104,18 +106,35 @@ export const AdminVideosClient: React.FC<AdminVideosClientProps> = ({ session, i
     link: "",
   });
 
-  const handleDelete = async (id: number) => {
-    try {
-      if (!csrfToken) {
-        toast.error('Token CSRF manquant. Veuillez rafraîchir la page.');
-        return;
-      }
-      await deleteVideo(id, csrfToken);
-      setVideos(videos.filter((video) => Number(video.id) !== id));
-      toast.success(t("toasts.videoDeleted"));
-    } catch (error) {
-      toast.error(t("toasts.errorDeleting"));
+  const handleDelete = (id: number) => {
+    const videoToDelete = videos.find((video) => Number(video.id) === id);
+    if (!videoToDelete) return;
+
+    if (!csrfToken) {
+      toast.error('Token CSRF manquant. Veuillez rafraîchir la page.');
+      return;
     }
+
+    deleteWithRollback({
+      item: videoToDelete,
+      itemId: id,
+      onDelete: async (itemId) => {
+        await deleteVideo(itemId as number, csrfToken);
+        setVideos((prevVideos) => prevVideos.filter((video) => Number(video.id) !== itemId));
+      },
+      onRestore: (item) => {
+        setVideos((prevVideos) => {
+          const exists = prevVideos.some((video) => Number(video.id) === Number(item.id));
+          if (!exists) {
+            return [...prevVideos, item].sort((a, b) => Number(a.id) - Number(b.id));
+          }
+          return prevVideos;
+        });
+      },
+      successMessage: t("toasts.videoDeleted"),
+      cancelMessage: "Suppression annulée",
+      countdownSeconds: 5,
+    });
   };
 
   const handleClose = () => {

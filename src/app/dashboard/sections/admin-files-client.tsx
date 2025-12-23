@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/pagination";
 import { AdminFilesHeader } from "@/components/server/blocks/admin-files-header";
 import { FilesTable } from "@/components/server/blocks/files-table";
+import { useDeleteWithRollback } from "@/hooks/use-delete-with-rollback";
 
 // Fonctions d'API pour l'administration des files
 const getAllFiles = async () => {
@@ -73,6 +74,7 @@ interface AdminFilesClientProps {
 
 export const AdminFilesClient: React.FC<AdminFilesClientProps> = ({ session, initialFiles }) => {
   const t = useTranslations("adminFiles");
+  const { deleteWithRollback } = useDeleteWithRollback<FileRecord>();
   const [files, setFiles] = useState<FileRecord[]>(initialFiles);
   const [loading, setLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
@@ -91,14 +93,30 @@ export const AdminFilesClient: React.FC<AdminFilesClientProps> = ({ session, ini
     }
   };
 
-  const handleDelete = async (id: string) => {
-    try {
-      await deleteFile(id);
-      setFiles(files.filter((file) => file.id !== id));
-      toast.success(t("toasts.fileDeleted"));
-    } catch (error) {
-      toast.error(t("toasts.errorDeleting"));
-    }
+  const handleDelete = (id: string) => {
+    const fileToDelete = files.find((file) => file.id === id);
+    if (!fileToDelete) return;
+
+    deleteWithRollback({
+      item: fileToDelete,
+      itemId: id,
+      onDelete: async (itemId) => {
+        await deleteFile(itemId as string);
+        setFiles((prevFiles) => prevFiles.filter((file) => file.id !== itemId));
+      },
+      onRestore: (item) => {
+        setFiles((prevFiles) => {
+          const exists = prevFiles.some((file) => file.id === item.id);
+          if (!exists) {
+            return [...prevFiles, item].sort((a, b) => a.id.localeCompare(b.id));
+          }
+          return prevFiles;
+        });
+      },
+      successMessage: t("toasts.fileDeleted"),
+      cancelMessage: "Suppression annulée",
+      countdownSeconds: 5,
+    });
   };
 
   const handleDownload = async (file: FileRecord) => {

@@ -65,8 +65,12 @@ export async function GET(request: NextRequest) {
 
     // Appliquer les filtres
     if (params.search) {
-      const searchTerm = `%${params.search}%`;
-      query = query.or(`title.ilike.${searchTerm},description.ilike.${searchTerm}`);
+      // Sanitizer le terme de recherche pour éviter les injections
+      const sanitizedSearch = params.search.trim().substring(0, 100).replace(/[%_]/g, '');
+      if (sanitizedSearch.length > 0) {
+        const searchTerm = `%${sanitizedSearch}%`;
+        query = query.or(`title.ilike.${searchTerm},description.ilike.${searchTerm}`);
+      }
     }
 
     // Tri

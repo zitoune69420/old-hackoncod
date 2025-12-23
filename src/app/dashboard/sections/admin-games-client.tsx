@@ -29,6 +29,7 @@ import {
 import { AdminGamesHeader } from "@/components/server/blocks/admin-games-header";
 import { GamesTable } from "@/components/server/blocks/games-table";
 import { useCsrfToken } from "@/hooks/use-csrf";
+import { useDeleteWithRollback } from "@/hooks/use-delete-with-rollback";
 
 // Fonctions d'API pour l'administration des games
 const getAllGames = async () => {
@@ -87,6 +88,7 @@ interface AdminGamesClientProps {
 export const AdminGamesClient: React.FC<AdminGamesClientProps> = ({ session, initialGames }) => {
   const t = useTranslations("adminGames");
   const { token: csrfToken } = useCsrfToken();
+  const { deleteWithRollback } = useDeleteWithRollback<Game>();
   const [games, setGames] = useState<Game[]>(initialGames);
   const [loading, setLoading] = useState(false);
   const [selectedGame, setSelectedGame] = useState<Game | null>(null);
@@ -108,14 +110,30 @@ export const AdminGamesClient: React.FC<AdminGamesClientProps> = ({ session, ini
     displayed: true,
   });
 
-  const handleDelete = async (id: string) => {
-    try {
-      await deleteGame(id, csrfToken || null);
-      setGames(games.filter((game) => game.id !== id));
-      toast.success(t("toasts.gameDeleted"));
-    } catch (error) {
-      toast.error(t("toasts.errorDeleting"));
-    }
+  const handleDelete = (id: string) => {
+    const gameToDelete = games.find((game) => game.id === id);
+    if (!gameToDelete) return;
+
+    deleteWithRollback({
+      item: gameToDelete,
+      itemId: id,
+      onDelete: async (itemId) => {
+        await deleteGame(itemId as string, csrfToken || null);
+        setGames((prevGames) => prevGames.filter((game) => game.id !== itemId));
+      },
+      onRestore: (item) => {
+        setGames((prevGames) => {
+          const exists = prevGames.some((game) => game.id === item.id);
+          if (!exists) {
+            return [...prevGames, item].sort((a, b) => a.id.localeCompare(b.id));
+          }
+          return prevGames;
+        });
+      },
+      successMessage: t("toasts.gameDeleted"),
+      cancelMessage: "Suppression annulée",
+      countdownSeconds: 5,
+    });
   };
 
   const handleClose = () => {

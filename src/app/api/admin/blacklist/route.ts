@@ -12,7 +12,7 @@ export async function GET(request: NextRequest) {
       return adminCheck;
     }
 
-    const session = await auth();
+    await auth(); // Vérification de l'authentification via requireAdmin
 
     const users = await getSpecialUsers();
     return NextResponse.json({ users });
