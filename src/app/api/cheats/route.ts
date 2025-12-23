@@ -68,6 +68,7 @@ export async function GET(request: NextRequest) {
       const { data: gameData, error: gameError } = await supabase
         .from('game')
         .select('id, title')
+        .eq('displayed', true)
         .ilike('title', params.game)
         .maybeSingle();
       

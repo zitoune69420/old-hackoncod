@@ -55,6 +55,7 @@ export async function GET(request: NextRequest) {
     const { data: gamesData, error } = await supabase
       .from('game')
       .select('id, title')
+      .eq('displayed', true)
       .ilike('title', `%${sanitizedQuery}%`)
       .order('title', { ascending: true })
       .limit(limit);

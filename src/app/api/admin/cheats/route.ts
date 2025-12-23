@@ -43,28 +43,62 @@ export async function POST(request: NextRequest) {
 
     const formData = await request.formData();
     const file = formData.get('file') as File | null;
-    const name = formData.get('name') as string;
-    const mode = formData.get('mode') as string;
-    const extension = formData.get('extension') as string;
-    const platform = formData.get('platform') as string || 'PC';
-    const game_id = formData.get('game_id') as string; // UUID du jeu ou titre
-    const call_of_duty = formData.get('call_of_duty') as string; // Titre du jeu (pour compatibilité)
+    
+    // Extraire les valeurs du FormData en gérant correctement les types
+    const nameValue = formData.get('name');
+    const modeValue = formData.get('mode');
+    const extensionValue = formData.get('extension');
+    const platformValue = formData.get('platform');
+    const game_idValue = formData.get('game_id');
+    const call_of_dutyValue = formData.get('call_of_duty');
+    const clientValue = formData.get('client');
+    const statutValue = formData.get('statut');
+    
+    // Convertir en string et trim - FormData.get() peut retourner null, File, ou string
+    const name = nameValue && typeof nameValue === 'string' ? nameValue.trim() : (nameValue ? String(nameValue).trim() : '');
+    const mode = modeValue && typeof modeValue === 'string' ? modeValue.trim() : (modeValue ? String(modeValue).trim() : '');
+    const extension = extensionValue && typeof extensionValue === 'string' ? extensionValue.trim() : (extensionValue ? String(extensionValue).trim() : '');
+    const platform = platformValue && typeof platformValue === 'string' ? platformValue.trim() : (platformValue ? String(platformValue).trim() : 'PC');
+    const game_id = game_idValue && typeof game_idValue === 'string' ? game_idValue.trim() : (game_idValue ? String(game_idValue).trim() : '');
+    const call_of_duty = call_of_dutyValue && typeof call_of_dutyValue === 'string' ? call_of_dutyValue.trim() : (call_of_dutyValue ? String(call_of_dutyValue).trim() : '');
+    const client = clientValue && typeof clientValue === 'string' ? clientValue.trim() : (clientValue ? String(clientValue).trim() : null);
+    const statut = statutValue && typeof statutValue === 'string' ? statutValue.trim() : (statutValue ? String(statutValue).trim() : 'Undetected');
     const crack = formData.get('crack') === 'true';
-    const client = formData.get('client') as string || null;
     const vip = formData.get('vip') === 'true';
     const semi_vip = formData.get('semi_vip') === 'true';
-    const statut = formData.get('statut') as string || 'Undetected';
 
-    if (!name || !mode || !extension) {
+    // Vérifier les champs requis (non vides après trim)
+    if (!name || name.length === 0) {
       return NextResponse.json(
-        { error: 'Missing required fields' },
+        { 
+          error: 'Missing required field: name',
+          debug: { nameValue, nameType: typeof nameValue, name }
+        },
+        { status: 400 }
+      );
+    }
+    if (!mode || mode.length === 0) {
+      return NextResponse.json(
+        { 
+          error: 'Missing required field: mode',
+          debug: { modeValue, modeType: typeof modeValue, mode }
+        },
+        { status: 400 }
+      );
+    }
+    if (!extension || extension.length === 0) {
+      return NextResponse.json(
+        { 
+          error: 'Missing required field: extension',
+          debug: { extensionValue, extensionType: typeof extensionValue, extension }
+        },
         { status: 400 }
       );
     }
 
     // Si game_id n'est pas fourni mais call_of_duty l'est, convertir le titre en game_id
-    let finalGameId: string | null = game_id || null;
-    if (!finalGameId && call_of_duty) {
+    let finalGameId: string | null = (game_id && game_id.length > 0) ? game_id : null;
+    if (!finalGameId && call_of_duty && call_of_duty.length > 0) {
       const supabase = getSupabaseClient();
       const { data: gameData, error: gameError } = await supabase
         .from('game')
@@ -82,7 +116,7 @@ export async function POST(request: NextRequest) {
       finalGameId = gameData.id;
     }
 
-    if (!finalGameId) {
+    if (!finalGameId || finalGameId.trim().length === 0) {
       return NextResponse.json(
         { error: 'Game ID or game title is required' },
         { status: 400 }
@@ -184,7 +218,7 @@ export async function POST(request: NextRequest) {
   }
 }
 
-export async function PUT(request: NextRequest) {
+export async function PATCH(request: NextRequest) {
   try {
     // Vérifier les droits admin
     const adminCheck = await requireAdmin(request);
@@ -200,16 +234,41 @@ export async function PUT(request: NextRequest) {
     const body = await request.json();
     const { id, name, mode, extension, platform, game_id, call_of_duty, crack, client, vip, semi_vip, link, statut } = body;
 
-    if (!id || !name || !mode || !extension || !platform) {
+    // Extraire et valider les champs requis
+    const nameStr = name ? String(name).trim() : '';
+    const modeStr = mode ? String(mode).trim() : '';
+    const extensionStr = extension ? String(extension).trim() : '';
+    const platformStr = platform ? String(platform).trim() : 'PC';
+    const idStr = id ? String(id).trim() : '';
+
+    if (!idStr || idStr.length === 0) {
       return NextResponse.json(
-        { error: 'Missing required fields' },
+        { error: 'Missing required field: id' },
+        { status: 400 }
+      );
+    }
+    if (!nameStr || nameStr.length === 0) {
+      return NextResponse.json(
+        { error: 'Missing required field: name' },
+        { status: 400 }
+      );
+    }
+    if (!modeStr || modeStr.length === 0) {
+      return NextResponse.json(
+        { error: 'Missing required field: mode' },
+        { status: 400 }
+      );
+    }
+    if (!extensionStr || extensionStr.length === 0) {
+      return NextResponse.json(
+        { error: 'Missing required field: extension' },
         { status: 400 }
       );
     }
 
     // Si game_id n'est pas fourni mais call_of_duty l'est, convertir le titre en game_id
-    let finalGameId: string | null = game_id || null;
-    if (!finalGameId && call_of_duty) {
+    let finalGameId: string | null = (game_id && game_id.length > 0) ? game_id : null;
+    if (!finalGameId && call_of_duty && call_of_duty.length > 0) {
       const supabase = getSupabaseClient();
       const { data: gameData, error: gameError } = await supabase
         .from('game')
@@ -227,7 +286,7 @@ export async function PUT(request: NextRequest) {
       finalGameId = gameData.id;
     }
 
-    if (!finalGameId) {
+    if (!finalGameId || finalGameId.trim().length === 0) {
       return NextResponse.json(
         { error: 'Game ID or game title is required' },
         { status: 400 }
@@ -236,19 +295,19 @@ export async function PUT(request: NextRequest) {
 
     // Validation UUID
     const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-    if (!uuidRegex.test(id)) {
+    if (!uuidRegex.test(idStr)) {
       return NextResponse.json(
         { error: 'Invalid cheat ID format (must be UUID)' },
         { status: 400 }
       );
     }
 
-    await updateCheat(id, {
-      name,
+    await updateCheat(idStr, {
+      name: nameStr,
       game_id: finalGameId,
-      mode,
-      extension,
-      platform,
+      mode: modeStr,
+      extension: extensionStr,
+      platform: platformStr,
       crack: crack || false,
       client: client || null,
       vip: vip || false,
@@ -261,7 +320,7 @@ export async function PUT(request: NextRequest) {
     await logSecurityEventAPI({
       action_type: SecurityActions.CHEAT_EDIT,
       discord_id: session.user.id,
-      extra: { cheat_id: id, cheat_name: name, game_id: finalGameId }
+      extra: { cheat_id: idStr, cheat_name: nameStr, game_id: finalGameId }
     }, request);
 
     return NextResponse.json({ success: true, message: 'Cheat updated successfully' });

@@ -27,6 +27,7 @@ import {
 import { AdminReviewsHeader } from "@/components/server/blocks/admin-reviews-header";
 import { ReviewsTable } from "@/components/server/blocks/reviews-table";
 import { StarIcon } from "@heroicons/react/24/outline";
+import { useCsrfToken } from "@/hooks/use-csrf";
 
 // Fonctions d'API pour l'administration des reviews
 const getAllReviews = async () => {
@@ -36,19 +37,28 @@ const getAllReviews = async () => {
   return data.reviews;
 };
 
-const updateReview = async (id: number, review: Omit<Review, 'id' | 'created_at' | 'updated_at'>) => {
+const updateReview = async (id: string, review: Omit<Review, 'id' | 'created_at' | 'updated_at'>, csrfToken: string | null) => {
+  const headers: HeadersInit = { 'Content-Type': 'application/json' };
+  if (csrfToken) {
+    headers['x-csrf-token'] = csrfToken;
+  }
   const response = await fetch('/api/admin/reviews', {
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     body: JSON.stringify({ id, ...review })
   });
   if (!response.ok) throw new Error('Failed to update review');
   return response.json();
 };
 
-const deleteReview = async (id: number) => {
+const deleteReview = async (id: string, csrfToken: string | null) => {
+  const headers: HeadersInit = {};
+  if (csrfToken) {
+    headers['x-csrf-token'] = csrfToken;
+  }
   const response = await fetch(`/api/admin/reviews?id=${id}`, {
-    method: 'DELETE'
+    method: 'DELETE',
+    headers
   });
   if (!response.ok) throw new Error('Failed to delete review');
   return response.json();
@@ -64,6 +74,7 @@ interface AdminReviewsClientProps {
 
 export const AdminReviewsClient: React.FC<AdminReviewsClientProps> = ({ session, initialReviews }) => {
   const t = useTranslations("adminReviews");
+  const { token: csrfToken } = useCsrfToken();
   const [reviews, setReviews] = useState<Review[]>(initialReviews);
   const [loading, setLoading] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
@@ -78,7 +89,11 @@ export const AdminReviewsClient: React.FC<AdminReviewsClientProps> = ({ session,
     if (!selectedReview || !session?.user) return;
 
     try {
-      await updateReview(Number(selectedReview.id), selectedReview);
+      if (!csrfToken) {
+        toast.error('Token CSRF manquant. Veuillez rafraîchir la page.');
+        return;
+      }
+      await updateReview(selectedReview.id, selectedReview, csrfToken);
       toast.success(t("toasts.reviewUpdated"));
       setIsEditOpen(false);
       const response = await getAllReviews();
@@ -88,11 +103,15 @@ export const AdminReviewsClient: React.FC<AdminReviewsClientProps> = ({ session,
     }
   };
 
-  const handleDelete = async (id: number) => {
+  const handleDelete = async (id: string) => {
     if (!session?.user) return;
     try {
-      await deleteReview(id);
-      setReviews(reviews.filter((review) => Number(review.id) !== id));
+      if (!csrfToken) {
+        toast.error('Token CSRF manquant. Veuillez rafraîchir la page.');
+        return;
+      }
+      await deleteReview(id, csrfToken);
+      setReviews(reviews.filter((review) => review.id !== id));
       toast.success(t("toasts.reviewDeleted"));
     } catch (error) {
       toast.error(t("toasts.errorDeleting"));

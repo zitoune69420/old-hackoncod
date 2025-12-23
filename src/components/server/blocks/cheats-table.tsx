@@ -25,6 +25,7 @@ interface CheatsTableProps {
   sortDirection: "asc" | "desc";
   onEdit: (cheat: Cheat) => void;
   onDelete: (id: string) => void;
+  gameTitles?: Record<string, string>;
 }
 
 export function CheatsTable({ 
@@ -33,7 +34,8 @@ export function CheatsTable({
   sortField, 
   sortDirection, 
   onEdit, 
-  onDelete 
+  onDelete,
+  gameTitles = {}
 }: CheatsTableProps) {
   const t = useTranslations("adminCheats");
   
@@ -124,7 +126,7 @@ export function CheatsTable({
             <TableCell>{cheat.name}</TableCell>
             <TableCell>{cheat.mode}</TableCell>
             <TableCell>{cheat.extension}</TableCell>
-            <TableCell>{cheat.game_id || 'N/A'}</TableCell>
+            <TableCell>{cheat.game_id ? (gameTitles[cheat.game_id] || cheat.game_id) : 'N/A'}</TableCell>
             <TableCell>
               {cheat.crack ? (
                 <CheckIcon className="h-4 w-4 text-green-400" />

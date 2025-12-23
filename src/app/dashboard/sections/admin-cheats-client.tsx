@@ -10,20 +10,35 @@ const getAllCheats = async () => {
   return data.cheats;
 };
 
-const addCheat = async (cheat: Omit<Cheat, 'id'>, file: File | null, csrfToken: string | null) => {
+const addCheat = async (cheat: Omit<Cheat, 'id'>, file: File | null, csrfToken: string | null, gameId: string) => {
   const formData = new FormData();
   
-  // Ajouter les champs du cheat
-  formData.append('name', cheat.name);
-  formData.append('mode', cheat.mode || '');
-  formData.append('extension', cheat.extension || '');
+  // Ajouter les champs du cheat (les champs requis sont déjà validés côté client)
+  // S'assurer que les valeurs sont des strings non vides
+  const name = cheat.name ? String(cheat.name).trim() : '';
+  const mode = cheat.mode ? String(cheat.mode).trim() : '';
+  const extension = cheat.extension ? String(cheat.extension).trim() : '';
+  
+  if (!name || name.length === 0) {
+    throw new Error('Missing required field: name');
+  }
+  if (!mode || mode.length === 0) {
+    throw new Error('Missing required field: mode');
+  }
+  if (!extension || extension.length === 0) {
+    throw new Error('Missing required field: extension');
+  }
+  
+  formData.append('name', name);
+  formData.append('mode', mode);
+  formData.append('extension', extension);
   formData.append('platform', 'PC');
-  // Envoyer call_of_duty (titre du jeu) - l'API le convertira en game_id
-  formData.append('call_of_duty', (cheat as any).call_of_duty || '');
-  formData.append('crack', String(cheat.crack));
-  formData.append('client', cheat.client || '');
-  formData.append('vip', String(cheat.vip));
-  formData.append('statut', cheat.statut || 'Working');
+  formData.append('game_id', gameId);
+  formData.append('crack', String(cheat.crack ?? false));
+  formData.append('client', cheat.client ? String(cheat.client) : '');
+  formData.append('vip', String(cheat.vip ?? false));
+  formData.append('semi_vip', String((cheat as any).semi_vip ?? false));
+  formData.append('statut', cheat.statut ? String(cheat.statut) : 'Working');
   
   // Ajouter le fichier si présent
   if (file) {
@@ -40,27 +55,25 @@ const addCheat = async (cheat: Omit<Cheat, 'id'>, file: File | null, csrfToken: 
     headers,
     body: formData
   });
-  if (!response.ok) throw new Error('Failed to add cheat');
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({ error: 'Failed to add cheat' }));
+    throw new Error(errorData.error || 'Failed to add cheat');
+  }
   return response.json();
 };
 
-const updateCheat = async (id: string, cheat: Omit<Cheat, 'id'>, csrfToken: string | null) => {
+const updateCheat = async (id: string, cheat: Omit<Cheat, 'id'>, csrfToken: string | null, gameId: string) => {
   const headers: HeadersInit = {
     'Content-Type': 'application/json'
   };
   if (csrfToken) {
     headers['x-csrf-token'] = csrfToken;
   }
-  // Convertir le cheat pour envoyer call_of_duty si nécessaire (pour compatibilité)
-  const cheatToSend = { ...cheat } as any;
-  if (cheatToSend.game_id && !cheatToSend.call_of_duty) {
-    // Si on a game_id mais pas call_of_duty, on garde game_id
-    // Sinon, on envoie call_of_duty pour que l'API le convertisse
-  }
+  const cheatToSend = { ...cheat, game_id: gameId };
   const response = await fetch('/api/admin/cheats', {
-    method: 'PUT',
+    method: 'PATCH',
     headers,
-    body: JSON.stringify({ id, ...cheatToSend, call_of_duty: (cheat as any).call_of_duty })
+    body: JSON.stringify({ id, ...cheatToSend })
   });
   if (!response.ok) throw new Error('Failed to update cheat');
   return response.json();
@@ -81,7 +94,7 @@ const deleteCheat = async (id: string, csrfToken: string | null) => {
   return response.json();
 };
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useCallback, useEffect } from "react";
 import { Cheat } from "@/types/cheat";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCsrfToken } from "@/hooks/use-csrf";
@@ -117,22 +130,6 @@ import {
 import { AdminCheatsHeader } from "@/components/server/blocks/admin-cheats-header";
 import { CheatsTable } from "@/components/server/blocks/cheats-table";
 
-// Liste des jeux COD prédéfinis
-const predefinedCODGames = [
-  "Call of Duty: Advanced Warfare",
-  "Call of Duty: Black Ops",
-  "Call of Duty: Black Ops 2",
-  "Call of Duty: Black Ops 3",
-  "Call of Duty: Black Ops 4",
-  "Call of Duty: Black Ops Cold War",
-  "Call of Duty: Ghosts",
-  "Call of Duty: Infinite Warfare",
-  "Call of Duty 4: Modern Warfare",
-  "Call of Duty: Modern Warfare 2",
-  "Call of Duty: Modern Warfare 3",
-  "Call of Duty: World at War",
-  "Call of Duty: World War 2"
-];
 
 interface AdminCheatsClientProps {
   session: any;
@@ -154,9 +151,8 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
-
-  // État pour gérer l'input personnalisé dans l'édition
-  const [editCustomGame, setEditCustomGame] = useState("");
+  const [gameTitles, setGameTitles] = useState<Record<string, string>>({});
+  const [games, setGames] = useState<Array<{ id: string; title: string }>>([]);
 
   const [cheat, setCheat] = useState<Omit<Cheat, 'id' | 'created_at' | 'updated_at'>>({
     name: "",
@@ -173,10 +169,74 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
   });
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
-  // Fonction pour vérifier si un jeu est prédéfini
-  const isGamePredefined = (gameName: string) => {
-    return predefinedCODGames.includes(gameName);
-  };
+  // Fonction pour charger la liste des jeux depuis la DB
+  const loadGames = useCallback(async () => {
+    try {
+      const response = await fetch(`/api/admin/games`);
+      if (!response.ok) {
+        return;
+      }
+      const data = await response.json();
+      const gamesList = (data.games || []).sort((a: { title: string }, b: { title: string }) => 
+        a.title.localeCompare(b.title, 'fr', { sensitivity: 'base' })
+      );
+      setGames(gamesList);
+      
+      // Charger automatiquement tous les titres des jeux dans gameTitles
+      const titlesMap: Record<string, string> = {};
+      gamesList.forEach((game: { id: string; title: string }) => {
+        titlesMap[game.id] = game.title;
+      });
+      setGameTitles(prev => ({ ...prev, ...titlesMap }));
+    } catch (error) {
+      // Ignore error
+    }
+  }, []);
+
+  // Fonction pour récupérer les titres des jeux
+  const loadGameTitles = useCallback(async (gameIds: string[]) => {
+    if (gameIds.length === 0) return;
+
+    try {
+      // Utiliser /api/admin/games pour avoir tous les jeux (même ceux avec displayed: false)
+      const response = await fetch(`/api/admin/games`);
+      if (!response.ok) {
+        return;
+      }
+      const data = await response.json();
+      const games = data.games || [];
+      
+      const titlesMap: Record<string, string> = {};
+      games.forEach((game: { id: string; title: string }) => {
+        if (gameIds.includes(game.id)) {
+          titlesMap[game.id] = game.title;
+        }
+      });
+      
+      setGameTitles(prev => ({ ...prev, ...titlesMap }));
+    } catch (error) {
+      // Ignore error
+    }
+  }, []);
+
+  // Charger la liste des jeux au montage
+  useEffect(() => {
+    loadGames();
+  }, [loadGames]);
+
+  // Charger les titres des jeux quand les cheats changent
+  useEffect(() => {
+    const gameIds = [
+      ...new Set(
+        (cheats as Cheat[])
+          .map((cheat) => cheat.game_id)
+          .filter((id): id is string => typeof id === "string" && Boolean(id))
+      ),
+    ];
+    if (gameIds.length > 0) {
+      loadGameTitles(gameIds);
+    }
+  }, [cheats, loadGameTitles]);
 
   const handleDelete = async (id: string) => {
     try {
@@ -209,22 +269,11 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
   const handleEditClose = () => {
     setIsEditCheatOpen(false);
     setSelectedCheat(null);
-    setEditCustomGame("");
   };
 
-  // Fonction pour ouvrir le dialog d'édition avec la logique "Other"
+  // Fonction pour ouvrir le dialog d'édition
   const handleEditOpen = (cheat: Cheat) => {
     setSelectedCheat(cheat);
-    
-    // Si le jeu n'est pas dans la liste prédéfinie, on met "Other" et on remplit l'input
-    const cheatWithCallOfDuty = cheat as any;
-    if (!isGamePredefined(cheatWithCallOfDuty.call_of_duty)) {
-      setEditCustomGame(cheatWithCallOfDuty.call_of_duty);
-      setSelectedCheat({...cheat, call_of_duty: "Other"} as any);
-    } else {
-      setEditCustomGame("");
-    }
-    
     setIsEditCheatOpen(true);
   };
 
@@ -245,28 +294,70 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
 
         setIsLoadingAdd(true);
 
+        // Vérifier les champs requis
+        if (!cheat.game_id) {
+          toast.error('Veuillez sélectionner un jeu.');
+          setIsLoadingAdd(false);
+          return;
+        }
+        
+        if (!cheat.name || !cheat.name.trim()) {
+          toast.error('Le nom est requis.');
+          setIsLoadingAdd(false);
+          return;
+        }
+        
+        if (!cheat.mode || !cheat.mode.trim()) {
+          toast.error('Le mode est requis.');
+          setIsLoadingAdd(false);
+          return;
+        }
+        
+        if (!cheat.extension || !cheat.extension.trim()) {
+          toast.error('L\'extension est requise.');
+          setIsLoadingAdd(false);
+          return;
+        }
+
         // Créer un objet cheat sans l'ID pour l'ajout (l'ID sera généré par le backend)
-        const cheatWithCallOfDuty = cheat as any;
-        const cheatToAdd = {
-          name: cheat.name,
-          call_of_duty: cheatWithCallOfDuty.call_of_duty,
-          mode: cheat.mode,
-          crack: cheat.crack,
+        // Les valeurs sont déjà validées et trimées ci-dessus
+        const cheatToAdd: Omit<Cheat, 'id' | 'created_at' | 'updated_at'> = {
+          name: cheat.name.trim(),
+          mode: cheat.mode.trim(),
+          extension: cheat.extension.trim(),
+          game_id: cheat.game_id!,
+          platform: "PC",
+          crack: cheat.crack ?? false,
           client: cheat.client,
-          platform: "PC", // Valeur par défaut
-          link: "", // Le lien sera généré par l'API après l'upload
-          extension: cheat.extension,
-          vip: cheat.vip,
-          statut: cheat.statut || "Working", // Valeur par défaut si vide
+          vip: cheat.vip ?? false,
+          semi_vip: cheat.semi_vip ?? false,
+          link: null,
+          statut: cheat.statut || "Working",
         };
         
-        await addCheat(cheatToAdd as unknown as Cheat, selectedFile, csrfToken);
+        await addCheat(cheatToAdd as unknown as Cheat, selectedFile, csrfToken, cheat.game_id!);
         toast.success(t("toasts.cheatAdded"));
         handleClose();
+        
+        // Recharger la liste complète des cheats
         const response = await getAllCheats();
         setCheats(response);
+        
+        // Recharger les titres des jeux depuis la liste complète des jeux
+        // Les titres sont déjà chargés dans loadGames, mais on s'assure qu'ils sont à jour
+        if (games.length > 0) {
+          const titlesMap: Record<string, string> = {};
+          games.forEach((game) => {
+            titlesMap[game.id] = game.title;
+          });
+          setGameTitles(prev => ({ ...prev, ...titlesMap }));
+        } else {
+          // Si games n'est pas encore chargé, recharger les jeux
+          await loadGames();
+        }
       } catch (error) {
-        toast.error(t("toasts.errorAdding"));
+        const errorMessage = error instanceof Error ? error.message : t("toasts.errorAdding");
+        toast.error(errorMessage);
       } finally {
         setIsLoadingAdd(false);
       }
@@ -287,18 +378,39 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
 
         setIsLoadingEdit(true);
 
-        // Si "Other" est sélectionné, utiliser la valeur de l'input personnalisé
-        const selectedCheatWithCallOfDuty = selectedCheat as any;
-        const finalCheat = {
-          ...selectedCheat,
-          call_of_duty: selectedCheatWithCallOfDuty.call_of_duty === "Other" ? editCustomGame : selectedCheatWithCallOfDuty.call_of_duty
-        } as any;
+        // Vérifier que game_id est sélectionné
+        if (!selectedCheat.game_id) {
+          toast.error('Veuillez sélectionner un jeu.');
+          setIsLoadingEdit(false);
+          return;
+        }
         
-        await updateCheat(selectedCheat.id, finalCheat, csrfToken || null);
+        await updateCheat(selectedCheat.id, selectedCheat, csrfToken || null, selectedCheat.game_id!);
         toast.success(t("toasts.cheatUpdated"));
         handleEditClose();
+        
+        // Recharger la liste complète des cheats
         const response = await getAllCheats();
         setCheats(response);
+        
+        // Recharger TOUS les titres des jeux (pas seulement ceux des cheats mis à jour)
+        // Utiliser la liste complète des jeux depuis games state
+        if (games.length > 0) {
+          const allGameIds = games.map(g => g.id);
+          await loadGameTitles(allGameIds);
+        } else {
+          // Si games n'est pas encore chargé, charger les titres depuis les cheats
+          const gameIds = [
+            ...new Set(
+              (response as Cheat[])
+                .map((cheat) => cheat.game_id)
+                .filter((id): id is string => typeof id === "string" && Boolean(id))
+            ),
+          ];
+          if (gameIds.length > 0) {
+            await loadGameTitles(gameIds);
+          }
+        }
       } catch (error) {
         toast.error(t("toasts.errorUpdating"));
       } finally {
@@ -433,75 +545,28 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="call_of_duty">{t("form.callOfDuty")}</Label>
+                  <Label htmlFor="game">{t("form.game") || "Jeu"}</Label>
                   <Select
-                    value={(cheat as any).call_of_duty}
+                    value={cheat.game_id ?? undefined}
                     onValueChange={(value) =>
-                      updateCheatPopup({ call_of_duty: value } as any)
+                      updateCheatPopup({ game_id: value })
                     }
                   >
                     <SelectTrigger className="w-full">
                       <SelectValue
-                        placeholder={t("form.gamePlaceholder")}
+                        placeholder={t("form.gamePlaceholder") || "Sélectionner un jeu"}
                         className="w-full"
                       />
                     </SelectTrigger>
                     <SelectContent className="z-[9999]">
-                      <SelectItem value="Call of Duty: Advanced Warfare">
-                        Call of Duty: Advanced Warfare
-                      </SelectItem>
-                      <SelectItem value="Call of Duty: Black Ops">
-                        Call of Duty: Black Ops
-                      </SelectItem>
-                      <SelectItem value="Call of Duty: Black Ops 2">
-                        Call of Duty: Black Ops 2
-                      </SelectItem>
-                      <SelectItem value="Call of Duty: Black Ops 3">
-                        Call of Duty: Black Ops 3
-                      </SelectItem>
-                      <SelectItem value="Call of Duty: Black Ops 4">
-                        Call of Duty: Black Ops 4
-                      </SelectItem>
-                      <SelectItem value="Call of Duty: Black Ops Cold War">
-                        Call of Duty: Black Ops Cold War
-                      </SelectItem>
-                      <SelectItem value="Call of Duty: Ghosts">
-                        Call of Duty: Ghosts
-                      </SelectItem>
-                      <SelectItem value="Call of Duty: Infinite Warfare">
-                        Call of Duty: Infinite Warfare
-                      </SelectItem>
-                      <SelectItem value="Call of Duty 4: Modern Warfare">
-                        Call of Duty 4: Modern Warfare
-                      </SelectItem>
-                      <SelectItem value="Call of Duty: Modern Warfare 2">
-                        Call of Duty: Modern Warfare 2
-                      </SelectItem>
-                      <SelectItem value="Call of Duty: Modern Warfare 3">
-                        Call of Duty: Modern Warfare 3
-                      </SelectItem>
-                      <SelectItem value="Call of Duty: World at War">
-                        Call of Duty: World at War
-                      </SelectItem>
-                      <SelectItem value="Call of Duty: World War 2">
-                        Call of Duty: World War 2
-                      </SelectItem>
-                      <SelectItem value="Other">Other</SelectItem>
+                      {games.map((game) => (
+                        <SelectItem key={game.id} value={game.id}>
+                          {game.title}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </div>
-                {(cheat as any).call_of_duty === "Other" && (
-                  <div className="space-y-2">
-                    <Label htmlFor="other">{t("form.other")}</Label>
-                    <Input
-                      id="other"
-                      placeholder={t("form.otherGamePlaceholder")}
-                      onChange={(e) =>
-                        updateCheatPopup({ call_of_duty: e.target.value } as any)
-                      }
-                    />
-                  </div>
-                )}
                 <div className="space-y-2">
                   <Label htmlFor="extension">{t("form.extension")}</Label>
                   <Select
@@ -644,6 +709,7 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
                 sortDirection={sortDirection}
                 onEdit={handleEditOpen}
                 onDelete={handleDelete}
+                gameTitles={gameTitles}
               />
               {totalPages > 1 && (
                 <Pagination className="mt-4">
@@ -806,71 +872,25 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="edit-call_of_duty">{t("form.callOfDuty")}</Label>
+                <Label htmlFor="edit-game">{t("form.game") || "Jeu"}</Label>
                 <Select
-                  value={(selectedCheat as any).call_of_duty}
+                  value={selectedCheat.game_id ?? undefined}
                   onValueChange={(value) =>
-                    updateSelectedCheat({ call_of_duty: value } as any)
+                    updateSelectedCheat({ game_id: value })
                   }
                 >
                   <SelectTrigger className="w-full">
-                    <SelectValue placeholder={t("form.gamePlaceholder")} className="w-full" />
+                    <SelectValue placeholder={t("form.gamePlaceholder") || "Sélectionner un jeu"} className="w-full" />
                   </SelectTrigger>
                   <SelectContent className="z-[9999]">
-                    <SelectItem value="Call of Duty: Advanced Warfare">
-                      Call of Duty: Advanced Warfare
-                    </SelectItem>
-                    <SelectItem value="Call of Duty: Black Ops">
-                      Call of Duty: Black Ops
-                    </SelectItem>
-                    <SelectItem value="Call of Duty: Black Ops 2">
-                      Call of Duty: Black Ops 2
-                    </SelectItem>
-                    <SelectItem value="Call of Duty: Black Ops 3">
-                      Call of Duty: Black Ops 3
-                    </SelectItem>
-                    <SelectItem value="Call of Duty: Black Ops 4">
-                      Call of Duty: Black Ops 4
-                    </SelectItem>
-                    <SelectItem value="Call of Duty: Black Ops Cold War">
-                      Call of Duty: Black Ops Cold War
-                    </SelectItem>
-                    <SelectItem value="Call of Duty: Ghosts">
-                      Call of Duty: Ghosts
-                    </SelectItem>
-                    <SelectItem value="Call of Duty: Infinite Warfare">
-                      Call of Duty: Infinite Warfare
-                    </SelectItem>
-                    <SelectItem value="Call of Duty 4: Modern Warfare">
-                      Call of Duty 4: Modern Warfare
-                    </SelectItem>
-                    <SelectItem value="Call of Duty: Modern Warfare 2">
-                      Call of Duty: Modern Warfare 2
-                    </SelectItem>
-                    <SelectItem value="Call of Duty: Modern Warfare 3">
-                      Call of Duty: Modern Warfare 3
-                    </SelectItem>
-                    <SelectItem value="Call of Duty: World at War">
-                      Call of Duty: World at War
-                    </SelectItem>
-                    <SelectItem value="Call of Duty: World War 2">
-                      Call of Duty: World War 2
-                    </SelectItem>
-                    <SelectItem value="Other">Other</SelectItem>
+                    {games.map((game) => (
+                      <SelectItem key={game.id} value={game.id}>
+                        {game.title}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
-              {(selectedCheat as any).call_of_duty === "Other" && (
-                <div className="space-y-2">
-                  <Label htmlFor="edit-other">{t("form.otherGame")}</Label>
-                  <Input
-                    id="edit-other"
-                    placeholder={t("form.otherGamePlaceholder")}
-                    value={editCustomGame}
-                    onChange={(e) => setEditCustomGame(e.target.value)}
-                  />
-                </div>
-              )}
               <div className="space-y-2">
                 <Label htmlFor="edit-extension">{t("form.extension")}</Label>
                 <Select

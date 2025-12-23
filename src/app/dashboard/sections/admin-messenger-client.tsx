@@ -18,6 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useCsrfToken } from "@/hooks/use-csrf";
 
 interface DiscordEmbed {
   title?: string;
@@ -53,6 +54,7 @@ interface AdminMessengerClientProps {
 
 export function AdminMessengerClient({ session, initialSuggestions }: AdminMessengerClientProps) {
   const t = useTranslations("adminMessenger");
+  const { token: csrfToken } = useCsrfToken();
   const AUTO_FOOTER = t("autoFooter");
   const [loading, setLoading] = useState(false);
   const [suggestions, setSuggestions] = useState<Suggestion[]>(initialSuggestions.filter(s => !s.archived));
@@ -185,11 +187,19 @@ export function AdminMessengerClient({ session, initialSuggestions }: AdminMesse
 
   const handleArchive = async (suggestionId: string) => {
     try {
+      if (!csrfToken) {
+        toast.error('Token CSRF manquant. Veuillez rafraîchir la page.');
+        return;
+      }
+      const headers: HeadersInit = {
+        "Content-Type": "application/json",
+      };
+      if (csrfToken) {
+        headers['x-csrf-token'] = csrfToken;
+      }
       const response = await fetch("/api/admin/suggestions", {
         method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers,
         body: JSON.stringify({
           id: suggestionId,
           action: "archive"

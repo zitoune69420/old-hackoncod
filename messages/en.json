@@ -503,6 +503,7 @@
       "mode": "Mode",
       "modePlaceholder": "Select mode",
       "callOfDuty": "Call of Duty",
+      "game": "Game",
       "gamePlaceholder": "Select game",
       "other": "Other",
       "otherGame": "Other Game",
@@ -567,6 +568,7 @@
       "downloadLinkPlaceholder": "Enter download link",
       "clientLink": "Client Link",
       "clientLinkPlaceholder": "Enter client link",
+      "displayed": "Display game",
       "cancel": "Cancel",
       "add": "Add",
       "save": "Save"

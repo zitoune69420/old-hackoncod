@@ -503,6 +503,7 @@
       "mode": "Mode",
       "modePlaceholder": "Sélectionner le mode",
       "callOfDuty": "Call of Duty",
+      "game": "Jeu",
       "gamePlaceholder": "Sélectionner le jeu",
       "other": "Autre",
       "otherGame": "Autre Jeu",
@@ -567,6 +568,7 @@
       "downloadLinkPlaceholder": "Entrer le lien de téléchargement",
       "clientLink": "Lien Client",
       "clientLinkPlaceholder": "Entrer le lien client",
+      "displayed": "Afficher le jeu",
       "cancel": "Annuler",
       "add": "Ajouter",
       "save": "Enregistrer"

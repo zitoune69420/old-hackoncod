@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/pagination";
 import { AdminVideosHeader } from "@/components/server/blocks/admin-videos-header";
 import { VideosTable } from "@/components/server/blocks/videos-table";
+import { useCsrfToken } from "@/hooks/use-csrf";
 
 // Fonctions d'API pour l'administration des videos
 const getVideos = async () => {
@@ -36,29 +37,42 @@ const getVideos = async () => {
   return data.videos;
 };
 
-const addVideo = async (video: Omit<Video, 'id' | 'created_at' | 'updated_at'>) => {
+const addVideo = async (video: Omit<Video, 'id' | 'created_at' | 'updated_at'>, csrfToken: string | null) => {
+  const headers: HeadersInit = { 'Content-Type': 'application/json' };
+  if (csrfToken) {
+    headers['x-csrf-token'] = csrfToken;
+  }
   const response = await fetch('/api/admin/videos', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     body: JSON.stringify(video)
   });
   if (!response.ok) throw new Error('Failed to add video');
   return response.json();
 };
 
-const updateVideo = async (id: number, video: Omit<Video, 'id' | 'created_at' | 'updated_at'>) => {
+const updateVideo = async (id: number, video: Omit<Video, 'id' | 'created_at' | 'updated_at'>, csrfToken: string | null) => {
+  const headers: HeadersInit = { 'Content-Type': 'application/json' };
+  if (csrfToken) {
+    headers['x-csrf-token'] = csrfToken;
+  }
   const response = await fetch('/api/admin/videos', {
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     body: JSON.stringify({ id, ...video })
   });
   if (!response.ok) throw new Error('Failed to update video');
   return response.json();
 };
 
-const deleteVideo = async (id: number) => {
+const deleteVideo = async (id: number, csrfToken: string | null) => {
+  const headers: HeadersInit = {};
+  if (csrfToken) {
+    headers['x-csrf-token'] = csrfToken;
+  }
   const response = await fetch(`/api/admin/videos?id=${id}`, {
-    method: 'DELETE'
+    method: 'DELETE',
+    headers
   });
   if (!response.ok) throw new Error('Failed to delete video');
   return response.json();
@@ -71,6 +85,7 @@ interface AdminVideosClientProps {
 
 export const AdminVideosClient: React.FC<AdminVideosClientProps> = ({ session, initialVideos }) => {
   const t = useTranslations("adminVideos");
+  const { token: csrfToken } = useCsrfToken();
   const [videos, setVideos] = useState<Video[]>(initialVideos);
   const [loading, setLoading] = useState(false);
   const [selectedVideo, setSelectedVideo] = useState<Video | null>(null);
@@ -91,7 +106,11 @@ export const AdminVideosClient: React.FC<AdminVideosClientProps> = ({ session, i
 
   const handleDelete = async (id: number) => {
     try {
-      await deleteVideo(id);
+      if (!csrfToken) {
+        toast.error('Token CSRF manquant. Veuillez rafraîchir la page.');
+        return;
+      }
+      await deleteVideo(id, csrfToken);
       setVideos(videos.filter((video) => Number(video.id) !== id));
       toast.success(t("toasts.videoDeleted"));
     } catch (error) {
@@ -122,7 +141,11 @@ export const AdminVideosClient: React.FC<AdminVideosClientProps> = ({ session, i
   const addVideoFromPopup = async () => {
     if (session?.user) {
       try {
-        await addVideo(video);
+        if (!csrfToken) {
+          toast.error('Token CSRF manquant. Veuillez rafraîchir la page.');
+          return;
+        }
+        await addVideo(video, csrfToken);
         toast.success(t("toasts.videoAdded"));
         handleClose();
         const response = await getVideos();
@@ -138,7 +161,11 @@ export const AdminVideosClient: React.FC<AdminVideosClientProps> = ({ session, i
   const updateVideoFromPopup = async () => {
     if (session?.user && selectedVideo) {
       try {
-        await updateVideo(Number(selectedVideo.id), selectedVideo);
+        if (!csrfToken) {
+          toast.error('Token CSRF manquant. Veuillez rafraîchir la page.');
+          return;
+        }
+        await updateVideo(Number(selectedVideo.id), selectedVideo, csrfToken);
         toast.success(t("toasts.videoUpdated"));
         handleEditClose();
         const response = await getVideos();

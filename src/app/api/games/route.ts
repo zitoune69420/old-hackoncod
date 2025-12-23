@@ -59,7 +59,9 @@ export async function GET(request: NextRequest) {
     
     let query = supabase
       .from('game')
-      .select('*', { count: 'exact' });
+      .select('*', { count: 'exact' })
+      // Ne retourner que les jeux affichés
+      .eq('displayed', true);
 
     // Appliquer les filtres
     if (params.search) {

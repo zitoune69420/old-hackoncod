@@ -16,6 +16,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
 import {
   Pagination,
@@ -27,6 +28,7 @@ import {
 } from "@/components/ui/pagination";
 import { AdminGamesHeader } from "@/components/server/blocks/admin-games-header";
 import { GamesTable } from "@/components/server/blocks/games-table";
+import { useCsrfToken } from "@/hooks/use-csrf";
 
 // Fonctions d'API pour l'administration des games
 const getAllGames = async () => {
@@ -36,29 +38,42 @@ const getAllGames = async () => {
   return data.games;
 };
 
-const addGame = async (game: Omit<Game, 'id' | 'created_at' | 'updated_at'>) => {
+const addGame = async (game: Omit<Game, 'id' | 'created_at' | 'updated_at'>, csrfToken: string | null) => {
+  const headers: HeadersInit = { 'Content-Type': 'application/json' };
+  if (csrfToken) {
+    headers['x-csrf-token'] = csrfToken;
+  }
   const response = await fetch('/api/admin/games', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     body: JSON.stringify(game)
   });
   if (!response.ok) throw new Error('Failed to add game');
   return response.json();
 };
 
-const updateGame = async (id: number, game: Omit<Game, 'id' | 'created_at' | 'updated_at'>) => {
+const updateGame = async (id: number, game: Omit<Game, 'id' | 'created_at' | 'updated_at'>, csrfToken: string | null) => {
+  const headers: HeadersInit = { 'Content-Type': 'application/json' };
+  if (csrfToken) {
+    headers['x-csrf-token'] = csrfToken;
+  }
   const response = await fetch('/api/admin/games', {
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     body: JSON.stringify({ id, ...game })
   });
   if (!response.ok) throw new Error('Failed to update game');
   return response.json();
 };
 
-const deleteGame = async (id: string) => {
+const deleteGame = async (id: string, csrfToken: string | null) => {
+  const headers: HeadersInit = {};
+  if (csrfToken) {
+    headers['x-csrf-token'] = csrfToken;
+  }
   const response = await fetch(`/api/admin/games?id=${id}`, {
-    method: 'DELETE'
+    method: 'DELETE',
+    headers
   });
   if (!response.ok) throw new Error('Failed to delete game');
   return response.json();
@@ -71,6 +86,7 @@ interface AdminGamesClientProps {
 
 export const AdminGamesClient: React.FC<AdminGamesClientProps> = ({ session, initialGames }) => {
   const t = useTranslations("adminGames");
+  const { token: csrfToken } = useCsrfToken();
   const [games, setGames] = useState<Game[]>(initialGames);
   const [loading, setLoading] = useState(false);
   const [selectedGame, setSelectedGame] = useState<Game | null>(null);
@@ -89,11 +105,12 @@ export const AdminGamesClient: React.FC<AdminGamesClientProps> = ({ session, ini
     steam: null,
     link: null,
     client: null,
+    displayed: true,
   });
 
   const handleDelete = async (id: string) => {
     try {
-      await deleteGame(id);
+      await deleteGame(id, csrfToken || null);
       setGames(games.filter((game) => game.id !== id));
       toast.success(t("toasts.gameDeleted"));
     } catch (error) {
@@ -110,6 +127,7 @@ export const AdminGamesClient: React.FC<AdminGamesClientProps> = ({ session, ini
       steam: null,
       link: null,
       client: null,
+      displayed: true,
     });
   };
 
@@ -126,7 +144,11 @@ export const AdminGamesClient: React.FC<AdminGamesClientProps> = ({ session, ini
   const addGameFromPopup = async () => {
     if (session?.user) {
       try {
-        await addGame(game);
+        if (!csrfToken) {
+          toast.error('Token CSRF manquant. Veuillez rafraîchir la page.');
+          return;
+        }
+        await addGame(game, csrfToken);
         toast.success(t("toasts.gameAdded"));
         handleClose();
         const response = await getAllGames();
@@ -142,7 +164,11 @@ export const AdminGamesClient: React.FC<AdminGamesClientProps> = ({ session, ini
   const updateGameFromPopup = async () => {
     if (session?.user && selectedGame) {
       try {
-        await updateGame(Number(selectedGame.id), selectedGame);
+        if (!csrfToken) {
+          toast.error('Token CSRF manquant. Veuillez rafraîchir la page.');
+          return;
+        }
+        await updateGame(Number(selectedGame.id), selectedGame, csrfToken);
         toast.success(t("toasts.gameUpdated"));
         handleEditClose();
         const response = await getAllGames();
@@ -288,6 +314,19 @@ export const AdminGamesClient: React.FC<AdminGamesClientProps> = ({ session, ini
                       updateGamePopup({ client: e.target.value || null })
                     }
                   />
+                </div>
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="displayed"
+                    checked={game.displayed ?? false}
+                    onCheckedChange={(checked) => {
+                      const newValue = checked === true;
+                      updateGamePopup({ displayed: newValue });
+                    }}
+                  />
+                  <Label htmlFor="displayed" className="cursor-pointer">
+                    {t("form.displayed")}
+                  </Label>
                 </div>
               </div>
               <div className="flex justify-end gap-2 mt-6">
@@ -441,6 +480,19 @@ export const AdminGamesClient: React.FC<AdminGamesClientProps> = ({ session, ini
                     updateSelectedGame({ client: e.target.value || null })
                   }
                 />
+              </div>
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="edit-displayed"
+                  checked={selectedGame.displayed ?? false}
+                  onCheckedChange={(checked) => {
+                    const newValue = checked === true;
+                    updateSelectedGame({ displayed: newValue });
+                  }}
+                />
+                <Label htmlFor="edit-displayed" className="cursor-pointer">
+                  {t("form.displayed")}
+                </Label>
               </div>
             </div>
           )}

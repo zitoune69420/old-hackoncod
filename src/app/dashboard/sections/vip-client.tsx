@@ -101,6 +101,7 @@ export function VipClient({ userRoles }: VipClientProps) {
   const [currentPage, setCurrentPage] = useState(1);
   const [vipCheats, setVipCheats] = useState<Cheat[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [gameTitles, setGameTitles] = useState<Record<string, string>>({});
   
   const itemsPerPage = 10;
   const debouncedSearchQuery = useDebounce(searchQuery, 300);
@@ -108,6 +109,33 @@ export function VipClient({ userRoles }: VipClientProps) {
 
   // Vérifier si l'utilisateur a accès aux cheats VIP
   const hasVipAccess = userRoles.isAdmin || userRoles.isVip || userRoles.isPartner;
+
+  // Fonction pour récupérer les titres des jeux
+  const loadGameTitles = useCallback(async (gameIds: string[]) => {
+    if (gameIds.length === 0) return;
+
+    try {
+      // Récupérer tous les jeux en une seule requête
+      const response = await fetch(`/api/games?limit=1000`);
+      if (!response.ok) {
+        return;
+      }
+      const data = await response.json();
+      const games = data.games || [];
+      
+      // Créer un mapping game_id -> title
+      const titlesMap: Record<string, string> = {};
+      games.forEach((game: { id: string; title: string }) => {
+        if (gameIds.includes(game.id)) {
+          titlesMap[game.id] = game.title;
+        }
+      });
+      
+      setGameTitles(prev => ({ ...prev, ...titlesMap }));
+    } catch (error) {
+      // Ignore error
+    }
+  }, []);
 
   const loadVipCheats = useCallback(async () => {
     if (!hasVipAccess) {
@@ -119,6 +147,15 @@ export function VipClient({ userRoles }: VipClientProps) {
     const cachedData = getCachedCheats();
     if (cachedData) {
       setVipCheats(cachedData);
+      // Charger les titres des jeux pour les cheats en cache
+      const gameIds = [
+        ...new Set(
+          (cachedData as Cheat[])
+            .map((cheat) => cheat.game_id)
+            .filter((id): id is string => typeof id === "string" && Boolean(id))
+        ),
+      ];
+      loadGameTitles(gameIds);
       return;
     }
 
@@ -129,15 +166,26 @@ export function VipClient({ userRoles }: VipClientProps) {
         throw new Error('Failed to fetch VIP cheats');
       }
       const data = await response.json();
-      setVipCheats(data.cheats || []);
-      setCachedCheats(data.cheats || []);
+      const cheats = data.cheats || [];
+      setVipCheats(cheats);
+      setCachedCheats(cheats);
+      
+      // Charger les titres des jeux
+      const gameIds = [
+        ...new Set(
+          (cheats as Cheat[])
+            .map((cheat) => cheat.game_id)
+            .filter((id): id is string => typeof id === "string" && Boolean(id))
+        ),
+      ];
+      loadGameTitles(gameIds);
     } catch (error) {
       setVipCheats([]);
       toast.error(t("toasts.errorLoading"));
     } finally {
       setIsLoading(false);
     }
-  }, [hasVipAccess, getCachedCheats, setCachedCheats, t]);
+  }, [hasVipAccess, getCachedCheats, setCachedCheats, t, loadGameTitles]);
 
   useEffect(() => {
     loadVipCheats();
@@ -329,15 +377,6 @@ export function VipClient({ userRoles }: VipClientProps) {
                 <TableRow>
                   <TableHead
                     className="cursor-pointer"
-                    onClick={() => handleSort("id")}
-                  >
-                    <div className="flex items-center gap-1">
-                      {t("tableHeaders.id")}
-                      <ArrowsUpDownIcon className="h-4 w-4" />
-                    </div>
-                  </TableHead>
-                  <TableHead
-                    className="cursor-pointer"
                     onClick={() => handleSort("name")}
                   >
                     <div className="flex items-center gap-1">
@@ -405,9 +444,8 @@ export function VipClient({ userRoles }: VipClientProps) {
                 ) : (
                   paginatedCheats.map((cheat: Cheat) => (
                     <TableRow key={cheat.id}>
-                      <TableCell>{cheat.id}</TableCell>
                       <TableCell>{cheat.name}</TableCell>
-                      <TableCell>{cheat.game_id || 'N/A'}</TableCell>
+                      <TableCell>{cheat.game_id ? (gameTitles[cheat.game_id] || cheat.game_id) : 'N/A'}</TableCell>
                       <TableCell>{cheat.mode}</TableCell>
                       <TableCell>{cheat.extension}</TableCell>
                       <TableCell>

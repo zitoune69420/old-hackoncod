@@ -456,7 +456,8 @@ export async function addGame(game: Omit<Game, 'id' | 'created_at' | 'updated_at
         image: game.image,
         steam: game.steam || null,
         link: game.link || null,
-        client: game.client || null
+        client: game.client || null,
+        displayed: game.displayed ?? true
       });
     
     if (error) throw error;
@@ -478,6 +479,7 @@ export async function updateGame(id: string, game: Omit<Game, 'id' | 'created_at
         steam: game.steam || null,
         link: game.link || null,
         client: game.client || null,
+        displayed: game.displayed ?? true,
         updated_at: new Date().toISOString()
       })
       .eq('id', id);

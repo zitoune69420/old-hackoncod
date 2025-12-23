@@ -26,7 +26,7 @@ interface ReviewsTableProps {
   sortField: SortField;
   sortOrder: SortOrder;
   onEdit: (review: Review) => void;
-  onDelete: (id: number) => void;
+  onDelete: (id: string) => void;
 }
 
 export function ReviewsTable({
@@ -134,7 +134,7 @@ export function ReviewsTable({
                 <Button
                   variant="destructive"
                   size="sm"
-                  onClick={() => onDelete(Number(review.id))}
+                  onClick={() => onDelete(review.id)}
                 >
                   {t("delete")}
                 </Button>
