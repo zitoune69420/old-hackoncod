@@ -79,6 +79,7 @@ export function NavMain({
   className?: string
   title?: string
   permissions?: {
+    SEMI_VIP?: boolean
     VIP?: boolean
     PARTNER?: boolean
     ADMIN?: boolean

@@ -632,7 +632,7 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
                     </SelectContent>
                   </Select>
                 </div>
-                <div className="flex items-center gap-16">
+                <div className="flex items-center gap-6 flex-wrap">
                   <div className="flex items-center space-x-2">
                     <Checkbox
                       id="crack"
@@ -662,6 +662,16 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
                       }}
                     />
                     <Label htmlFor="vip">{t("form.vip")}</Label>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <Checkbox
+                      id="semi_vip"
+                      checked={cheat.semi_vip}
+                      onCheckedChange={(checked) => {
+                        updateCheatPopup({ semi_vip: checked as boolean });
+                      }}
+                    />
+                    <Label htmlFor="semi_vip">{t("form.semiVip")}</Label>
                   </div>
                 </div>
                 <div className="space-y-2">
@@ -959,7 +969,7 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
                   </SelectContent>
                 </Select>
               </div>
-              <div className="flex items-center gap-16">
+              <div className="flex items-center gap-6 flex-wrap">
                 <div className="flex items-center space-x-2">
                   <Checkbox
                     id="edit-crack"
@@ -989,6 +999,16 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
                     }}
                   />
                   <Label htmlFor="edit-vip">{t("form.vip")}</Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="edit-semi_vip"
+                    checked={selectedCheat.semi_vip}
+                    onCheckedChange={(checked) => {
+                      updateSelectedCheat({ semi_vip: checked as boolean });
+                    }}
+                  />
+                  <Label htmlFor="edit-semi_vip">{t("form.semiVip")}</Label>
                 </div>
               </div>
               <div className="space-y-2">

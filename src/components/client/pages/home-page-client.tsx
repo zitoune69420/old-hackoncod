@@ -1,11 +1,13 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { ChevronDown, ChevronLeft, ChevronRight, Check, Shield, Clock, Lock, RefreshCw } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Check, Shield, Clock, Lock, RefreshCw, Sparkles } from "lucide-react";
 import { Rocket } from "lucide-react";
 import { Headset } from "lucide-react";
 import { Footer } from "@/components/client/blocks/footer";
 import { motion, useInView, useAnimation, AnimatePresence } from "framer-motion";
+import { Badge } from "@/components/ui/badge";
+import Image from "next/image";
 
 export function HomePageClient() {
   const [imageHover, setImageHover] = useState(1);
@@ -16,6 +18,9 @@ export function HomePageClient() {
   const iphoneRef = useRef(null);
   const specsRef = useRef(null);
   const statsRef = useRef(null);
+  
+  // Ref pour l'audio du badge French Service
+  const frenchMusicRef = useRef<HTMLAudioElement>(null);
   
   const heroInView = useInView(heroRef, { once: true, margin: "-100px" });
   const iphoneInView = useInView(iphoneRef, { once: true, margin: "-100px" });
@@ -102,39 +107,68 @@ export function HomePageClient() {
       <section ref={heroRef} className="h-screen flex items-center bg-white dark:bg-neutral-950 relative" id="hero">
         <div className="max-w-[1200px] mx-auto w-full px-6" id="hero-content">
           <div className="relative w-full flex justify-between items-end">
-            <motion.h1 
-              className="text-[3rem] text-neutral-950 dark:text-neutral-100 font-bold flex flex-col leading-none"
-              initial="hidden"
-              animate={heroInView ? "visible" : "hidden"}
-              variants={{
-                visible: {
-                  transition: {
-                    staggerChildren: 0.1,
-                    delayChildren: 0.2,
-                  }
-                }
-              }}
-            >
-              {["Cheat,", "Win,", "Again."].map((word, index) => (
-                <motion.span
-                  key={index}
-                  variants={{
-                    hidden: { opacity: 0, y: 50 },
-                    visible: { 
-                      opacity: 1, 
-                      y: 0,
-                      transition: {
-                        type: "spring",
-                        stiffness: 100,
-                        damping: 12,
-                      }
+            <div className="flex flex-col items-center gap-2">
+              <motion.div
+                initial={{ opacity: 0, y: -20, scale: 0.9 }}
+                animate={heroInView ? { opacity: 1, y: 0, scale: 1 } : { opacity: 0, y: -20, scale: 0.9 }}
+                transition={{ delay: 0.1, duration: 0.6, ease: "easeOut" }}
+              >
+                <Badge 
+                  variant="outline"
+                  onMouseEnter={() => {
+                    if (frenchMusicRef.current) {
+                      frenchMusicRef.current.currentTime = 0;
+                      frenchMusicRef.current.play().catch(() => {
+                        // Ignorer les erreurs de lecture automatique (politique du navigateur)
+                      });
+                    }
+                  }}
+                  onMouseLeave={() => {
+                    if (frenchMusicRef.current) {
+                      frenchMusicRef.current.pause();
+                      frenchMusicRef.current.currentTime = 0;
                     }
                   }}
                 >
-                  {word}
-                </motion.span>
-              ))}
-            </motion.h1>
+                  <audio ref={frenchMusicRef} src="/audio/french-music.mp3" preload="auto" />
+                  <Image src="/france-flag.png" alt="French Flag" width={20} height={20} />
+                  <span className="ml-2">French Service</span>
+                </Badge>
+              </motion.div>
+              <motion.h1 
+                className="text-[3rem] text-neutral-950 dark:text-neutral-100 font-bold flex flex-col leading-none"
+                initial="hidden"
+                animate={heroInView ? "visible" : "hidden"}
+                variants={{
+                  visible: {
+                    transition: {
+                      staggerChildren: 0.1,
+                      delayChildren: 0.2,
+                    }
+                  }
+                }}
+              >
+                {["Cheat,", "Win,", "Again."].map((word, index) => (
+                  <motion.span
+                    key={index}
+                    variants={{
+                      hidden: { opacity: 0, y: 50 },
+                      visible: { 
+                        opacity: 1, 
+                        y: 0,
+                        transition: {
+                          type: "spring",
+                          stiffness: 100,
+                          damping: 12,
+                        }
+                      }
+                    }}
+                  >
+                    {word}
+                  </motion.span>
+                ))}
+              </motion.h1>
+            </div>
 
             <div className="flex gap-8 items-center">
               <motion.div 

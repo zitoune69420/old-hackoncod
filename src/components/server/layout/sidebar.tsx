@@ -20,10 +20,11 @@ export async function AppSidebar({
     ...props
 }: React.ComponentProps<typeof Sidebar>) {
     
-    const [userIsAdmin, userIsVip, userIsPartner, t] = await Promise.all([
+    const [userIsAdmin, userIsVip, userIsPartner, userIsSemiVip, t] = await Promise.all([
         hasRole(DISCORD_ROLES.ADMIN),
         hasRole(DISCORD_ROLES.VIP),
         hasRole(DISCORD_ROLES.PARTNER),
+        hasRole(DISCORD_ROLES.SEMI_VIP),
         getTranslations("sidebar"),
     ]);
     
@@ -92,6 +93,7 @@ export async function AppSidebar({
                 icon: "Crown",
                 items: [
                     { title: t("vip"), section: "vip", requiredRole: "VIP" },
+                    { title: t("semiVip"), section: "semi-vip", requiredRole: "SEMI_VIP" },
                     { title: t("partners"), section: "partners", requiredRole: "PARTNER" },
                 ]
             },
@@ -121,10 +123,11 @@ export async function AppSidebar({
                     }}
                 />
                 
-                {(userIsVip || userIsPartner || userIsAdmin) && (
+                {(userIsSemiVip || userIsVip || userIsPartner || userIsAdmin) && (
                     <NavMain 
                         items={data.navPremium} 
                         permissions={{
+                            SEMI_VIP: userIsSemiVip || userIsVip || userIsPartner || userIsAdmin,
                             VIP: userIsVip || userIsPartner || userIsAdmin,
                             PARTNER: userIsPartner || userIsAdmin,
                             ADMIN: userIsAdmin

@@ -98,6 +98,7 @@
     "exclusive": "Exclusive",
     "vip": "V.I.P",
     "partners": "Partners",
+    "semiVip": "Semi-VIP",
     "loginWith": "Log in with",
     "user": "User",
     "myAccount": "My Account",
@@ -439,6 +440,32 @@
       "cacheCleared": "Cache cleared and data refreshed"
     }
   },
+  "semiVip": {
+    "title": "Semi-VIP Cheats",
+    "description": "Cheats available for Semi-VIP members",
+    "accessRequired": "Semi-VIP Access Required",
+    "accessRequiredDescription": "You must have Semi-VIP permissions to access this section.",
+    "accessRequiredNote": "Note: This section is reserved for Semi-VIP members with the appropriate Discord roles.",
+    "searchPlaceholder": "Search Semi-VIP cheats...",
+    "refresh": "Refresh",
+    "download": "Download",
+    "tableHeaders": {
+      "id": "ID",
+      "name": "Name",
+      "game": "Game",
+      "mode": "Mode",
+      "extension": "Extension",
+      "crack": "Crack",
+      "client": "Client",
+      "download": "Download"
+    },
+    "noCheatsFound": "No Semi-VIP cheats found",
+    "toasts": {
+      "errorLoading": "Error loading Semi-VIP cheats",
+      "downloadStarted": "Download started...",
+      "cacheCleared": "Cache cleared and data refreshed"
+    }
+  },
   "partners": {
     "title": "Partners",
     "description": "Manage Discord messages and partner communications",
@@ -515,6 +542,7 @@
       "crack": "Crack",
       "client": "Client",
       "vip": "VIP",
+      "semiVip": "Semi-VIP",
       "link": "Link",
       "linkPlaceholder": "Enter link",
       "cancel": "Cancel",
@@ -530,6 +558,7 @@
       "crack": "Crack",
       "client": "Client",
       "vip": "VIP",
+      "semiVip": "Semi-VIP",
       "link": "Link",
       "actions": "Actions"
     },
@@ -578,6 +607,7 @@
       "title": "Title",
       "description": "Description",
       "image": "Image",
+      "displayed": "Displayed",
       "steamLink": "Steam Link",
       "downloadLink": "Download Link",
       "clientLink": "Client Link",

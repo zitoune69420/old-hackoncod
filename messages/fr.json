@@ -98,6 +98,7 @@
     "exclusive": "Exclusif",
     "vip": "V.I.P",
     "partners": "Partenaires",
+    "semiVip": "Semi-VIP",
     "loginWith": "Se connecter avec",
     "user": "Utilisateur",
     "myAccount": "Mon compte",
@@ -439,6 +440,32 @@
       "cacheCleared": "Cache vidé et données actualisées"
     }
   },
+  "semiVip": {
+    "title": "Cheats Semi-VIP",
+    "description": "Cheats disponibles pour les membres Semi-VIP",
+    "accessRequired": "Accès Semi-VIP requis",
+    "accessRequiredDescription": "Vous devez avoir les permissions Semi-VIP pour accéder à cette section.",
+    "accessRequiredNote": "Note : Cette section est réservée aux membres Semi-VIP avec les rôles Discord appropriés.",
+    "searchPlaceholder": "Rechercher des cheats Semi-VIP...",
+    "refresh": "Actualiser",
+    "download": "Télécharger",
+    "tableHeaders": {
+      "id": "ID",
+      "name": "Nom",
+      "game": "Jeu",
+      "mode": "Mode",
+      "extension": "Extension",
+      "crack": "Crack",
+      "client": "Client",
+      "download": "Télécharger"
+    },
+    "noCheatsFound": "Aucun cheat Semi-VIP trouvé",
+    "toasts": {
+      "errorLoading": "Erreur lors du chargement des cheats Semi-VIP",
+      "downloadStarted": "Téléchargement démarré...",
+      "cacheCleared": "Cache vidé et données actualisées"
+    }
+  },
   "partners": {
     "title": "Partenaires",
     "description": "Gérer les messages Discord et les communications partenaires",
@@ -515,6 +542,7 @@
       "crack": "Crack",
       "client": "Client",
       "vip": "VIP",
+      "semiVip": "Semi-VIP",
       "link": "Lien",
       "linkPlaceholder": "Entrer le lien",
       "cancel": "Annuler",
@@ -530,6 +558,7 @@
       "crack": "Crack",
       "client": "Client",
       "vip": "VIP",
+      "semiVip": "Semi-VIP",
       "link": "Lien",
       "actions": "Actions"
     },
@@ -578,6 +607,7 @@
       "title": "Titre",
       "description": "Description",
       "image": "Image",
+      "displayed": "Affiché",
       "steamLink": "Lien Steam",
       "downloadLink": "Lien de téléchargement",
       "clientLink": "Lien Client",

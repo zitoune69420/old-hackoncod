@@ -2,6 +2,7 @@ import { Home } from "../sections/home";
 import { Settings } from "../sections/settings";
 import { Cheats } from "../sections/cheats";
 import { Vip } from "../sections/vip";
+import { SemiVip } from "../sections/semi-vip";
 import { Partners } from "../sections/partners";
 import { ProductsPurchases } from "../sections/products-purchases";
 import { ProductsSales } from "../sections/products-sales";
@@ -35,6 +36,8 @@ export function SectionRouter({ section }: SectionRouterProps) {
             return <Cheats />;
           case 'vip':
             return <Vip />;
+          case 'semi-vip':
+            return <SemiVip />;
           case 'partners':
             return <Partners />;
     case 'products-purchases':

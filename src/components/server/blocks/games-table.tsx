@@ -16,6 +16,8 @@ import {
 } from "@heroicons/react/24/outline";
 import React from "react";
 import { useTranslations } from "@/hooks/use-translations";
+import { CheckIcon, XIcon } from "lucide-react";
+import { XCircleIcon } from "lucide-react";
 
 interface GamesTableProps {
   games: Game[];
@@ -36,7 +38,7 @@ export function GamesTable({
 }: GamesTableProps) {
   const t = useTranslations("adminGames");
   
-  const truncateText = (text: string | undefined, maxLength: number = 20) => {
+  const truncateText = (text: string | undefined, maxLength: number = 10) => {
     if (!text) return "";
     return text.length > maxLength
       ? text.substring(0, maxLength) + "..."
@@ -67,6 +69,15 @@ export function GamesTable({
           </TableHead>
           <TableHead>{t("tableHeaders.description")}</TableHead>
           <TableHead>{t("tableHeaders.image")}</TableHead>
+          <TableHead
+            className="cursor-pointer"
+            onClick={() => onSort("displayed")}
+          >
+            <div className="flex items-center gap-1">
+              {t("tableHeaders.displayed")}
+              <ArrowsUpDownIcon className="h-4 w-4" />
+            </div>
+          </TableHead>
           <TableHead>{t("tableHeaders.steamLink")}</TableHead>
           <TableHead>{t("tableHeaders.downloadLink")}</TableHead>
           <TableHead>{t("tableHeaders.clientLink")}</TableHead>
@@ -83,6 +94,13 @@ export function GamesTable({
             </TableCell>
             <TableCell title={game.image || ''}>
               {truncateText(game.image || '')}
+            </TableCell>
+            <TableCell>
+              {game.displayed ? (
+                <CheckIcon className="h-4 w-4 text-green-400" />
+              ) : (
+                <XIcon className="h-4 w-4 text-red-400" />
+              )}
             </TableCell>
             <TableCell title={game.steam || ''}>
               {truncateText(game.steam || '')}

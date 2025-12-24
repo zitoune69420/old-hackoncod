@@ -115,6 +115,15 @@ export function CheatsTable({
               <ArrowsUpDownIcon className="h-4 w-4" />
             </div>
           </TableHead>
+          <TableHead
+            className="cursor-pointer"
+            onClick={() => onSort("semi_vip")}
+          >
+            <div className="flex items-center gap-1">
+              {t("tableHeaders.semiVip")}
+              <ArrowsUpDownIcon className="h-4 w-4" />
+            </div>
+          </TableHead>
           <TableHead>{t("tableHeaders.link")}</TableHead>
           <TableHead>{t("tableHeaders.actions")}</TableHead>
         </TableRow>
@@ -143,6 +152,13 @@ export function CheatsTable({
             </TableCell>
             <TableCell>
               {cheat.vip ? (
+                <CheckIcon className="h-4 w-4 text-green-400" />
+              ) : (
+                <XMarkIcon className="h-4 w-4 text-red-400" />
+              )}
+            </TableCell>
+            <TableCell>
+              {(cheat as any).semi_vip ? (
                 <CheckIcon className="h-4 w-4 text-green-400" />
               ) : (
                 <XMarkIcon className="h-4 w-4 text-red-400" />
