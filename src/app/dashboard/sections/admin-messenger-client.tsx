@@ -266,6 +266,11 @@ export function AdminMessengerClient({ session, initialSuggestions }: AdminMesse
       return;
     }
 
+    if (!csrfToken) {
+      toast.error('Token CSRF manquant. Veuillez rafraîchir la page.');
+      return;
+    }
+
     setLoading(true);
     try {
       const requestBody: any = {
@@ -297,6 +302,7 @@ export function AdminMessengerClient({ session, initialSuggestions }: AdminMesse
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          "x-csrf-token": csrfToken,
         },
         body: JSON.stringify(requestBody),
       });

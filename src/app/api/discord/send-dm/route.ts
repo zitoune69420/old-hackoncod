@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/auth';
 import { requireAdmin } from '@/lib/auth-utils';
+import { requireCsrfToken } from '@/lib/csrf';
 
 interface DiscordEmbed {
   title?: string;
@@ -30,6 +31,15 @@ const DISCORD_API_BASE = 'https://discord.com/api/v10';
 
 export async function POST(request: NextRequest) {
   try {
+    // Vérifier le token CSRF
+    const csrfCheck = await requireCsrfToken(request);
+    if (!csrfCheck.valid) {
+      return NextResponse.json(
+        { error: csrfCheck.error || 'CSRF token validation failed' },
+        { status: 403 }
+      );
+    }
+
     const session = await auth();
     
     if (!session?.user?.id) {

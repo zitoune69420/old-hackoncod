@@ -53,7 +53,7 @@ export function HomePageClient() {
       }, interval);
     };
     
-    animateCounter(0, 8700, (val) => setStatsCounters((c) => ({ ...c, stat1: val })));
+    animateCounter(0, 8900, (val) => setStatsCounters((c) => ({ ...c, stat1: val })));
     animateCounter(0, 100, (val) => setStatsCounters((c) => ({ ...c, stat2: val })));
     animateCounter(0, 97.3, (val) => setStatsCounters((c) => ({ ...c, stat3: val })));
     animateCounter(0, 10, (val) => setStatsCounters((c) => ({ ...c, stat4: val })));
