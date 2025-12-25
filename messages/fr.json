@@ -233,7 +233,8 @@
     "toasts": {
       "mustBeLoggedIn": "Vous devez être connecté pour ajouter un avis",
       "reviewAdded": "Avis ajouté avec succès !",
-      "errorAdding": "Erreur lors de l'ajout de l'avis"
+      "errorAdding": "Erreur lors de l'ajout de l'avis",
+      "refreshPage": "Actualisez la page pour voir vos nouveaux privilèges"
     }
   },
   "forum": {

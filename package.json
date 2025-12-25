@@ -44,6 +44,7 @@
     "framer-motion": "^12.6.5",
     "fs": "^0.0.1-security",
     "fs-extra": "^11.3.2",
+    "groq-sdk": "^0.37.0",
     "jsonwebtoken": "^9.0.2",
     "lucide-react": "^0.542.0",
     "mysql2": "^3.14.5",

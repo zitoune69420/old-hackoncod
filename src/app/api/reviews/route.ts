@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseClient } from '@/lib/supabase';
 import { auth } from '@/auth';
 import { requireCsrfToken } from '@/lib/csrf';
+import { addDiscordRole, clearRoleCache } from '@/lib/roles';
+import { DISCORD_ROLES } from '@/lib/config/roles';
 
 export async function POST(request: NextRequest) {
   try {
@@ -45,26 +47,66 @@ export async function POST(request: NextRequest) {
 
     const supabase = getSupabaseClient();
 
-    // Récupérer l'ID utilisateur depuis la session si disponible
-    const userId = session?.user?.id || null;
+    // Récupérer l'ID Discord depuis la session pour l'ajout du rôle
+    // Note: user_id dans la table review attend un UUID, pas un Discord ID
+    // On met donc user_id à null pour l'instant
+    const discordUserId = session?.user?.id || null;
 
-    const { error } = await supabase
+    const roundedNote = Math.round(note);
+    
+    const { data, error } = await supabase
       .from('review')
       .insert({
-        user_id: userId,
+        user_id: null, // La table attend un UUID, pas un Discord ID
         message: sanitizedMessage,
-        note: Math.round(note)
-      });
+        note: roundedNote
+      })
+      .select();
 
     if (error) {
-      // Ne pas logger les détails complets en production
+      // Logger l'erreur pour le débogage
+      console.error('Supabase error when adding review:', {
+        error: error.message,
+        code: error.code,
+        details: error.details,
+        hint: error.hint,
+        discordUserId,
+        messageLength: sanitizedMessage.length,
+        note: roundedNote
+      });
+      
+      // Retourner un message d'erreur plus informatif en développement
+      const errorMessage = process.env.NODE_ENV === 'development' 
+        ? `Failed to add review: ${error.message}` 
+        : 'Failed to add review';
+      
       return NextResponse.json(
-        { error: 'Failed to add review' },
+        { error: errorMessage },
         { status: 500 }
       );
     }
 
-    return NextResponse.json({ success: true });
+    // Ajouter automatiquement le rôle Semi-VIP si la note est 4 ou 5
+    let roleAdded = false;
+    if (roundedNote >= 4 && discordUserId) {
+      try {
+        roleAdded = await addDiscordRole(discordUserId, DISCORD_ROLES.SEMI_VIP);
+        if (roleAdded) {
+          // Invalider le cache des rôles pour forcer la mise à jour de la sidebar
+          clearRoleCache();
+        }
+        // Note: On ne retourne pas d'erreur si l'ajout du rôle échoue,
+        // car la review a été créée avec succès
+      } catch (roleError) {
+        // Logger l'erreur mais ne pas faire échouer la requête
+        console.error('Failed to add Semi-VIP role after review:', roleError);
+      }
+    }
+
+    return NextResponse.json({ 
+      success: true,
+      roleAdded 
+    });
   } catch (error) {
     // Ne pas logger la stack trace en production
     return NextResponse.json(

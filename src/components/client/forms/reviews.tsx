@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import {
@@ -14,6 +15,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { StarIcon } from "@heroicons/react/24/outline";
 import { useTranslations } from "@/hooks/use-translations";
+import { useCsrfToken } from "@/hooks/use-csrf";
 
 interface ReviewsFormProps {
   session: any;
@@ -21,6 +23,8 @@ interface ReviewsFormProps {
 
 export default function ReviewsForm({ session }: ReviewsFormProps) {
   const t = useTranslations("reviews");
+  const router = useRouter();
+  const { token: csrfToken, loading: csrfLoading } = useCsrfToken();
   const [showReview, setShowReview] = useState(false);
   const [message, setMessage] = useState("");
   const [note, setNote] = useState(0);
@@ -35,31 +39,52 @@ export default function ReviewsForm({ session }: ReviewsFormProps) {
   };
 
   const handleSubmitReview = async () => {
+    if (!csrfToken) {
+      toast.error('CSRF token not available. Please refresh the page.');
+      return;
+    }
+
     try {
       const response = await fetch('/api/reviews', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'x-csrf-token': csrfToken,
         },
         body: JSON.stringify({
-          user_name: session?.user?.name || "",
           message,
           note,
-          date_created: new Date(),
         }),
       });
 
       if (!response.ok) {
-        throw new Error('Failed to submit review');
+        const errorData = await response.json().catch(() => ({}));
+        const errorMessage = errorData.error || 'Failed to submit review';
+        console.error('Review submission error:', errorMessage, errorData);
+        throw new Error(errorMessage);
       }
+
+      const responseData = await response.json();
+      const roleAdded = responseData.roleAdded || false;
 
       setShowReview(false);
       setMessage("");
       setNote(0);
       toast.success(t("toasts.reviewAdded"));
-      window.location.reload();
+      
+      // Afficher un toast pour actualiser la page si un rôle a été ajouté
+      if (roleAdded) {
+        setTimeout(() => {
+          toast.info(t("toasts.refreshPage"), {
+            duration: 5000,
+          });
+        }, 1000);
+      }
+      
+      // Utiliser router.refresh() pour revalider les données serveur (sidebar, etc.)
+      router.refresh();
     } catch (error) {
-      toast.error(t("toasts.errorAdding"));
+      toast.error(error instanceof Error ? error.message : t("toasts.errorAdding"));
     }
   };
 
@@ -109,7 +134,7 @@ export default function ReviewsForm({ session }: ReviewsFormProps) {
             </Button>
             <Button
               onClick={handleSubmitReview}
-              disabled={!message.trim() || note === 0}
+              disabled={!message.trim() || note === 0 || csrfLoading || !csrfToken}
             >
               {t("form.publish")}
             </Button>

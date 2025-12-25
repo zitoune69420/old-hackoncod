@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { ThemeProvider } from "@/components/providers/theme";
 import { IntlProviderWrapper } from "@/components/providers/intl-provider-wrapper";
+import { ChatbotWrapper } from "@/components/server/blocks/chatbot-wrapper";
 import "../globals.css";
 import { Toaster } from "@/components/ui/sonner";
 
@@ -142,6 +143,7 @@ export default function RootLayout({
           <IntlProviderWrapper>
             <Toaster />
             {children}
+            <ChatbotWrapper />
           </IntlProviderWrapper>
         </ThemeProvider>
       </body>

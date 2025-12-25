@@ -233,7 +233,8 @@
     "toasts": {
       "mustBeLoggedIn": "You must be logged in to add a review",
       "reviewAdded": "Review added successfully!",
-      "errorAdding": "Error adding review"
+      "errorAdding": "Error adding review",
+      "refreshPage": "Refresh the page to see your new privileges"
     }
   },
   "forum": {
