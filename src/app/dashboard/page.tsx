@@ -6,7 +6,8 @@ import React from "react"
 
 interface DashboardProps {
   searchParams: Promise<{
-    section?: string
+    section?: string;
+    orderId?: string;
   }>
 }
 
@@ -24,7 +25,7 @@ export default async function Dashboard({ searchParams }: DashboardProps) {
                     <div className="flex flex-1 flex-col">
                         <div className="@container/main flex flex-1 flex-col gap-2">
                             <div className="flex flex-col gap-4 py-4 md:gap-6 md:py-6 px-4 md:px-6">
-                                <SectionRouter section={section} />
+                                <SectionRouter section={section} searchParams={params} />
                             </div>  
                         </div>
                     </div>

@@ -21,12 +21,21 @@ import AdminFiles from "../sections/admin-files";
 import AdminLogs from "../sections/admin-logs";
 import AdminBlacklist from "../sections/admin-blacklist";
 import AdminMessenger from "../sections/admin-messenger";
+import AdminShopCheats from "../sections/admin-shop-cheats";
+import { ShopCheats } from "../sections/shop-cheats";
+import { ShopServices } from "../sections/shop-services";
+import AdminShopServices from "../sections/admin-shop-services";
+import AdminShopAccounts from "../sections/admin-shop-accounts";
+import { ShopAccounts } from "../sections/shop-accounts";
+import { Tickets } from "../sections/tickets";
+import { TicketsArchived } from "../sections/tickets-archived";
 
 interface SectionRouterProps {
   section: string;
+  searchParams?: Record<string, string | string[] | undefined>;
 }
 
-export function SectionRouter({ section }: SectionRouterProps) {
+export function SectionRouter({ section, searchParams }: SectionRouterProps) {
         switch (section) {
           case 'home':
             return <Home />;
@@ -72,9 +81,35 @@ export function SectionRouter({ section }: SectionRouterProps) {
             return <AdminBlacklist />;
           case 'admin-messenger':
             return <AdminMessenger />;
+          case 'admin-shop-cheats':
+            return <AdminShopCheats />;
+          case 'admin-shop-services':
+            return <AdminShopServices />;
+          case 'admin-shop-accounts':
+            return <AdminShopAccounts />;
+          case 'admin-shop-reviews':
+            return <div className="text-center py-12"><p className="text-muted-foreground">Section admin-shop-reviews à implémenter</p></div>;
           case 'help':
             return <Help />;
+          case 'shop-cheats':
+            return <ShopCheats />;
+          case 'shop-services':
+            return <ShopServices />;
+          case 'shop-accounts':
+            return <ShopAccounts />;
+          case 'tickets':
+            return <Tickets searchParams={{ ...searchParams, section }} />;
+          case 'tickets-archived':
+            // Gérer aussi les sections qui commencent par tickets-archived- (pour les tickets individuels archivés)
+            if (section.startsWith('tickets-archived-')) {
+              return <TicketsArchived searchParams={{ ...searchParams, section }} />;
+            }
+            return <TicketsArchived searchParams={{ ...searchParams, section }} />;
           default:
+            // Gérer les sections qui commencent par tickets-archived- (pour les tickets individuels archivés)
+            if (section.startsWith('tickets-archived-')) {
+              return <Tickets searchParams={{ ...searchParams, section }} />;
+            }
             return <Home />;
         }
 }

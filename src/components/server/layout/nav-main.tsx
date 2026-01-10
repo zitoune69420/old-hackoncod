@@ -18,7 +18,10 @@ import {
     BadgeInfo,
     Crown,
     Folder,
-    BarChart3
+    BarChart3,
+    ShoppingBag,
+    Ticket,
+    Archive
 } from "lucide-react"
 import { useSearchParams, useRouter } from "next/navigation"
 import { useCallback, useRef } from "react"
@@ -38,6 +41,7 @@ import {
   SidebarMenuSubButton,
   SidebarMenuSubItem,
 } from "@/components/ui/sidebar"
+import { Badge } from "@/components/ui/badge"
 import Link from "next/link"
 
 const iconMap = {
@@ -58,6 +62,9 @@ const iconMap = {
     Crown,
     Folder,
     BarChart3,
+    ShoppingBag,
+    Ticket,
+    Archive,
 }
 
 export function NavMain({
@@ -70,10 +77,12 @@ export function NavMain({
     title: string
     section: string
     icon?: string
+    badge?: number
     items?: {
       title: string
       section: string
       requiredRole?: string
+      badge?: number
     }[]
   }[]
   className?: string
@@ -88,6 +97,7 @@ export function NavMain({
   const searchParams = useSearchParams();
   const router = useRouter();
   const currentSection = searchParams.get('section') || '';
+  const currentOrderId = searchParams.get('orderId') || '';
   const lastClickTime = useRef<number>(0);
   const DEBOUNCE_DELAY = 500; // 500ms de délai entre les clics
 
@@ -142,15 +152,45 @@ export function NavMain({
                                 return true;
                               })
                               .map((subItem) => {
-                                const isSubActive = currentSection === subItem.section;
+                                // Extraire l'orderId du section pour les tickets (format: tickets-{orderId} ou tickets-archived-{orderId})
+                                let orderId: string | null = null;
+                                let isArchivedTicket = false;
+                                
+                                if (subItem.section.startsWith('tickets-archived-')) {
+                                  orderId = subItem.section.replace('tickets-archived-', '');
+                                  isArchivedTicket = true;
+                                } else if (subItem.section.startsWith('tickets-') && subItem.section !== 'tickets' && subItem.section !== 'tickets-archived') {
+                                  orderId = subItem.section.replace('tickets-', '');
+                                }
+                                
+                                // Pour les tickets, vérifier si on est sur ce ticket spécifique
+                                const isSubActive = orderId 
+                                  ? (currentSection === subItem.section || (currentSection === 'tickets' && currentOrderId === orderId))
+                                  : (currentSection === subItem.section);
+                                
                                 return (
-                                  <SidebarMenuSubItem key={subItem.title}>
+                                  <SidebarMenuSubItem key={subItem.section}>
                                     <SidebarMenuSubButton
                                       className="cursor-pointer"
                                       isActive={isSubActive}
-                                      onClick={() => handleNavigation(subItem.section)}
+                                      onClick={() => {
+                                        if (orderId) {
+                                          if (isArchivedTicket) {
+                                            router.push(`/dashboard?section=tickets-archived-${orderId}`);
+                                          } else {
+                                            router.push(`/dashboard?section=tickets&orderId=${orderId}`);
+                                          }
+                                        } else {
+                                          handleNavigation(subItem.section);
+                                        }
+                                      }}
                                     >
                                       <span>{subItem.title}</span>
+                                      {subItem.badge !== undefined && subItem.badge > 0 && (
+                                        <Badge variant="destructive" className="ml-auto h-5 px-1.5 text-xs">
+                                          {subItem.badge}
+                                        </Badge>
+                                      )}
                                     </SidebarMenuSubButton>
                                   </SidebarMenuSubItem>
                                 );
@@ -172,6 +212,11 @@ export function NavMain({
               >
                 {IconComponent && <IconComponent className="h-4 w-4" />}
                 <span>{item.title}</span>
+                {item.badge !== undefined && item.badge > 0 && (
+                  <Badge variant="destructive" className="ml-auto">
+                    {item.badge}
+                  </Badge>
+                )}
               </SidebarMenuButton>
             </SidebarMenuItem>
           );
