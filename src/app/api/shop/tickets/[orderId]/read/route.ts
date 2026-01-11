@@ -5,6 +5,7 @@ import { auth } from '@/auth';
 import { hasRole } from '@/lib/roles';
 import { DISCORD_ROLES } from '@/lib/config/roles';
 import { getOrderById } from '@/lib/database-shop';
+import { requireCsrfToken } from '@/lib/csrf';
 
 export async function POST(
   request: NextRequest,
@@ -13,8 +14,26 @@ export async function POST(
   const authError = await requireAuth(request);
   if (authError) return authError;
 
+  // Vérifier le token CSRF
+  const csrfCheck = await requireCsrfToken(request);
+  if (!csrfCheck.valid) {
+    return NextResponse.json(
+      { error: csrfCheck.error || 'Token CSRF invalide' },
+      { status: 403 }
+    );
+  }
+
   try {
     const { orderId } = await params;
+    
+    // Valider le format de l'orderId (UUID)
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (!uuidRegex.test(orderId)) {
+      return NextResponse.json(
+        { error: 'Format de commande invalide' },
+        { status: 400 }
+      );
+    }
     const session = await auth();
     const userId = session?.user?.id;
 
@@ -56,8 +75,12 @@ export async function POST(
     return NextResponse.json({ success: true });
   } catch (error: any) {
     console.error('Erreur lors du marquage du ticket comme lu:', error);
+    // Ne pas exposer les détails de l'erreur en production
+    const errorMessage = process.env.NODE_ENV === 'production' 
+      ? 'Erreur lors du marquage du ticket comme lu'
+      : error.message || 'Erreur lors du marquage du ticket comme lu';
     return NextResponse.json(
-      { error: error.message || 'Erreur lors du marquage du ticket comme lu' },
+      { error: errorMessage },
       { status: 500 }
     );
   }

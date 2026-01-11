@@ -126,7 +126,7 @@ export function ShopCheatsClient({ products, userId }: ShopCheatsClientProps) {
   if (products.length === 0) {
     return (
       <div className="text-center py-12">
-        <p className="text-muted-foreground">Aucun cheat disponible pour le moment.</p>
+        <p className="text-muted-foreground">{t("noCheatsAvailable")}</p>
       </div>
     );
   }
@@ -304,13 +304,13 @@ export function ShopCheatsClient({ products, userId }: ShopCheatsClientProps) {
                 <div className="flex items-center justify-between">
                   {product.prices && product.prices.length > 0 ? (
                     <div className="flex flex-col">
-                      <span className="text-xs text-muted-foreground">À partir de</span>
+                      <span className="text-xs text-muted-foreground">{t("startingFrom")}</span>
                       <span className="text-2xl font-bold">
                         {Math.min(...product.prices.map(p => p.price))} {product.prices[0].currency === 'EUR' ? '€' : product.prices[0].currency}
                       </span>
                     </div>
                   ) : (
-                    <span className="text-muted-foreground">Prix non disponible</span>
+                    <span className="text-muted-foreground">{t("priceNotAvailable")}</span>
                   )}
                 </div>
               </CardContent>
@@ -325,7 +325,7 @@ export function ShopCheatsClient({ products, userId }: ShopCheatsClientProps) {
             <DialogTitle className="flex items-center gap-3">
               {selectedProduct?.name}
               <Badge variant={selectedProduct?.is_active ? 'default' : 'secondary'}>
-                {selectedProduct?.is_active ? 'Actif' : 'Inactif'}
+                {selectedProduct?.is_active ? t("active") : t("inactive")}
               </Badge>
             </DialogTitle>
             {selectedProduct?.description && currentStep === 'preorder' && (
@@ -347,12 +347,12 @@ export function ShopCheatsClient({ products, userId }: ShopCheatsClientProps) {
                   {showProductInfo ? (
                     <>
                       <ChevronUp className="h-3 w-3" />
-                      <span className="text-xs">Masquer les informations</span>
+                      <span className="text-xs">{t("hideInfo")}</span>
                     </>
                   ) : (
                     <>
                       <ChevronDown className="h-3 w-3" />
-                      <span className="text-xs">Voir les informations</span>
+                      <span className="text-xs">{t("showInfo")}</span>
                     </>
                   )}
                 </Button>
@@ -367,26 +367,26 @@ export function ShopCheatsClient({ products, userId }: ShopCheatsClientProps) {
                 <div className="space-y-4">
                   {selectedProduct.description && currentStep !== 'preorder' && (
                     <div className="bg-muted/30 p-4 rounded-md border">
-                      <Label className="text-sm font-medium text-muted-foreground">Description</Label>
+                      <Label className="text-sm font-medium text-muted-foreground">{t("description")}</Label>
                       <p className="text-sm pt-2">{selectedProduct.description}</p>
                     </div>
                   )}
                   {currentStep === 'preorder' && selectedProduct.description && (
                     <div className="bg-muted/30 p-4 rounded-md border">
-                      <Label className="text-sm font-medium text-muted-foreground">Description</Label>
+                      <Label className="text-sm font-medium text-muted-foreground">{t("description")}</Label>
                       <p className="text-sm pt-2">{selectedProduct.description}</p>
                     </div>
                   )}
                   <div className="grid grid-cols-2 gap-4">
                 {selectedProduct.prices && selectedProduct.prices.length > 0 && (
                   <div className="bg-muted/30 p-4 rounded-md items-center border">
-                    <Label className="text-sm font-medium text-muted-foreground">Prix</Label>
+                    <Label className="text-sm font-medium text-muted-foreground">{t("price")}</Label>
                     {formData.price_id ? (
                       <p className="text-2xl font-bold text-green-500">
                         {selectedProduct.prices.find(p => p.id === formData.price_id)?.price} {selectedProduct.prices.find(p => p.id === formData.price_id)?.currency === 'EUR' ? '€' : selectedProduct.prices.find(p => p.id === formData.price_id)?.currency}
                       </p>
                     ) : (
-                      <p className="text-sm text-muted-foreground">Sélectionnez un abonnement</p>
+                      <p className="text-sm text-muted-foreground">{t("selectSubscription")}</p>
                     )}
                   </div>
                 )}
@@ -474,7 +474,7 @@ export function ShopCheatsClient({ products, userId }: ShopCheatsClientProps) {
                     </div>
                     <span className={`text-xs font-medium text-center ${
                       currentStep === 'chat' ? '' : 'text-muted-foreground'
-                    }`}>Chat</span>
+                    }`}>{t("chat")}</span>
                   </div>
                 </div>
               </div>
@@ -487,7 +487,7 @@ export function ShopCheatsClient({ products, userId }: ShopCheatsClientProps) {
                 <form onSubmit={handleSubmit} className="space-y-4">
                   {selectedProduct.prices && selectedProduct.prices.length > 0 && (
                     <div>
-                      <Label htmlFor="price_id" className="pb-2 block">Sélectionnez un abonnement *</Label>
+                      <Label htmlFor="price_id" className="pb-2 block">{t("selectSubscriptionRequired")}</Label>
                       <Select
                         value={formData.price_id}
                         onValueChange={(value) => {
@@ -501,7 +501,7 @@ export function ShopCheatsClient({ products, userId }: ShopCheatsClientProps) {
                         required
                       >
                         <SelectTrigger id="price_id" className="w-full">
-                          <SelectValue placeholder="Sélectionnez un prix" />
+                          <SelectValue placeholder={t("selectPricePlaceholder")} />
                         </SelectTrigger>
                         <SelectContent>
                           {selectedProduct.prices.map((price) => (
@@ -573,7 +573,7 @@ export function ShopCheatsClient({ products, userId }: ShopCheatsClientProps) {
                     {isSubmitting ? (
                       <>
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Traitement...
+                        {t("processing")}
                       </>
                     ) : (
                       t("goToPayment")
@@ -590,7 +590,7 @@ export function ShopCheatsClient({ products, userId }: ShopCheatsClientProps) {
                 
                 <form onSubmit={handlePaymentSubmit} className="space-y-4">
                   <div>
-                    <Label className="pb-2 block">Moyen de paiement *</Label>
+                    <Label className="pb-2 block">{t("paymentMethodRequired")}</Label>
                     <div className="grid grid-cols-2 gap-3">
                       {PAYMENT_METHODS.map((method) => {
                         const isSelected = paymentData.payment_method === method.id;
@@ -683,7 +683,7 @@ export function ShopCheatsClient({ products, userId }: ShopCheatsClientProps) {
                       {isSubmitting ? (
                         <>
                           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                          Traitement...
+                          {t("processing")}
                         </>
                       ) : (
                         t("confirmPayment")
@@ -705,7 +705,7 @@ export function ShopCheatsClient({ products, userId }: ShopCheatsClientProps) {
                       <div className="rounded-md">
                         <div className="flex items-center gap-2 mb-2">
                           <Paypal className="w-4 h-4" />
-                          <Label className="text-sm font-medium">PayPal</Label>
+                          <Label className="text-sm font-medium">{t("paypal")}</Label>
                         </div>
                         <p className="text-sm font-mono text-muted-foreground">{PAYMENT_ACCOUNTS.PayPal}</p>
                       </div>
@@ -718,7 +718,7 @@ export function ShopCheatsClient({ products, userId }: ShopCheatsClientProps) {
                             width={16} 
                             height={16} 
                           />
-                          <Label className="text-sm font-medium">Revolut</Label>
+                          <Label className="text-sm font-medium">{t("revolut")}</Label>
                         </div>
                         <p className="text-sm font-mono text-muted-foreground">{PAYMENT_ACCOUNTS.Revolut}</p>
                       </div>
@@ -753,14 +753,14 @@ export function ShopCheatsClient({ products, userId }: ShopCheatsClientProps) {
                       disabled={isSubmitting || !confirmPaymentSent} 
                       className="flex-1"
                     >
-                      {isSubmitting ? (
-                        <>
-                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                          Traitement...
-                        </>
-                      ) : (
-                        t("confirm")
-                      )}
+                    {isSubmitting ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        {t("processing")}
+                      </>
+                    ) : (
+                      t("confirm")
+                    )}
                     </Button>
                   </div>
                 </form>

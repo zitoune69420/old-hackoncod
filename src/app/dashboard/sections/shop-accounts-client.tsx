@@ -440,7 +440,7 @@ export function ShopAccountsClient({ products, userId }: ShopAccountsClientProps
                 
                 <form onSubmit={handleSubmit} className="space-y-4">
                   <div>
-                    <Label htmlFor="notes" className="pb-2 block">{t("notes") || "Notes"} (optionnel)</Label>
+                    <Label htmlFor="notes" className="pb-2 block">{t("notes") || "Notes"}</Label>
                     <Textarea
                       id="notes"
                       value={formData.notes}
@@ -476,7 +476,7 @@ export function ShopAccountsClient({ products, userId }: ShopAccountsClientProps
                 
                 <form onSubmit={handlePaymentSubmit} className="space-y-4">
                   <div>
-                    <Label className="pb-2 block">{t("paymentMethod") || "Moyen de paiement"} *</Label>
+                    <Label className="pb-2 block">{t("paymentMethodRequired")}</Label>
                     <div className="grid grid-cols-2 gap-3">
                       {PAYMENT_METHODS.map((method) => {
                         const isSelected = paymentData.payment_method === method.id;

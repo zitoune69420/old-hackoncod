@@ -399,36 +399,36 @@ export const AdminShopAccountsClient: React.FC<AdminShopAccountsClientProps> = (
     <div className="grid grid-cols-1 gap-4 px-4 lg:px-6">
       <div className="flex flex-col">
         <div className="flex items-center justify-between mb-4">
-          <h1 className="text-3xl font-bold">Gestion des Comptes</h1>
+          <h1 className="text-3xl font-bold">{t("title")}</h1>
           <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
             <DialogTrigger asChild>
               <Button>
                 <Plus className="mr-2 h-4 w-4" />
-                Ajouter un compte
+                {t("addAccount")}
               </Button>
             </DialogTrigger>
             <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
               <DialogHeader>
-                <DialogTitle>Ajouter un compte</DialogTitle>
+                <DialogTitle>{t("addAccountTitle")}</DialogTitle>
                 <DialogDescription>
-                  Remplissez les informations pour créer un nouveau compte
+                  {t("addAccountDescription")}
                 </DialogDescription>
               </DialogHeader>
               <div className="space-y-4">
                 <div>
-                  <Label className="pb-2 block">Slug *</Label>
+                  <Label className="pb-2 block">{t("slugRequired")}</Label>
                   <Input value={account.slug} onChange={(e) => setAccount({ ...account, slug: e.target.value })} />
                 </div>
                 <div>
-                  <Label className="pb-2 block">Nom</Label>
+                  <Label className="pb-2 block">{t("name")}</Label>
                   <Input value={account.name} onChange={(e) => setAccount({ ...account, name: e.target.value })} />
                 </div>
                 <div>
-                  <Label className="pb-2 block">Description</Label>
+                  <Label className="pb-2 block">{t("description")}</Label>
                   <Textarea value={account.description || ''} onChange={(e) => setAccount({ ...account, description: e.target.value || null })} />
                 </div>
                 <div>
-                  <Label className="pb-2 block">Image</Label>
+                  <Label className="pb-2 block">{t("image")}</Label>
                   <Input
                     type="file"
                     accept="image/jpeg,image/jpg,image/png,image/webp,image/gif"
@@ -452,65 +452,65 @@ export const AdminShopAccountsClient: React.FC<AdminShopAccountsClientProps> = (
                   )}
                   {account.image && !imagePreview && (
                     <div className="mt-2">
-                      <p className="text-sm text-muted-foreground">Image actuelle: {account.image}</p>
+                      <p className="text-sm text-muted-foreground">{t("currentImage")}: {account.image}</p>
                     </div>
                   )}
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <Label className="pb-2 block">Jeux</Label>
-                    <Input value={account.games || ''} onChange={(e) => setAccount({ ...account, games: e.target.value || null })} placeholder="Ex: Valorant, CS2" />
+                    <Label className="pb-2 block">{t("games")}</Label>
+                    <Input value={account.games || ''} onChange={(e) => setAccount({ ...account, games: e.target.value || null })} placeholder={t("gamesPlaceholder")} />
                   </div>
                   <div>
-                    <Label className="pb-2 block">Région</Label>
-                    <Input value={account.region || ''} onChange={(e) => setAccount({ ...account, region: e.target.value || null })} placeholder="Ex: EU, NA" />
+                    <Label className="pb-2 block">{t("region")}</Label>
+                    <Input value={account.region || ''} onChange={(e) => setAccount({ ...account, region: e.target.value || null })} placeholder={t("regionPlaceholder")} />
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <Label className="pb-2 block">Login</Label>
+                    <Label className="pb-2 block">{t("login")}</Label>
                     <Input value={account.login || ''} onChange={(e) => setAccount({ ...account, login: e.target.value || null })} />
                   </div>
                   <div>
-                    <Label className="pb-2 block">Email</Label>
+                    <Label className="pb-2 block">{t("email")}</Label>
                     <Input type="email" value={account.email || ''} onChange={(e) => setAccount({ ...account, email: e.target.value || null })} />
                   </div>
                 </div>
                 <div>
-                  <Label className="pb-2 block">Mot de passe</Label>
+                  <Label className="pb-2 block">{t("password")}</Label>
                   <Input type="password" value={account.password || ''} onChange={(e) => setAccount({ ...account, password: e.target.value || null })} />
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <Label className="pb-2 block">Niveau</Label>
+                    <Label className="pb-2 block">{t("level")}</Label>
                     <Input type="number" value={account.level || ''} onChange={(e) => setAccount({ ...account, level: e.target.value ? parseInt(e.target.value) : null })} />
                   </div>
                   <div>
-                    <Label className="pb-2 block">Dernière activité</Label>
+                    <Label className="pb-2 block">{t("lastActivity")}</Label>
                     <Input type="date" value={account.last_activity || ''} onChange={(e) => setAccount({ ...account, last_activity: e.target.value || null })} />
                   </div>
                 </div>
                 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <Label className="pb-2 block">Prix *</Label>
+                    <Label className="pb-2 block">{t("priceRequired")}</Label>
                     <Input
                       type="number"
                       step="0.01"
                       min="0"
                       value={account.price || ''}
                       onChange={(e) => setAccount({ ...account, price: parseFloat(e.target.value) || 0 })}
-                      placeholder="0.00"
+                      placeholder={t("pricePlaceholder")}
                     />
                   </div>
                   <div>
-                    <Label className="pb-2 block">Devise</Label>
+                    <Label className="pb-2 block">{t("currency")}</Label>
                     <Select
                       value={account.currency || 'EUR'}
                       onValueChange={(value) => setAccount({ ...account, currency: value })}
                     >
                       <SelectTrigger className="w-full">
-                        <SelectValue placeholder="Sélectionnez une devise" />
+                        <SelectValue placeholder={t("selectCurrency")} />
                       </SelectTrigger>
                       <SelectContent>
                         {CURRENCIES.map((currency) => (
@@ -526,25 +526,25 @@ export const AdminShopAccountsClient: React.FC<AdminShopAccountsClientProps> = (
                 <div className="flex gap-4">
                   <div className="flex items-center space-x-2">
                     <Checkbox checked={account.two_fa} onCheckedChange={(checked) => setAccount({ ...account, two_fa: !!checked })} />
-                    <Label>2FA</Label>
+                    <Label>{t("twoFA")}</Label>
                   </div>
                   <div className="flex items-center space-x-2">
                     <Checkbox checked={account.is_ranked} onCheckedChange={(checked) => setAccount({ ...account, is_ranked: !!checked })} />
-                    <Label>Ranked</Label>
+                    <Label>{t("isRanked")}</Label>
                   </div>
                   <div className="flex items-center space-x-2">
                     <Checkbox checked={account.requires_chat} onCheckedChange={(checked) => setAccount({ ...account, requires_chat: !!checked })} />
-                    <Label>Requiert chat</Label>
+                    <Label>{t("requiresChat")}</Label>
                   </div>
                 </div>
                 <Button onClick={handleAdd} disabled={loading || uploadingImage || csrfLoading || !csrfToken || !account.slug?.trim() || !account.name?.trim()}>
                   {loading || uploadingImage || csrfLoading ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      {uploadingImage ? 'Upload...' : 'Ajout...'}
+                      {uploadingImage ? t("upload") : t("adding")}
                     </>
                   ) : (
-                    'Ajouter'
+                    t("add")
                   )}
                 </Button>
               </div>
@@ -556,7 +556,7 @@ export const AdminShopAccountsClient: React.FC<AdminShopAccountsClientProps> = (
 
       <div>
         <Input
-          placeholder="Rechercher..."
+          placeholder={t("search")}
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
           className="max-w-sm mb-4"
@@ -570,12 +570,12 @@ export const AdminShopAccountsClient: React.FC<AdminShopAccountsClientProps> = (
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Slug</TableHead>
-                <TableHead>Nom</TableHead>
-                <TableHead>Prix</TableHead>
-                <TableHead>Région</TableHead>
-                <TableHead>Niveau</TableHead>
-                <TableHead>Actions</TableHead>
+                <TableHead>{t("tableHeaders.slug")}</TableHead>
+                <TableHead>{t("tableHeaders.name")}</TableHead>
+                <TableHead>{t("tableHeaders.price")}</TableHead>
+                <TableHead>{t("tableHeaders.region")}</TableHead>
+                <TableHead>{t("tableHeaders.level")}</TableHead>
+                <TableHead>{t("tableHeaders.actions")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -588,8 +588,8 @@ export const AdminShopAccountsClient: React.FC<AdminShopAccountsClientProps> = (
                   <TableCell>{account.level || '-'}</TableCell>
                   <TableCell>
                     <div className="flex gap-2">
-                      <Button variant="outline" size="sm" onClick={() => openEdit(account)}>Modifier</Button>
-                      <Button variant="destructive" size="sm" onClick={() => handleDelete(account.id)}>Supprimer</Button>
+                      <Button variant="outline" size="sm" onClick={() => openEdit(account)}>{t("edit")}</Button>
+                      <Button variant="destructive" size="sm" onClick={() => handleDelete(account.id)}>{t("delete")}</Button>
                     </div>
                   </TableCell>
                 </TableRow>
@@ -633,26 +633,26 @@ export const AdminShopAccountsClient: React.FC<AdminShopAccountsClientProps> = (
       <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Modifier le compte</DialogTitle>
+            <DialogTitle>{t("editAccount")}</DialogTitle>
             <DialogDescription>
-              Modifiez les informations du compte
+              {t("editAccountDescription")}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div>
-              <Label className="pb-2 block">Slug *</Label>
+              <Label className="pb-2 block">{t("slugRequired")}</Label>
               <Input value={account.slug} onChange={(e) => setAccount({ ...account, slug: e.target.value })} />
             </div>
             <div>
-              <Label className="pb-2 block">Nom</Label>
+              <Label className="pb-2 block">{t("name")}</Label>
               <Input value={account.name} onChange={(e) => setAccount({ ...account, name: e.target.value })} />
             </div>
             <div>
-              <Label className="pb-2 block">Description</Label>
+              <Label className="pb-2 block">{t("description")}</Label>
               <Textarea value={account.description || ''} onChange={(e) => setAccount({ ...account, description: e.target.value || null })} />
             </div>
             <div>
-              <Label className="pb-2 block">Image</Label>
+              <Label className="pb-2 block">{t("image")}</Label>
               <Input
                 type="file"
                 accept="image/jpeg,image/jpg,image/png,image/webp,image/gif"
@@ -677,7 +677,7 @@ export const AdminShopAccountsClient: React.FC<AdminShopAccountsClientProps> = (
               )}
               {account.image && !imagePreview && (
                 <div className="mt-2">
-                  <p className="text-sm text-muted-foreground">Image actuelle: {account.image}</p>
+                  <p className="text-sm text-muted-foreground">{t("currentImage")}: {account.image}</p>
                 </div>
               )}
               {imageFile && selectedAccount?.image && (
@@ -689,66 +689,66 @@ export const AdminShopAccountsClient: React.FC<AdminShopAccountsClientProps> = (
                     className="mt-0.5"
                   />
                   <Label htmlFor="confirm-delete-file" className="text-sm cursor-pointer">
-                    Confirmer la suppression de l'ancien fichier
+                    {t("confirmDeleteOldFile")}
                   </Label>
                 </div>
               )}
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label className="pb-2 block">Jeux</Label>
-                <Input value={account.games || ''} onChange={(e) => setAccount({ ...account, games: e.target.value || null })} placeholder="Ex: Valorant, CS2" />
+                <Label className="pb-2 block">{t("games")}</Label>
+                <Input value={account.games || ''} onChange={(e) => setAccount({ ...account, games: e.target.value || null })} placeholder={t("gamesPlaceholder")} />
               </div>
               <div>
-                <Label className="pb-2 block">Région</Label>
-                <Input value={account.region || ''} onChange={(e) => setAccount({ ...account, region: e.target.value || null })} placeholder="Ex: EU, NA" />
+                <Label className="pb-2 block">{t("region")}</Label>
+                <Input value={account.region || ''} onChange={(e) => setAccount({ ...account, region: e.target.value || null })} placeholder={t("regionPlaceholder")} />
               </div>
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label className="pb-2 block">Login</Label>
+                <Label className="pb-2 block">{t("login")}</Label>
                 <Input value={account.login || ''} onChange={(e) => setAccount({ ...account, login: e.target.value || null })} />
               </div>
               <div>
-                <Label className="pb-2 block">Email</Label>
+                <Label className="pb-2 block">{t("email")}</Label>
                 <Input type="email" value={account.email || ''} onChange={(e) => setAccount({ ...account, email: e.target.value || null })} />
               </div>
             </div>
             <div>
-              <Label className="pb-2 block">Mot de passe</Label>
+              <Label className="pb-2 block">{t("password")}</Label>
               <Input type="password" value={account.password || ''} onChange={(e) => setAccount({ ...account, password: e.target.value || null })} />
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label className="pb-2 block">Niveau</Label>
+                <Label className="pb-2 block">{t("level")}</Label>
                 <Input type="number" value={account.level || ''} onChange={(e) => setAccount({ ...account, level: e.target.value ? parseInt(e.target.value) : null })} />
               </div>
               <div>
-                <Label className="pb-2 block">Dernière activité</Label>
+                <Label className="pb-2 block">{t("lastActivity")}</Label>
                 <Input type="date" value={account.last_activity || ''} onChange={(e) => setAccount({ ...account, last_activity: e.target.value || null })} />
               </div>
             </div>
             
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label className="pb-2 block">Prix *</Label>
+                <Label className="pb-2 block">{t("priceRequired")}</Label>
                 <Input
                   type="number"
                   step="0.01"
                   min="0"
                   value={account.price || ''}
                   onChange={(e) => setAccount({ ...account, price: parseFloat(e.target.value) || 0 })}
-                  placeholder="0.00"
+                  placeholder={t("pricePlaceholder")}
                 />
               </div>
               <div>
-                <Label className="pb-2 block">Devise</Label>
+                <Label className="pb-2 block">{t("currency")}</Label>
                 <Select
                   value={account.currency || 'EUR'}
                   onValueChange={(value) => setAccount({ ...account, currency: value })}
                 >
                   <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Sélectionnez une devise" />
+                    <SelectValue placeholder={t("selectCurrency")} />
                   </SelectTrigger>
                   <SelectContent>
                     {CURRENCIES.map((currency) => (
@@ -764,15 +764,15 @@ export const AdminShopAccountsClient: React.FC<AdminShopAccountsClientProps> = (
             <div className="flex gap-4">
               <div className="flex items-center space-x-2">
                 <Checkbox checked={account.two_fa} onCheckedChange={(checked) => setAccount({ ...account, two_fa: !!checked })} />
-                <Label>2FA</Label>
+                <Label>{t("twoFA")}</Label>
               </div>
               <div className="flex items-center space-x-2">
                 <Checkbox checked={account.is_ranked} onCheckedChange={(checked) => setAccount({ ...account, is_ranked: !!checked })} />
-                <Label>Ranked</Label>
+                <Label>{t("isRanked")}</Label>
               </div>
               <div className="flex items-center space-x-2">
                 <Checkbox checked={account.requires_chat} onCheckedChange={(checked) => setAccount({ ...account, requires_chat: !!checked })} />
-                <Label>Requiert chat</Label>
+                <Label>{t("requiresChat")}</Label>
               </div>
             </div>
             <Button 
@@ -790,10 +790,10 @@ export const AdminShopAccountsClient: React.FC<AdminShopAccountsClientProps> = (
               {loading || uploadingImage || csrfLoading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  {uploadingImage ? 'Upload...' : 'Enregistrement...'}
+                  {uploadingImage ? t("upload") : t("saving")}
                 </>
               ) : (
-                'Modifier'
+                t("save")
               )}
             </Button>
           </div>

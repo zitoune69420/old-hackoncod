@@ -4,6 +4,7 @@ import { getOrderById, createTicketMessage, getTicketMessages, updateOrderStatus
 import { auth } from '@/auth';
 import { hasRole } from '@/lib/roles';
 import { DISCORD_ROLES } from '@/lib/config/roles';
+import { requireCsrfToken } from '@/lib/csrf';
 
 export async function POST(
   request: NextRequest,
@@ -12,8 +13,26 @@ export async function POST(
   const authError = await requireAuth(request);
   if (authError) return authError;
 
+  // Vérifier le token CSRF
+  const csrfCheck = await requireCsrfToken(request);
+  if (!csrfCheck.valid) {
+    return NextResponse.json(
+      { error: csrfCheck.error || 'Token CSRF invalide' },
+      { status: 403 }
+    );
+  }
+
   try {
     const { orderId } = await params;
+    
+    // Valider le format de l'orderId (UUID)
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (!uuidRegex.test(orderId)) {
+      return NextResponse.json(
+        { error: 'Format de commande invalide' },
+        { status: 400 }
+      );
+    }
     const session = await auth();
     const userId = session?.user?.id;
 
@@ -67,20 +86,44 @@ export async function POST(
       );
     }
 
+    // Valider la longueur du message (max 10000 caractères)
+    const trimmedContent = content.trim();
+    if (trimmedContent.length > 10000) {
+      return NextResponse.json(
+        { error: 'Le message est trop long (maximum 10000 caractères)' },
+        { status: 400 }
+      );
+    }
+
+    if (trimmedContent.length === 0) {
+      return NextResponse.json(
+        { error: 'Le contenu du message ne peut pas être vide' },
+        { status: 400 }
+      );
+    }
+
     // Déterminer le type de message selon l'utilisateur
+    // IMPORTANT: Les clients ne peuvent PAS créer des messages system/admin
     let messageType: 'system' | 'client' | 'staff' | 'admin' = 'client';
     if (isAdmin) {
       messageType = 'admin';
+      // Les admins peuvent spécifier un type, mais pas 'system' (réservé au système)
+      if (type && type !== 'system' && ['client', 'staff', 'admin'].includes(type)) {
+        messageType = type as 'client' | 'staff' | 'admin';
+      }
     } else if (isPartner) {
       messageType = 'staff';
-    } else if (type) {
-      messageType = type as 'system' | 'client' | 'staff' | 'admin';
+      // Les partenaires peuvent spécifier 'client' ou 'staff', mais pas 'admin' ou 'system'
+      if (type && ['client', 'staff'].includes(type)) {
+        messageType = type as 'client' | 'staff';
+      }
     }
+    // Les clients ne peuvent créer que des messages de type 'client' (ignorer le type fourni)
 
     const messageId = await createTicketMessage(
       orderId,
       messageType,
-      content.trim(),
+      trimmedContent,
       userId
     );
 
@@ -95,8 +138,12 @@ export async function POST(
     return NextResponse.json({ message });
   } catch (error: any) {
     console.error('Erreur lors de l\'envoi du message:', error);
+    // Ne pas exposer les détails de l'erreur en production
+    const errorMessage = process.env.NODE_ENV === 'production' 
+      ? 'Erreur lors de l\'envoi du message'
+      : error.message || 'Erreur lors de l\'envoi du message';
     return NextResponse.json(
-      { error: error.message || 'Erreur lors de l\'envoi du message' },
+      { error: errorMessage },
       { status: 500 }
     );
   }
@@ -111,6 +158,15 @@ export async function GET(
 
   try {
     const { orderId } = await params;
+    
+    // Valider le format de l'orderId (UUID)
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (!uuidRegex.test(orderId)) {
+      return NextResponse.json(
+        { error: 'Format de commande invalide' },
+        { status: 400 }
+      );
+    }
     const session = await auth();
     const userId = session?.user?.id;
 
@@ -152,8 +208,12 @@ export async function GET(
     return NextResponse.json({ messages });
   } catch (error: any) {
     console.error('Erreur lors de la récupération des messages:', error);
+    // Ne pas exposer les détails de l'erreur en production
+    const errorMessage = process.env.NODE_ENV === 'production' 
+      ? 'Erreur lors de la récupération des messages'
+      : error.message || 'Erreur lors de la récupération des messages';
     return NextResponse.json(
-      { error: error.message || 'Erreur lors de la récupération des messages' },
+      { error: errorMessage },
       { status: 500 }
     );
   }

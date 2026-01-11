@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useState, useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, MessageCircle, SendIcon, Loader2, Pencil, Check, X, Archive, ArchiveRestore, Trash2, Sparkles, Copy, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, MessageCircle, SendIcon, Loader2, Pencil, Check, X, Archive, ArchiveRestore, Trash2, Sparkles, Copy, CheckCircle2, MessageCircleCodeIcon } from "lucide-react";
 import { getShopImageUrl, cleanExpiredImageCache } from "@/lib/shop-utils";
 import Image from "next/image";
 import { useTranslations } from "@/hooks/use-translations";
@@ -76,17 +76,17 @@ export function TicketsClient({
   const [messages, setMessages] = useState<TicketMessage[]>(initialMessages);
   const [newMessage, setNewMessage] = useState('');
   const [isSending, setIsSending] = useState(false);
+  const [lastMessageTimestamp, setLastMessageTimestamp] = useState<number>(0);
+  const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
   
   // États pour les messages spéciaux (admin uniquement)
   const [isSpecialMessageDialogOpen, setIsSpecialMessageDialogOpen] = useState(false);
-  const [specialMessageType, setSpecialMessageType] = useState<'cheat' | 'service' | 'account' | ''>('');
+  const [specialMessageType, setSpecialMessageType] = useState<'cheat' | 'account' | 'language' | ''>('');
   const [specialMessageData, setSpecialMessageData] = useState({
     // Cheat
     downloadLink: '',
     spooferLink: '',
     explanations: '',
-    // Service
-    prerequisites: '',
     // Account
     login: '',
     password: '',
@@ -117,6 +117,9 @@ export function TicketsClient({
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [deleteUsername, setDeleteUsername] = useState('');
   const [isDeleting, setIsDeleting] = useState(false);
+  
+  // État pour le chargement de la langue
+  const [settingLanguageId, setSettingLanguageId] = useState<string | null>(null);
   const [isArchiving, setIsArchiving] = useState(false);
   const [isConfirmingSale, setIsConfirmingSale] = useState(false);
   const deleteTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -129,6 +132,20 @@ export function TicketsClient({
   const canPerformActions = isAdmin || isPartner;
 
   // Initialiser les messages au premier chargement avec initialMessages
+  // Fonction utilitaire pour scroller en bas
+  const scrollToBottom = () => {
+    if (messagesContainerRef.current) {
+      // Utiliser requestAnimationFrame pour s'assurer que le DOM est mis à jour
+      requestAnimationFrame(() => {
+        setTimeout(() => {
+          if (messagesContainerRef.current) {
+            messagesContainerRef.current.scrollTop = messagesContainerRef.current.scrollHeight;
+          }
+        }, 50);
+      });
+    }
+  };
+
   useEffect(() => {
     if (initialMessages && initialMessages.length > 0 && selectedOrderId) {
       // Vérifier que les messages correspondent bien au ticket sélectionné
@@ -136,11 +153,7 @@ export function TicketsClient({
       if (messagesForThisOrder.length > 0) {
         setMessages(messagesForThisOrder);
         // Scroller en bas au chargement initial
-        setTimeout(() => {
-          if (messagesContainerRef.current) {
-            messagesContainerRef.current.scrollTop = messagesContainerRef.current.scrollHeight;
-          }
-        }, 100);
+        scrollToBottom();
       }
     }
   }, []); // Seulement au montage du composant
@@ -165,12 +178,20 @@ export function TicketsClient({
             // S'assurer que les messages sont bien pour ce ticket
             const filteredMessages = (data.messages || []).filter((m: TicketMessage) => m.order_id === selectedOrderId);
             setMessages(filteredMessages);
+            // Initialiser le timestamp du dernier message
+            if (filteredMessages.length > 0) {
+              const latestMessage = filteredMessages[filteredMessages.length - 1];
+              setLastMessageTimestamp(new Date(latestMessage.created_at).getTime());
+            }
+            // Scroller en bas après chargement
+            scrollToBottom();
           } else {
             // Si erreur, utiliser initialMessages si disponible et correspond au ticket
             if (initialMessages && initialMessages.length > 0) {
               const filteredMessages = initialMessages.filter(m => m.order_id === selectedOrderId);
               if (filteredMessages.length > 0) {
                 setMessages(filteredMessages);
+                scrollToBottom();
               }
             }
           }
@@ -181,6 +202,7 @@ export function TicketsClient({
             const filteredMessages = initialMessages.filter(m => m.order_id === selectedOrderId);
             if (filteredMessages.length > 0) {
               setMessages(filteredMessages);
+              scrollToBottom();
             }
           }
         }
@@ -192,8 +214,87 @@ export function TicketsClient({
       previousOrderIdRef.current = undefined;
       setMessages([]);
       setNewMessage('');
+      // Arrêter le polling
+      if (pollingIntervalRef.current) {
+        clearInterval(pollingIntervalRef.current);
+        pollingIntervalRef.current = null;
+      }
     }
   }, [selectedOrderId, initialMessages]);
+
+  // Système de polling pour récupérer les nouveaux messages automatiquement
+  useEffect(() => {
+    // Ne poller que si un ticket est sélectionné et qu'on n'est pas en train d'envoyer un message
+    if (!selectedOrderId || isSending) {
+      // Arrêter le polling si on n'a pas de ticket sélectionné ou qu'on envoie un message
+      if (pollingIntervalRef.current) {
+        clearInterval(pollingIntervalRef.current);
+        pollingIntervalRef.current = null;
+      }
+      return;
+    }
+
+    // Fonction pour charger les nouveaux messages
+    const pollMessages = async () => {
+      try {
+        const response = await fetch(`/api/shop/tickets/${selectedOrderId}/messages`);
+        if (response.ok) {
+          const data = await response.json();
+          const filteredMessages = (data.messages || []).filter((m: TicketMessage) => m.order_id === selectedOrderId);
+          
+          // Vérifier s'il y a de nouveaux messages
+          if (filteredMessages.length > messages.length) {
+            // Vérifier si on est en bas de la page pour auto-scroll
+            const container = messagesContainerRef.current;
+            const isAtBottom = container 
+              ? Math.abs(container.scrollHeight - container.scrollTop - container.clientHeight) < 100
+              : false;
+            
+            setMessages(filteredMessages);
+            
+            // Mettre à jour le timestamp du dernier message
+            if (filteredMessages.length > 0) {
+              const latestMessage = filteredMessages[filteredMessages.length - 1];
+              const messageTime = new Date(latestMessage.created_at).getTime();
+              if (messageTime > lastMessageTimestamp) {
+                setLastMessageTimestamp(messageTime);
+                // Auto-scroll seulement si on était déjà en bas
+                if (isAtBottom) {
+                  setTimeout(() => scrollToBottom(), 100);
+                }
+              }
+            }
+          } else if (filteredMessages.length === messages.length) {
+            // Même nombre de messages, mais vérifier si un message a été modifié
+            const hasChanges = filteredMessages.some((newMsg: TicketMessage, index: number) => {
+              const oldMsg = messages[index];
+              return !oldMsg || 
+                     oldMsg.id !== newMsg.id || 
+                     oldMsg.content !== newMsg.content ||
+                     oldMsg.created_at !== newMsg.created_at;
+            });
+            
+            if (hasChanges) {
+              setMessages(filteredMessages);
+            }
+          }
+        }
+      } catch (error) {
+        console.error('Erreur lors du polling des messages:', error);
+      }
+    };
+
+    // Démarrer le polling toutes les 3 secondes
+    pollingIntervalRef.current = setInterval(pollMessages, 3000);
+
+    // Nettoyer l'interval au démontage ou changement de dépendances
+    return () => {
+      if (pollingIntervalRef.current) {
+        clearInterval(pollingIntervalRef.current);
+        pollingIntervalRef.current = null;
+      }
+    };
+  }, [selectedOrderId, messages.length, isSending, lastMessageTimestamp]);
 
   // Récupérer le nom du jeu si nécessaire
   useEffect(() => {
@@ -218,14 +319,15 @@ export function TicketsClient({
   }, [order, isEditingUserInfo]);
 
   useEffect(() => {
-    // Scroller en bas après ajout de messages seulement si on est déjà proche du bas
-    if (messagesContainerRef.current) {
+    // Scroller en bas après ajout de messages
+    if (messagesContainerRef.current && messages.length > 0) {
       const container = messagesContainerRef.current;
       const isNearBottom = container.scrollHeight - container.scrollTop - container.clientHeight < 100;
       
-      // Scroller seulement si on est proche du bas (utilisateur n'a pas scrollé vers le haut)
+      // Scroller toujours en bas si on vient de charger ou si on est déjà proche du bas
+      // ou si c'est le premier message
       if (isNearBottom || messages.length === 1) {
-        container.scrollTop = container.scrollHeight;
+        scrollToBottom();
       }
     }
   }, [messages]);
@@ -237,18 +339,23 @@ export function TicketsClient({
       markedAsReadRef.current.add(selectedOrderId);
       
       // Appeler l'API pour marquer le ticket comme lu
-      fetch(`/api/shop/tickets/${selectedOrderId}/read`, {
-        method: 'POST',
-      })
-      .then(() => {
-        // Rafraîchir la page pour mettre à jour le badge dans la sidebar
-        router.refresh();
-      })
-      .catch(error => {
-        console.error('Erreur lors du marquage du ticket comme lu:', error);
-        // En cas d'erreur, retirer du Set pour permettre une nouvelle tentative
-        markedAsReadRef.current.delete(selectedOrderId);
-      });
+      if (csrfToken) {
+        fetch(`/api/shop/tickets/${selectedOrderId}/read`, {
+          method: 'POST',
+          headers: {
+            'x-csrf-token': csrfToken,
+          },
+        })
+        .then(() => {
+          // Rafraîchir la page pour mettre à jour le badge dans la sidebar
+          router.refresh();
+        })
+        .catch(error => {
+          console.error('Erreur lors du marquage du ticket comme lu:', error);
+          // En cas d'erreur, retirer du Set pour permettre une nouvelle tentative
+          markedAsReadRef.current.delete(selectedOrderId);
+        });
+      }
     }
     
     // Nettoyer le Set quand on quitte le chat (selectedOrderId devient undefined)
@@ -416,10 +523,17 @@ export function TicketsClient({
     
     setIsSavingUserInfo(true);
     try {
+      if (!csrfToken) {
+        toast.error('Token CSRF manquant. Veuillez rafraîchir la page.');
+        setIsSavingUserInfo(false);
+        return;
+      }
+
       const response = await fetch(`/api/shop/tickets/${order.id}/user-info`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
+          'x-csrf-token': csrfToken,
         },
         body: JSON.stringify(editedUserInfo),
       });
@@ -668,9 +782,9 @@ export function TicketsClient({
     deleteTimeoutRef.current = timeoutId;
   };
 
-  const generateSpecialMessageContent = (type: 'cheat' | 'service' | 'account', data: typeof specialMessageData): string => {
+  const generateSpecialMessageContent = (type: 'cheat' | 'account' | 'language', data: typeof specialMessageData): string => {
     if (type === 'cheat') {
-      let content = '## Informations de téléchargement\n\n';
+      let content = '';
       if (data.downloadLink) {
         content += `### Lien de téléchargement\n[Cliquez ici pour télécharger](${data.downloadLink})\n\n`;
       }
@@ -681,14 +795,8 @@ export function TicketsClient({
         content += `### Explications\n\n${data.explanations}\n`;
       }
       return content;
-    } else if (type === 'service') {
-      let content = '## Informations du service\n\n';
-      if (data.prerequisites) {
-        content += `### Prérequis\n\n${data.prerequisites}\n`;
-      }
-      return content;
     } else if (type === 'account') {
-      let content = '## Informations du compte\n\n';
+      let content = '';
       if (data.login) {
         content += `### Login\n\`\`\`\n${data.login}\n\`\`\`\n\n`;
       }
@@ -699,6 +807,9 @@ export function TicketsClient({
         content += `### Email\n\`\`\`\n${data.email}\n\`\`\`\n`;
       }
       return content;
+    } else if (type === 'language') {
+      // Message spécial avec boutons pour sélectionner la langue
+      return `### Langue\n\nVeuillez sélectionner votre langue préférée :\n\n[button:french]Français[/button]\n[button:english]English[/button]\n[button:other]Autre[/button]`;
     }
     return '';
   };
@@ -766,17 +877,197 @@ export function TicketsClient({
     };
   };
 
-  // Fonction pour extraire les informations de service d'un message
-  const extractServiceInfo = (content: string) => {
-    const prerequisitesMatch = content.match(/### (?:📋 )?Prérequis\n\n([\s\S]*?)(?=\n\n### |$)/);
-
-    if (!prerequisitesMatch) {
+  // Fonction pour extraire les boutons de langue d'un message
+  const extractLanguageButtons = (content: string) => {
+    // Chercher la section Langue avec les boutons
+    const languageSectionMatch = content.match(/### Langue[\s\S]*?\[button:[\w]+\][^\[]+\[\/button\]/);
+    if (!languageSectionMatch) {
       return null;
     }
+    
+    const buttons: { id: string; label: string }[] = [];
+    const buttonRegex = /\[button:(\w+)\]([^\[]+)\[\/button\]/g;
+    let match;
+    while ((match = buttonRegex.exec(content)) !== null) {
+      buttons.push({ id: match[1], label: match[2] });
+    }
+    
+    return buttons.length > 0 ? buttons : null;
+  };
 
-    return {
-      prerequisites: prerequisitesMatch[1].trim(),
-    };
+  // Fonction pour gérer le clic sur un bouton de langue
+  const handleLanguageButtonClick = async (language: string, messageId: string) => {
+    if (!order || !isClient || settingLanguageId !== null) return;
+    
+    setSettingLanguageId(language);
+    
+    try {
+      if (!csrfToken) {
+        toast.error('Token CSRF manquant. Veuillez rafraîchir la page.');
+        setSettingLanguageId(null);
+        return;
+      }
+
+      const response = await fetch(`/api/shop/tickets/${order.id}/language`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-csrf-token': csrfToken,
+        },
+        body: JSON.stringify({ language }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Erreur lors de la mise à jour de la langue');
+      }
+
+      // Obtenir le nom de la langue pour le toast
+      const languageName = language === 'french' ? t("language.french") : language === 'english' ? t("language.english") : t("language.other");
+      
+      toast.success(`Langue définie sur ${languageName}`);
+      
+      // Recharger les messages pour afficher le message système automatique
+      if (selectedOrderId) {
+        const messagesResponse = await fetch(`/api/shop/tickets/${selectedOrderId}/messages`);
+        if (messagesResponse.ok) {
+          const messagesData = await messagesResponse.json();
+          const filteredMessages = (messagesData.messages || []).filter((m: TicketMessage) => m.order_id === selectedOrderId);
+          setMessages(filteredMessages);
+          scrollToBottom();
+        }
+      }
+      
+      // Réinitialiser l'état de chargement avant le refresh
+      setSettingLanguageId(null);
+      
+      // Recharger la page pour mettre à jour l'ordre avec la nouvelle langue
+      router.refresh();
+    } catch (error: any) {
+      toast.error(error.message || 'Erreur lors de la mise à jour de la langue');
+      setSettingLanguageId(null);
+    }
+  };
+
+  // Fonction pour valider une URL
+  const isValidUrl = (url: string): boolean => {
+    try {
+      const urlObj = new URL(url);
+      // Autoriser seulement http et https
+      if (!['http:', 'https:'].includes(urlObj.protocol)) {
+        return false;
+      }
+      // Bloquer les URLs avec des caractères dangereux
+      if (url.includes('<') || url.includes('>') || url.includes('"') || url.includes("'")) {
+        return false;
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  // Fonction pour traiter le contenu markdown et convertir [img](url) en images
+  const processMarkdownContent = (content: string): string => {
+    // Remplacer [img](url) par ![img](url) pour que ReactMarkdown le traite comme une image
+    // Valider les URLs avant de les accepter
+    return content.replace(/\[img\]\((.*?)\)/gi, (match, url) => {
+      // Nettoyer l'URL (retirer les espaces, etc.)
+      const cleanUrl = url.trim();
+      // Valider l'URL
+      if (isValidUrl(cleanUrl)) {
+        return `![img](${cleanUrl})`;
+      }
+      // Si l'URL n'est pas valide, retourner le texte original (ne pas convertir)
+      return match;
+    });
+  };
+
+  // Fonction helper pour vérifier si un enfant est une image
+  const hasImageChild = (children: any): boolean => {
+    if (!children) return false;
+    if (Array.isArray(children)) {
+      return children.some(child => {
+        if (typeof child === 'object' && child !== null) {
+          // Vérifier si c'est directement une image
+          if (child.type === 'img' || child.type?.displayName === 'Image' || (child.type?.name === 'Image')) {
+            return true;
+          }
+          // Vérifier si c'est un span avec une image à l'intérieur
+          if (child.type === 'span' && child.props?.children) {
+            return hasImageChild(child.props.children);
+          }
+          // Vérifier les props
+          if (child.props?.src || child.props?.alt) {
+            return true;
+          }
+          return hasImageChild(child.props?.children);
+        }
+        return false;
+      });
+    }
+    if (typeof children === 'object' && children !== null) {
+      if (children.type === 'img' || children.type?.displayName === 'Image' || (children.type?.name === 'Image')) {
+        return true;
+      }
+      if (children.type === 'span' && children.props?.children) {
+        return hasImageChild(children.props.children);
+      }
+      if (children.props?.src || children.props?.alt) {
+        return true;
+      }
+      return hasImageChild(children.props?.children);
+    }
+    return false;
+  };
+
+  // Fonction helper pour gérer les images dans le markdown
+  const renderImage = ({ src, alt, ...props }: any) => {
+    // Valider l'URL avant d'afficher l'image
+    if (!src || !isValidUrl(src)) {
+      return (
+        <span className="block my-2 text-xs text-muted-foreground italic">
+          URL d'image invalide
+        </span>
+      );
+    }
+
+    // Si l'alt est "img", c'est notre image personnalisée
+    if (alt?.toLowerCase() === 'img' && src) {
+      return (
+        <span className="block my-2">
+          <Image
+            src={src}
+            alt="Image"
+            width={400}
+            height={300}
+            className="rounded-md max-w-full h-auto px-0.5"
+            unoptimized
+            onError={(e) => {
+              // En cas d'erreur de chargement, afficher un message
+              const target = e.target as HTMLImageElement;
+              target.style.display = 'none';
+              const errorDiv = document.createElement('span');
+              errorDiv.className = 'block text-xs text-muted-foreground';
+              errorDiv.textContent = 'Image non disponible';
+              target.parentElement?.appendChild(errorDiv);
+            }}
+          />
+        </span>
+      );
+    }
+    // Sinon, afficher l'image normalement (mais toujours valider l'URL)
+    return <img src={src} alt={alt || "Image"} className="rounded-md max-w-full h-auto" {...props} />;
+  };
+
+  // Fonction helper pour gérer les liens dans le markdown
+  const renderLink = ({ href, children }: { href?: string | null; children: any }) => {
+    return (
+      <a href={href || '#'} target="_blank" rel="noopener noreferrer" className="underline hover:opacity-80">
+        {children}
+      </a>
+    );
   };
 
   // Fonction pour nettoyer le contenu markdown en retirant les blocs de code de compte
@@ -795,18 +1086,13 @@ export function TicketsClient({
       .replace(/### (?:📝 )?Explications\n\n[\s\S]*?(?=\n\n### |$)/g, '');
   };
 
-  // Fonction pour nettoyer le contenu markdown en retirant les sections de service
-  const cleanServiceContent = (content: string) => {
-    return content
-      .replace(/### (?:📋 )?Prérequis\n\n[\s\S]*?(?=\n\n### |$)/g, '');
-  };
-
   const handleSendSpecialMessage = async () => {
     if (!specialMessageType || !order) return;
 
-    const content = generateSpecialMessageContent(specialMessageType as 'cheat' | 'service' | 'account', specialMessageData);
+    const content = generateSpecialMessageContent(specialMessageType as 'cheat' | 'account' | 'language', specialMessageData);
     
-    if (!content.trim()) {
+    // Pour le type 'language', le contenu est toujours généré, pas besoin de vérifier
+    if (specialMessageType !== 'language' && !content.trim()) {
       toast.error('Veuillez remplir au moins un champ');
       return;
     }
@@ -814,10 +1100,17 @@ export function TicketsClient({
     setIsSending(true);
 
     try {
+      if (!csrfToken) {
+        toast.error('Token CSRF manquant. Veuillez rafraîchir la page.');
+        setIsSending(false);
+        return;
+      }
+
       const response = await fetch(`/api/shop/tickets/${order.id}/messages`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'x-csrf-token': csrfToken,
         },
         body: JSON.stringify({
           content: content,
@@ -832,12 +1125,17 @@ export function TicketsClient({
 
       if (data.message && data.message.order_id === order.id) {
         setMessages([...messages, data.message]);
+        // Mettre à jour le timestamp
+        const messageTime = new Date(data.message.created_at).getTime();
+        setLastMessageTimestamp(messageTime);
+        scrollToBottom();
       } else {
         const response = await fetch(`/api/shop/tickets/${order.id}/messages`);
         if (response.ok) {
           const reloadData = await response.json();
           const filteredMessages = (reloadData.messages || []).filter((m: TicketMessage) => m.order_id === order.id);
           setMessages(filteredMessages);
+          scrollToBottom();
         }
       }
 
@@ -848,7 +1146,6 @@ export function TicketsClient({
         downloadLink: '',
         spooferLink: '',
         explanations: '',
-        prerequisites: '',
         login: '',
         password: '',
         email: '',
@@ -867,14 +1164,28 @@ export function TicketsClient({
 
     if (!newMessage.trim() || !order) return;
 
+    // Valider la longueur du message côté client
+    const trimmedMessage = newMessage.trim();
+    if (trimmedMessage.length > 10000) {
+      toast.error('Le message est trop long (maximum 10000 caractères)');
+      return;
+    }
+
     setIsSending(true);
-    const messageContent = newMessage;
+    const messageContent = trimmedMessage;
 
     try {
+      if (!csrfToken) {
+        toast.error('Token CSRF manquant. Veuillez rafraîchir la page.');
+        setIsSending(false);
+        return;
+      }
+
       const response = await fetch(`/api/shop/tickets/${order.id}/messages`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'x-csrf-token': csrfToken,
         },
         body: JSON.stringify({
           content: messageContent,
@@ -898,6 +1209,11 @@ export function TicketsClient({
       // Vérifier que le message est bien pour ce ticket avant de l'ajouter
       if (data.message && data.message.order_id === order.id) {
         setMessages([...messages, data.message]);
+        // Mettre à jour le timestamp
+        const messageTime = new Date(data.message.created_at).getTime();
+        setLastMessageTimestamp(messageTime);
+        // Scroller en bas après l'envoi du message
+        scrollToBottom();
       } else {
         // Si le message n'est pas pour ce ticket, recharger tous les messages
         const response = await fetch(`/api/shop/tickets/${order.id}/messages`);
@@ -905,6 +1221,7 @@ export function TicketsClient({
           const reloadData = await response.json();
           const filteredMessages = (reloadData.messages || []).filter((m: TicketMessage) => m.order_id === order.id);
           setMessages(filteredMessages);
+          scrollToBottom();
         }
       }
       // Vider l'input seulement après succès
@@ -935,13 +1252,60 @@ export function TicketsClient({
             {/* HEADER : Reste fixe (flex-shrink-0) */}
             <CardHeader className="flex-shrink-0 px-4 pb-0 border-b" style={{ paddingBottom: '16px' }}>
               <div className="flex items-center justify-between">
-                <div>
-                  <CardTitle className="text-base">
-                    Ticket de {username || 'utilisateur'}{order.ticket_number ? `-${order.ticket_number}` : ''}
-                  </CardTitle>
-                  <CardDescription className="text-xs">
-                    {order.product?.name || t("product")}
-                  </CardDescription>
+                <div className="flex items-center gap-2">
+                  {/* Boutons d'actions (admin/partner uniquement) */}
+                  {canPerformActions && (
+                    <>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8"
+                        onClick={handleConfirmSale}
+                        disabled={isConfirmingSale || order?.status === 'completed'}
+                        title={order?.status === 'completed' ? t("saleConfirmed") : t("confirmSale")}
+                      >
+                        {isConfirmingSale ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <Check className="h-4 w-4" />
+                        )}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8"
+                        onClick={handleArchive}
+                        disabled={isArchiving}
+                        title={order?.archived ? t("unarchive") : t("archive")}
+                      >
+                        {isArchiving ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : order?.archived ? (
+                          <ArchiveRestore className="h-4 w-4" />
+                        ) : (
+                          <Archive className="h-4 w-4" />
+                        )}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8 text-destructive hover:text-destructive"
+                        onClick={handleOpenDeleteDialog}
+                        disabled={isDeleting}
+                        title={t("delete")}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </>
+                  )}
+                  <div>
+                    <CardTitle className="text-base">
+                      Ticket de {username || 'utilisateur'}{order.ticket_number ? `-${order.ticket_number}` : ''}
+                    </CardTitle>
+                    <CardDescription className="text-xs">
+                      {order.product?.name || t("product")}
+                    </CardDescription>
+                  </div>
                 </div>
                 <Badge variant={statusVariants[order.status] || 'default'} className="text-xs">
                   {statusLabels[order.status] || order.status}
@@ -955,9 +1319,9 @@ export function TicketsClient({
               {/* ZONE MESSAGES : Hauteur fixe avec scroll, messages commencent en bas */}
               <div 
                 ref={messagesContainerRef}
-                className="overflow-y-auto overflow-x-hidden px-4 py-4 [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-muted-foreground/20 [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-muted-foreground/40" 
+                className="overflow-y-auto overflow-x-hidden px-4 pt-4 [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-muted-foreground/20 [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-muted-foreground/40" 
                 style={{ 
-                  height: 'calc(100vh - 120px - 80px - 72px)', // Total - header - form h-18 - padding
+                  height: 'calc(100vh - 120px - 80px - 64px)', // Total - header - form h-18 - padding
                   scrollbarWidth: 'thin', 
                   scrollbarColor: 'rgba(128,128,128,0.3) transparent'
                 }}
@@ -968,8 +1332,8 @@ export function TicketsClient({
                     const avatarUrl = message.sent_by ? userAvatars[message.sent_by] : null;
                     const accountInfo = extractAccountInfo(message.content);
                     const cheatInfo = extractCheatInfo(message.content);
-                    const serviceInfo = extractServiceInfo(message.content);
-                    const hasSpecialContent = accountInfo || cheatInfo || serviceInfo;
+                    const languageButtons = extractLanguageButtons(message.content);
+                    const hasSpecialContent = accountInfo || cheatInfo || languageButtons;
                     
                     // Vérifier si le message suivant existe et est de la même personne
                     const nextMessage = index < messages.length - 1 ? messages[index + 1] : null;
@@ -990,7 +1354,7 @@ export function TicketsClient({
                       <div
                         key={message.id}
                         className={`flex items-end gap-2 ${isOwnMessage ? 'flex-row-reverse ml-auto' : ''
-                          } ${shouldShowTime ? 'mb-4' : 'mb-1'}`}
+                          } ${shouldShowTime ? 'mb-2' : 'mb-1'}`}
                         style={{ maxWidth: hasSpecialContent ? '95%' : '85%', marginLeft: isOwnMessage ? 'auto' : '0' }}
                       >
                         {/* Avatar : affiché uniquement si l'heure est affichée */}
@@ -1002,7 +1366,7 @@ export function TicketsClient({
                                 alt="Avatar"
                                 width={28}
                                 height={28}
-                                className="rounded-full"
+                                className="rounded-full -mt-7.5"
                                 unoptimized
                               />
                             ) : (
@@ -1037,7 +1401,39 @@ export function TicketsClient({
                                       {cleanedContent && (
                                         <ReactMarkdown
                                           components={{
-                                            p: ({ children }) => <p className="my-1 first:mt-0 last:mb-0">{children}</p>,
+                                            p: ({ children, ...props }: any) => {
+                                              // Si le paragraphe contient une image, utiliser un fragment pour éviter les erreurs d'hydratation
+                                              if (hasImageChild(children)) {
+                                                // Extraire les images et le reste du contenu
+                                                const childrenArray = Array.isArray(children) ? children : [children];
+                                                const images: any[] = [];
+                                                const otherContent: any[] = [];
+                                                
+                                                childrenArray.forEach((child: any) => {
+                                                  if (typeof child === 'object' && child !== null) {
+                                                    if (child.type === 'img' || child.type?.displayName === 'Image' || child.type?.name === 'Image' || child.props?.src) {
+                                                      images.push(child);
+                                                    } else if (child.type === 'span' && hasImageChild(child)) {
+                                                      images.push(child);
+                                                    } else {
+                                                      otherContent.push(child);
+                                                    }
+                                                  } else {
+                                                    otherContent.push(child);
+                                                  }
+                                                });
+                                                
+                                                return (
+                                                  <>
+                                                    {images.map((img, idx) => (
+                                                      <div key={idx} className="my-1 first:mt-0 last:mb-0">{img}</div>
+                                                    ))}
+                                                    {otherContent.length > 0 && <p className="my-1 first:mt-0 last:mb-0" {...props}>{otherContent}</p>}
+                                                  </>
+                                                );
+                                              }
+                                              return <p className="my-1 first:mt-0 last:mb-0" {...props}>{children}</p>;
+                                            },
                                             h1: ({ children }) => <h1 className="text-lg font-bold my-2 first:mt-0">{children}</h1>,
                                             h2: ({ children }) => <h2 className="text-base font-semibold my-2 first:mt-0">{children}</h2>,
                                             h3: ({ children }) => <h3 className="text-sm font-semibold my-1.5 first:mt-0">{children}</h3>,
@@ -1056,19 +1452,16 @@ export function TicketsClient({
                                                 {children}
                                               </pre>
                                             ),
-                                            a: ({ href, children }) => (
-                                              <a href={href} target="_blank" rel="noopener noreferrer" className="underline hover:opacity-80">
-                                                {children}
-                                              </a>
-                                            ),
+                                            a: ({ href, children }) => renderLink({ href, children }),
+                                            img: ({ src, alt, ...props }: any) => renderImage({ src, alt, ...props }),
                                           }}
                                         >
-                                          {cleanedContent}
+                                          {processMarkdownContent(cleanedContent)}
                                         </ReactMarkdown>
                                       )}
                                       
                                       {/* Champs de compte avec inputs */}
-                                      <div className="mt-3 py-3 px-2 rounded-md space-y-2">
+                                      <div className="mt-0.5 py-3 px-2 rounded-md space-y-2">
                                         {accountInfo.login && (
                                           <div className="flex gap-2 items-center">
                                             <Input
@@ -1154,7 +1547,39 @@ export function TicketsClient({
                                       {cleanedContent && (
                                         <ReactMarkdown
                                           components={{
-                                            p: ({ children }) => <p className="my-1 first:mt-0 last:mb-0">{children}</p>,
+                                            p: ({ children, ...props }: any) => {
+                                              // Si le paragraphe contient une image, utiliser un fragment pour éviter les erreurs d'hydratation
+                                              if (hasImageChild(children)) {
+                                                // Extraire les images et le reste du contenu
+                                                const childrenArray = Array.isArray(children) ? children : [children];
+                                                const images: any[] = [];
+                                                const otherContent: any[] = [];
+                                                
+                                                childrenArray.forEach((child: any) => {
+                                                  if (typeof child === 'object' && child !== null) {
+                                                    if (child.type === 'img' || child.type?.displayName === 'Image' || child.type?.name === 'Image' || child.props?.src) {
+                                                      images.push(child);
+                                                    } else if (child.type === 'span' && hasImageChild(child)) {
+                                                      images.push(child);
+                                                    } else {
+                                                      otherContent.push(child);
+                                                    }
+                                                  } else {
+                                                    otherContent.push(child);
+                                                  }
+                                                });
+                                                
+                                                return (
+                                                  <>
+                                                    {images.map((img, idx) => (
+                                                      <div key={idx} className="my-1 first:mt-0 last:mb-0">{img}</div>
+                                                    ))}
+                                                    {otherContent.length > 0 && <p className="my-1 first:mt-0 last:mb-0" {...props}>{otherContent}</p>}
+                                                  </>
+                                                );
+                                              }
+                                              return <p className="my-1 first:mt-0 last:mb-0" {...props}>{children}</p>;
+                                            },
                                             h1: ({ children }) => <h1 className="text-lg font-bold my-2 first:mt-0">{children}</h1>,
                                             h2: ({ children }) => <h2 className="text-base font-semibold my-2 first:mt-0">{children}</h2>,
                                             h3: ({ children }) => <h3 className="text-sm font-semibold my-1.5 first:mt-0">{children}</h3>,
@@ -1173,19 +1598,16 @@ export function TicketsClient({
                                                 {children}
                                               </pre>
                                             ),
-                                            a: ({ href, children }) => (
-                                              <a href={href} target="_blank" rel="noopener noreferrer" className="underline hover:opacity-80">
-                                                {children}
-                                              </a>
-                                            ),
+                                            a: ({ href, children }) => renderLink({ href, children }),
+                                            img: ({ src, alt, ...props }: any) => renderImage({ src, alt, ...props }),
                                           }}
                                         >
-                                          {cleanedContent}
+                                          {processMarkdownContent(cleanedContent)}
                                         </ReactMarkdown>
                                       )}
                                       
                                       {/* Champs de cheat */}
-                                      <div className="mt-3 py-3 px-2 rounded-md space-y-2">
+                                      <div className="mt-1 py-3 px-2 rounded-md space-y-2">
                                         {cheatInfo.downloadLink && (
                                           <div className="flex gap-2 items-center">
                                             <Input
@@ -1253,29 +1675,37 @@ export function TicketsClient({
                                         )}
                                         
                                         {cheatInfo.explanations && (
-                                          <div className="mt-2">
-                                            <ReactMarkdown
-                                              components={{
-                                                p: ({ children }) => <p className="my-1 first:mt-0 last:mb-0 text-sm">{children}</p>,
-                                                code: ({ className, children, ...props }: any) => {
-                                                  const isInline = !className?.includes('language-');
-                                                  return isInline ? (
-                                                    <code className="bg-black/20 px-1 py-0.5 rounded text-xs" {...props}>
+                                          <div className="mt-2 space-y-1">
+                                            <Label className="text-xs font-bold text-muted-foreground">{t("explanations")}</Label>
+                                            <div className="rounded-md border border-input/50 bg-muted/80 px-3 py-2 text-sm">
+                                              <ReactMarkdown
+                                                components={{
+                                                  p: ({ children }) => <p className="my-1 first:mt-0 last:mb-0 text-sm">{children}</p>,
+                                                  code: ({ className, children, ...props }: any) => {
+                                                    const isInline = !className?.includes('language-');
+                                                    return isInline ? (
+                                                      <code className="bg-black/20 px-1 py-0.5 rounded text-xs" {...props}>
+                                                        {children}
+                                                      </code>
+                                                    ) : (
+                                                      <code className={className} {...props}>{children}</code>
+                                                    );
+                                                  },
+                                                  pre: ({ children }) => (
+                                                    <pre className="bg-black/20 p-2 rounded overflow-x-auto my-1">
                                                       {children}
-                                                    </code>
-                                                  ) : (
-                                                    <code className={className} {...props}>{children}</code>
-                                                  );
-                                                },
-                                                pre: ({ children }) => (
-                                                  <pre className="bg-black/20 p-2 rounded overflow-x-auto my-1">
-                                                    {children}
-                                                  </pre>
-                                                ),
-                                              }}
-                                            >
-                                              {cheatInfo.explanations}
-                                            </ReactMarkdown>
+                                                    </pre>
+                                                  ),
+                                                  a: ({ href, children }) => (
+                                                    <a href={href} target="_blank" rel="noopener noreferrer" className="underline hover:opacity-80">
+                                                      {children}
+                                                    </a>
+                                                  ),
+                                                }}
+                                              >
+                                                {cheatInfo.explanations}
+                                              </ReactMarkdown>
+                                            </div>
                                           </div>
                                         )}
                                       </div>
@@ -1283,70 +1713,108 @@ export function TicketsClient({
                                   );
                                 }
                                 
-                                if (serviceInfo) {
-                                  // Message avec informations de service
-                                  const cleanedContent = cleanServiceContent(message.content);
+                                if (languageButtons) {
+                                  // Message avec boutons de langue
+                                  // Nettoyer le contenu en retirant la section Langue avec tous les boutons
+                                  // La regex capture depuis "### Langue" jusqu'au dernier bouton
+                                  const cleanedContent = message.content
+                                    .replace(/### Langue[\s\S]*?\[button:[\w]+\][^\[]+\[\/button\]([\s\S]*?\[button:[\w]+\][^\[]+\[\/button\]){0,2}/g, '')
+                                    .replace(/### Langue[\s\S]*$/g, '')
+                                    .trim();
                                   
                                   return (
                                     <div>
                                       {cleanedContent && (
                                         <ReactMarkdown
                                           components={{
-                                            p: ({ children }) => <p className="my-1 first:mt-0 last:mb-0">{children}</p>,
+                                            p: ({ children, ...props }: any) => {
+                                              // Si le paragraphe contient une image, utiliser un fragment pour éviter les erreurs d'hydratation
+                                              if (hasImageChild(children)) {
+                                                // Extraire les images et le reste du contenu
+                                                const childrenArray = Array.isArray(children) ? children : [children];
+                                                const images: any[] = [];
+                                                const otherContent: any[] = [];
+                                                
+                                                childrenArray.forEach((child: any) => {
+                                                  if (typeof child === 'object' && child !== null) {
+                                                    if (child.type === 'img' || child.type?.displayName === 'Image' || child.type?.name === 'Image' || child.props?.src) {
+                                                      images.push(child);
+                                                    } else if (child.type === 'span' && hasImageChild(child)) {
+                                                      images.push(child);
+                                                    } else {
+                                                      otherContent.push(child);
+                                                    }
+                                                  } else {
+                                                    otherContent.push(child);
+                                                  }
+                                                });
+                                                
+                                                return (
+                                                  <>
+                                                    {images.map((img, idx) => (
+                                                      <div key={idx} className="my-1 first:mt-0 last:mb-0">{img}</div>
+                                                    ))}
+                                                    {otherContent.length > 0 && <p className="my-1 first:mt-0 last:mb-0" {...props}>{otherContent}</p>}
+                                                  </>
+                                                );
+                                              }
+                                              return <p className="my-1 first:mt-0 last:mb-0" {...props}>{children}</p>;
+                                            },
                                             h1: ({ children }) => <h1 className="text-lg font-bold my-2 first:mt-0">{children}</h1>,
                                             h2: ({ children }) => <h2 className="text-base font-semibold my-2 first:mt-0">{children}</h2>,
                                             h3: ({ children }) => <h3 className="text-sm font-semibold my-1.5 first:mt-0">{children}</h3>,
-                                            code: ({ className, children, ...props }: any) => {
-                                              const isInline = !className?.includes('language-');
-                                              return isInline ? (
-                                                <code className="bg-black/20 px-1 py-0.5 rounded text-xs" {...props}>
-                                                  {children}
-                                                </code>
-                                              ) : (
-                                                <code className={className} {...props}>{children}</code>
-                                              );
-                                            },
-                                            pre: ({ children }) => (
-                                              <pre className="bg-black/20 p-2 rounded overflow-x-auto my-1">
-                                                {children}
-                                              </pre>
-                                            ),
-                                            a: ({ href, children }) => (
-                                              <a href={href} target="_blank" rel="noopener noreferrer" className="underline hover:opacity-80">
-                                                {children}
-                                              </a>
-                                            ),
                                           }}
                                         >
-                                          {cleanedContent}
+                                          {processMarkdownContent(cleanedContent)}
                                         </ReactMarkdown>
                                       )}
                                       
-                                      {/* Prérequis du service */}
-                                      {serviceInfo.prerequisites && (
-                                        <div className="mt-3 py-3 px-2 rounded-md">
-                                          <ReactMarkdown
-                                            components={{
-                                              p: ({ children }) => <p className="my-1 first:mt-0 last:mb-0 text-sm">{children}</p>,
-                                              code: ({ className, children, ...props }: any) => {
-                                                const isInline = !className?.includes('language-');
-                                                return isInline ? (
-                                                  <code className="bg-black/20 px-1 py-0.5 rounded text-xs" {...props}>
-                                                    {children}
-                                                  </code>
-                                                ) : (
-                                                  <code className={className} {...props}>{children}</code>
-                                                );
-                                              },
-                                              pre: ({ children }) => (
-                                                <pre className="bg-black/20 p-2 rounded overflow-x-auto my-1">
-                                                  {children}
-                                                </pre>
-                                              ),
-                                            }}
-                                          >
-                                            {serviceInfo.prerequisites}
-                                          </ReactMarkdown>
+                                      {/* Boutons de langue */}
+                                      {isClient && (
+                                        <div className="px-2 py-3 flex flex-col flex-wrap gap-2">
+                                          <Label className="text-xs font-bold text-muted-foreground">{t("chooseLanguage")}</Label>
+                                          <div className="flex flex-wrap gap-2">
+                                            {languageButtons.map((button) => {
+                                              // Déterminer le drapeau selon l'ID du bouton
+                                              const getFlagSrc = (buttonId: string) => {
+                                                if (buttonId === 'french') return '/flags/france.png';
+                                                if (buttonId === 'english') return '/flags/usa.png';
+                                                return null; // Pas de drapeau pour "other"
+                                              };
+                                              
+                                              const flagSrc = getFlagSrc(button.id);
+                                              
+                                              const isSettingThisLanguage = settingLanguageId === button.id;
+                                              
+                                              return (
+                                                <Button
+                                                  key={button.id}
+                                                  type="button"
+                                                  variant={order?.language === button.id ? "default" : "outline"}
+                                                  size="sm"
+                                                  onClick={() => handleLanguageButtonClick(button.id, message.id)}
+                                                  disabled={settingLanguageId !== null}
+                                                  className="flex-shrink-0 flex items-center gap-2"
+                                                >
+                                                  {isSettingThisLanguage ? (
+                                                    <Loader2 className="h-4 w-4 animate-spin" />
+                                                  ) : (
+                                                    flagSrc && (
+                                                      <Image
+                                                        src={flagSrc}
+                                                        alt={button.label}
+                                                        width={16}
+                                                        height={16}
+                                                        className="rounded-sm"
+                                                        unoptimized
+                                                      />
+                                                    )
+                                                  )}
+                                                  {button.label}
+                                                </Button>
+                                              );
+                                            })}
+                                          </div>
                                         </div>
                                       )}
                                     </div>
@@ -1357,7 +1825,13 @@ export function TicketsClient({
                                 return (
                                   <ReactMarkdown
                                     components={{
-                                      p: ({ children }) => <p className="my-1 first:mt-0 last:mb-0">{children}</p>,
+                                      p: ({ children }) => {
+                                        // Si le paragraphe contient une image, utiliser un div au lieu d'un p
+                                        if (hasImageChild(children)) {
+                                          return <div className="my-1 first:mt-0 last:mb-0">{children}</div>;
+                                        }
+                                        return <p className="my-1 first:mt-0 last:mb-0">{children}</p>;
+                                      },
                                       h1: ({ children }) => <h1 className="text-lg font-bold my-2 first:mt-0">{children}</h1>,
                                       h2: ({ children }) => <h2 className="text-base font-semibold my-2 first:mt-0">{children}</h2>,
                                       h3: ({ children }) => <h3 className="text-sm font-semibold my-1.5 first:mt-0">{children}</h3>,
@@ -1376,14 +1850,11 @@ export function TicketsClient({
                                           {children}
                                         </pre>
                                       ),
-                                      a: ({ href, children }) => (
-                                        <a href={href} target="_blank" rel="noopener noreferrer" className="underline hover:opacity-80">
-                                          {children}
-                                        </a>
-                                      ),
+                                      a: ({ href, children }) => renderLink({ href, children }),
+                                      img: ({ src, alt, ...props }: any) => renderImage({ src, alt, ...props }),
                                     }}
                                   >
-                                    {message.content}
+                                    {processMarkdownContent(message.content)}
                                   </ReactMarkdown>
                                 );
                               })()}
@@ -1407,39 +1878,7 @@ export function TicketsClient({
               </div>
 
               {/* INPUT FORM : Hauteur fixe h-24 (6rem) en bas */}
-              <div className="flex-shrink-0 h-18 px-4 relative">
-                {isAdmin && (
-                  <div className="absolute -top-10 right-4 flex items-center gap-2 z-10">
-                    <Select
-                      value={specialMessageType}
-                      onValueChange={(value) => {
-                        setSpecialMessageType(value as 'cheat' | 'service' | 'account' | '');
-                        setIsSpecialMessageDialogOpen(true);
-                      }}
-                    >
-                      <SelectTrigger className="h-8 text-xs w-[140px]">
-                        <SelectValue placeholder="Message spécial..." />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="cheat">Cheat</SelectItem>
-                        <SelectItem value="service">Service</SelectItem>
-                        <SelectItem value="account">Compte</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    {specialMessageType && (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setIsSpecialMessageDialogOpen(true)}
-                        className="flex-shrink-0 h-8"
-                      >
-                        <Sparkles className="h-3 w-3 mr-1" />
-                        Ouvrir
-                      </Button>
-                    )}
-                  </div>
-                )}
+              <div className="flex-shrink-0 h-10 px-4 relative mt-1">
                 <form onSubmit={handleSendMessage} className="flex gap-2 w-full">
                   <Input
                     ref={inputRef}
@@ -1449,6 +1888,25 @@ export function TicketsClient({
                     className="flex-1 text-sm"
                     disabled={isSending}
                   />
+                  {isAdmin && (
+                    <Select
+                      value={specialMessageType}
+                      onValueChange={(value) => {
+                        setSpecialMessageType(value as 'cheat' | 'account' | 'language' | '');
+                        setIsSpecialMessageDialogOpen(true);
+                      }}
+                    >
+                      <SelectTrigger className="h-10 pl-1 pr-2 flex-shrink-0 flex items-center justify-center">
+                        <SelectValue className="hidden" />
+                        <MessageCircleCodeIcon className="h-4 w-4" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="cheat">Cheat</SelectItem>
+                        <SelectItem value="account">Compte</SelectItem>
+                        <SelectItem value="language">Langue</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  )}
                   <Button type="submit" disabled={isSending || !newMessage.trim()} className="flex-shrink-0" size="icon">
                     {isSending ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
@@ -1749,58 +2207,6 @@ export function TicketsClient({
             </CardContent>
           </Card>
 
-          {/* Card 4: Actions (admin/partner uniquement) */}
-          {canPerformActions && (
-            <Card className="flex flex-col overflow-hidden flex-shrink-0 gap-2 pt-4 pb-2">
-              <CardHeader className="px-4 flex-shrink-0">
-                <CardTitle className="text-xs font-semibold">Actions</CardTitle>
-              </CardHeader>
-              <CardContent className="px-4 pb-3">
-                <div className="flex gap-2">
-                  <Button
-                    variant="default"
-                    size="sm"
-                    className="flex-1 justify-start"
-                    onClick={handleConfirmSale}
-                    disabled={isConfirmingSale || order?.status === 'completed'}
-                  >
-                    {isConfirmingSale ? (
-                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                    ) : (
-                      <Check className="h-4 w-4 mr-2" />
-                    )}
-                    {order?.status === 'completed' ? 'Vente confirmée' : 'Confirmer la vente'}
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="flex-1 justify-start"
-                    onClick={handleArchive}
-                    disabled={isArchiving}
-                  >
-                    {isArchiving ? (
-                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                    ) : order?.archived ? (
-                      <ArchiveRestore className="h-4 w-4 mr-2" />
-                    ) : (
-                      <Archive className="h-4 w-4 mr-2" />
-                    )}
-                    {order?.archived ? 'Désarchiver' : 'Archiver'}
-                  </Button>
-                  <Button
-                    variant="destructive"
-                    size="sm"
-                    className="flex-1 justify-start"
-                    onClick={handleOpenDeleteDialog}
-                    disabled={isDeleting}
-                  >
-                    <Trash2 className="h-4 w-4 mr-2" />
-                    Supprimer
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          )}
         </div>
 
         {/* Dialog de confirmation de suppression */}
@@ -1864,15 +2270,15 @@ export function TicketsClient({
                   <Label>Type de message</Label>
                   <Select
                     value={specialMessageType}
-                    onValueChange={(value) => setSpecialMessageType(value as 'cheat' | 'service' | 'account')}
+                    onValueChange={(value) => setSpecialMessageType(value as 'cheat' | 'account' | 'language')}
                   >
                     <SelectTrigger className="w-full">
                       <SelectValue placeholder="Sélectionnez un type" />
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="cheat">Cheat</SelectItem>
-                      <SelectItem value="service">Service</SelectItem>
                       <SelectItem value="account">Compte</SelectItem>
+                      <SelectItem value="language">Langue</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -1909,18 +2315,13 @@ export function TicketsClient({
                   </div>
                 )}
 
-                {/* Formulaire pour Service */}
-                {specialMessageType === 'service' && (
+                {/* Message pour Language */}
+                {specialMessageType === 'language' && (
                   <div className="space-y-4">
-                    <div className="space-y-2">
-                      <Label>Prérequis (Markdown)</Label>
-                      <textarea
-                        value={specialMessageData.prerequisites}
-                        onChange={(e) => setSpecialMessageData({ ...specialMessageData, prerequisites: e.target.value })}
-                        placeholder="Liste des prérequis, instructions, etc..."
-                        className="w-full min-h-[200px] rounded-md border border-input bg-transparent px-3 py-2 text-sm"
-                        rows={8}
-                      />
+                    <div className="bg-muted/50 p-4 rounded-md border">
+                      <p className="text-sm text-muted-foreground">
+                        Un message sera envoyé avec 3 boutons permettant au client de sélectionner sa langue préférée : Français, English, ou Autre.
+                      </p>
                     </div>
                   </div>
                 )}
@@ -2019,7 +2420,6 @@ export function TicketsClient({
                       downloadLink: '',
                       spooferLink: '',
                       explanations: '',
-                      prerequisites: '',
                       login: '',
                       password: '',
                       email: '',
@@ -2077,11 +2477,11 @@ export function TicketsClient({
           >
             <CardHeader>
               <div className="flex items-start justify-between">
-                <div className="space-y-1 flex-1">
+                <div className="space-y-1 flex-1 min-w-0">
                   <div className="flex items-center gap-2">
-                    <CardTitle>ticket-{ticketUsername}-{ticketNumber}</CardTitle>
+                    <CardTitle className="truncate">ticket-{ticketUsername}-{ticketNumber}</CardTitle>
                     {ticket.unread_count && ticket.unread_count > 0 && !isArchived && (
-                      <Badge variant="destructive" className="ml-2">
+                      <Badge variant="destructive" className="ml-2 flex-shrink-0">
                         {ticket.unread_count}
                       </Badge>
                     )}
@@ -2090,7 +2490,7 @@ export function TicketsClient({
                     {ticket.order.product?.name || t("product")}
                   </CardDescription>
                 </div>
-                <Badge variant={statusVariants[ticket.order.status] || 'default'}>
+                <Badge variant={statusVariants[ticket.order.status] || 'default'} className="flex-shrink-0">
                   {statusLabels[ticket.order.status] || ticket.order.status}
                 </Badge>
               </div>

@@ -124,7 +124,7 @@ export function ShopServicesClient({ products, userId }: ShopServicesClientProps
   if (products.length === 0) {
     return (
       <div className="text-center py-12">
-        <p className="text-muted-foreground">Aucun service disponible pour le moment.</p>
+        <p className="text-muted-foreground">{t("noServicesAvailable")}</p>
       </div>
     );
   }
@@ -308,13 +308,13 @@ export function ShopServicesClient({ products, userId }: ShopServicesClientProps
                 <div className="flex items-center justify-between">
                   {product.prices && product.prices.length > 0 ? (
                     <div className="flex flex-col">
-                      <span className="text-xs text-muted-foreground">À partir de</span>
+                      <span className="text-xs text-muted-foreground">{t("startingFrom")}</span>
                       <span className="text-2xl font-bold">
                         {Math.min(...product.prices.map(p => p.price))} {product.prices[0].currency === 'EUR' ? '€' : product.prices[0].currency}
                       </span>
                     </div>
                   ) : (
-                    <span className="text-muted-foreground">Prix non disponible</span>
+                    <span className="text-muted-foreground">{t("priceNotAvailable")}</span>
                   )}
                 </div>
               </CardContent>
@@ -351,12 +351,12 @@ export function ShopServicesClient({ products, userId }: ShopServicesClientProps
                   {showProductInfo ? (
                     <>
                       <ChevronUp className="h-3 w-3" />
-                      <span className="text-xs">Masquer les informations</span>
+                      <span className="text-xs">{t("hideInfo")}</span>
                     </>
                   ) : (
                     <>
                       <ChevronDown className="h-3 w-3" />
-                      <span className="text-xs">Voir les informations</span>
+                      <span className="text-xs">{t("showInfo")}</span>
                     </>
                   )}
                 </Button>
@@ -371,45 +371,45 @@ export function ShopServicesClient({ products, userId }: ShopServicesClientProps
                 <div className="space-y-4">
                   {selectedProduct.description && currentStep !== 'preorder' && (
                     <div className="bg-muted/30 p-4 rounded-md border">
-                      <Label className="text-sm font-medium text-muted-foreground">Description</Label>
+                      <Label className="text-sm font-medium text-muted-foreground">{t("description")}</Label>
                       <p className="text-sm pt-2">{selectedProduct.description}</p>
                     </div>
                   )}
                   {currentStep === 'preorder' && selectedProduct.description && (
                     <div className="bg-muted/30 p-4 rounded-md border">
-                      <Label className="text-sm font-medium text-muted-foreground">Description</Label>
+                      <Label className="text-sm font-medium text-muted-foreground">{t("description")}</Label>
                       <p className="text-sm pt-2">{selectedProduct.description}</p>
                     </div>
                   )}
                   <div className="grid grid-cols-2 gap-4">
                     {selectedProduct.prices && selectedProduct.prices.length > 0 && (
                       <div className="bg-muted/30 p-4 rounded-md items-center border">
-                        <Label className="text-sm font-medium text-muted-foreground">Prix</Label>
+                        <Label className="text-sm font-medium text-muted-foreground">{t("price")}</Label>
                         {formData.price_id ? (
                           <p className="text-2xl font-bold text-green-500">
                             {selectedProduct.prices.find(p => p.id === formData.price_id)?.price} {selectedProduct.prices.find(p => p.id === formData.price_id)?.currency === 'EUR' ? '€' : selectedProduct.prices.find(p => p.id === formData.price_id)?.currency}
                           </p>
                         ) : (
-                          <p className="text-sm text-muted-foreground">Sélectionnez un prix</p>
+                          <p className="text-sm text-muted-foreground">{t("selectPrice")}</p>
                         )}
                       </div>
                     )}
                     {selectedProduct.platform && (
                       <div className="bg-muted/30 p-4 rounded-md items-center border">
-                        <Label className="text-sm font-medium text-muted-foreground">Plateforme</Label>
+                        <Label className="text-sm font-medium text-muted-foreground">{t("platform")}</Label>
                         <p className="text-sm pt-1">{selectedProduct.platform}</p>
                       </div>
                     )}
                     {selectedProduct.delivery_type && (
                       <div className="bg-muted/30 p-4 rounded-md items-center border">
-                        <Label className="text-sm font-medium text-muted-foreground">Type de livraison</Label>
+                        <Label className="text-sm font-medium text-muted-foreground">{t("deliveryType")}</Label>
                         <p className="text-sm pt-1">{selectedProduct.delivery_type}</p>
                       </div>
                     )}
                     {selectedProduct.estimated_delivery_minutes && (
                       <div className="bg-muted/30 p-4 rounded-md items-center border">
-                        <Label className="text-sm font-medium text-muted-foreground">Délai estimé</Label>
-                        <p className="text-sm pt-1">{selectedProduct.estimated_delivery_minutes} minutes</p>
+                        <Label className="text-sm font-medium text-muted-foreground">{t("estimatedDelivery")}</Label>
+                        <p className="text-sm pt-1">{selectedProduct.estimated_delivery_minutes} {t("minutes")}</p>
                       </div>
                     )}
                   </div>
@@ -491,7 +491,7 @@ export function ShopServicesClient({ products, userId }: ShopServicesClientProps
                 <form onSubmit={handleSubmit} className="space-y-4">
                   {selectedProduct.prices && selectedProduct.prices.length > 0 && (
                     <div>
-                      <Label htmlFor="price_id" className="pb-2 block">Sélectionnez un prix *</Label>
+                      <Label htmlFor="price_id" className="pb-2 block">{t("selectPriceRequired")}</Label>
                       <Select
                         value={formData.price_id}
                         onValueChange={(value) => {
@@ -505,7 +505,7 @@ export function ShopServicesClient({ products, userId }: ShopServicesClientProps
                         required
                       >
                         <SelectTrigger id="price_id" className="w-full">
-                          <SelectValue placeholder="Sélectionnez un prix" />
+                          <SelectValue placeholder={t("selectPricePlaceholder")} />
                         </SelectTrigger>
                         <SelectContent>
                           {selectedProduct.prices.map((price) => (
@@ -581,7 +581,7 @@ export function ShopServicesClient({ products, userId }: ShopServicesClientProps
                     {isSubmitting ? (
                       <>
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Traitement...
+                        {t("processing")}
                       </>
                     ) : (
                       t("goToPayment") || "Aller au paiement"
@@ -598,7 +598,7 @@ export function ShopServicesClient({ products, userId }: ShopServicesClientProps
                 
                 <form onSubmit={handlePaymentSubmit} className="space-y-4">
                   <div>
-                    <Label className="pb-2 block">Moyen de paiement *</Label>
+                    <Label className="pb-2 block">{t("paymentMethodRequired")}</Label>
                     <div className="grid grid-cols-2 gap-3">
                       {PAYMENT_METHODS.map((method) => {
                         const isSelected = paymentData.payment_method === method.id;
@@ -691,7 +691,7 @@ export function ShopServicesClient({ products, userId }: ShopServicesClientProps
                       {isSubmitting ? (
                         <>
                           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                          Traitement...
+                          {t("processing")}
                         </>
                       ) : (
                         t("confirmPayment") || "Confirmer le paiement"
@@ -713,7 +713,7 @@ export function ShopServicesClient({ products, userId }: ShopServicesClientProps
                       <div className="rounded-md">
                         <div className="flex items-center gap-2 mb-2">
                           <Paypal className="w-4 h-4" />
-                          <Label className="text-sm font-medium">PayPal</Label>
+                          <Label className="text-sm font-medium">{t("paypal")}</Label>
                         </div>
                         <p className="text-sm font-mono text-muted-foreground">{PAYMENT_ACCOUNTS.PayPal}</p>
                       </div>
@@ -726,7 +726,7 @@ export function ShopServicesClient({ products, userId }: ShopServicesClientProps
                             width={16} 
                             height={16} 
                           />
-                          <Label className="text-sm font-medium">Revolut</Label>
+                          <Label className="text-sm font-medium">{t("revolut")}</Label>
                         </div>
                         <p className="text-sm font-mono text-muted-foreground">{PAYMENT_ACCOUNTS.Revolut}</p>
                       </div>
@@ -764,7 +764,7 @@ export function ShopServicesClient({ products, userId }: ShopServicesClientProps
                       {isSubmitting ? (
                         <>
                           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                          Traitement...
+                          {t("processing")}
                         </>
                       ) : (
                         t("confirm") || "Confirmer"

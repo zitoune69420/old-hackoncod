@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireAuth } from '@/lib/auth-utils';
 import { auth } from '@/auth';
 import { getOrderById, updateOrderUserInfo } from '@/lib/database-shop';
+import { requireCsrfToken } from '@/lib/csrf';
 
 export async function PATCH(
   request: NextRequest,
@@ -10,8 +11,26 @@ export async function PATCH(
   const authError = await requireAuth(request);
   if (authError) return authError;
 
+  // Vérifier le token CSRF
+  const csrfCheck = await requireCsrfToken(request);
+  if (!csrfCheck.valid) {
+    return NextResponse.json(
+      { error: csrfCheck.error || 'Token CSRF invalide' },
+      { status: 403 }
+    );
+  }
+
   try {
     const { orderId } = await params;
+    
+    // Valider le format de l'orderId (UUID)
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (!uuidRegex.test(orderId)) {
+      return NextResponse.json(
+        { error: 'Format de commande invalide' },
+        { status: 400 }
+      );
+    }
     const session = await auth();
     const userId = session?.user?.id;
 
@@ -78,8 +97,12 @@ export async function PATCH(
     return NextResponse.json({ success: true });
   } catch (error: any) {
     console.error('Erreur lors de la mise à jour des informations utilisateur:', error);
+    // Ne pas exposer les détails de l'erreur en production
+    const errorMessage = process.env.NODE_ENV === 'production' 
+      ? 'Erreur lors de la mise à jour'
+      : error.message || 'Erreur lors de la mise à jour';
     return NextResponse.json(
-      { error: error.message || 'Erreur lors de la mise à jour' },
+      { error: errorMessage },
       { status: 500 }
     );
   }

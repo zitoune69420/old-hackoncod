@@ -134,6 +134,7 @@ export interface Order {
   product?: Product;
   ticket_number?: number;
   archived?: boolean;
+  language?: string | null;
 }
 
 export interface TicketMessage {
