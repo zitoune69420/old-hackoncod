@@ -156,6 +156,8 @@ export const AdminShopServicesClient: React.FC<AdminShopServicesClientProps> = (
     delivery_type: null,
     estimated_delivery_minutes: null,
     requires_chat: false,
+    revolut: null,
+    paypal: null,
   });
 
   const [imageFile, setImageFile] = useState<File | null>(null);
@@ -434,6 +436,8 @@ export const AdminShopServicesClient: React.FC<AdminShopServicesClientProps> = (
       delivery_type: service.delivery_type,
       estimated_delivery_minutes: service.estimated_delivery_minutes,
       requires_chat: service.requires_chat,
+      revolut: service.revolut,
+      paypal: service.paypal,
     });
     
     // Charger les prix existants
@@ -698,6 +702,28 @@ export const AdminShopServicesClient: React.FC<AdminShopServicesClientProps> = (
                     <Label>Actif</Label>
                   </div>
                 </div>
+
+                <div className="space-y-4 border-t pt-4 mt-4">
+                  <div>
+                    <Label className="pb-2 block">Instructions PayPal</Label>
+                    <Textarea 
+                      value={service.paypal || ''} 
+                      onChange={(e) => setService({ ...service, paypal: e.target.value || null })} 
+                      placeholder="Texte à afficher dans la popup de paiement pour PayPal"
+                      rows={4}
+                    />
+                  </div>
+                  <div>
+                    <Label className="pb-2 block">Instructions Revolut</Label>
+                    <Textarea 
+                      value={service.revolut || ''} 
+                      onChange={(e) => setService({ ...service, revolut: e.target.value || null })} 
+                      placeholder="Texte à afficher dans la popup de paiement pour Revolut"
+                      rows={4}
+                    />
+                  </div>
+                </div>
+
                 <Button onClick={handleAdd} disabled={loading || uploadingImage || csrfLoading || !csrfToken || !service.slug?.trim() || !service.name?.trim()}>
                   {loading || uploadingImage || csrfLoading ? (
                     <>
@@ -1024,6 +1050,28 @@ export const AdminShopServicesClient: React.FC<AdminShopServicesClientProps> = (
                 <Label>Actif</Label>
               </div>
             </div>
+
+            <div className="space-y-4 border-t pt-4 mt-4">
+              <div>
+                <Label className="pb-2 block">Instructions PayPal</Label>
+                <Textarea 
+                  value={service.paypal || ''} 
+                  onChange={(e) => setService({ ...service, paypal: e.target.value || null })} 
+                  placeholder="Texte à afficher dans la popup de paiement pour PayPal"
+                  rows={4}
+                />
+              </div>
+              <div>
+                <Label className="pb-2 block">Instructions Revolut</Label>
+                <Textarea 
+                  value={service.revolut || ''} 
+                  onChange={(e) => setService({ ...service, revolut: e.target.value || null })} 
+                  placeholder="Texte à afficher dans la popup de paiement pour Revolut"
+                  rows={4}
+                />
+              </div>
+            </div>
+
             <Button 
               onClick={handleEdit} 
               disabled={

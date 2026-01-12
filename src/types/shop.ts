@@ -43,6 +43,8 @@ export interface ShopCheat {
   requires_spoofer: boolean;
   requires_chat: boolean;
   is_active: boolean;
+  revolut: string | null;
+  paypal: string | null;
   created_at: string;
   updated_at: string;
   prices?: CheatPrice[]; // Prix associés (optionnel, chargé séparément)
@@ -61,6 +63,8 @@ export interface ShopService {
   delivery_type: string | null;
   estimated_delivery_minutes: number | null;
   requires_chat: boolean;
+  revolut: string | null;
+  paypal: string | null;
   created_at: string;
   updated_at: string;
   prices?: ServicePrice[]; // Prix associés (optionnel, chargé séparément)
@@ -85,6 +89,8 @@ export interface ShopAccount {
   price: number;
   currency: string | null;
   requires_chat: boolean;
+  revolut: string | null;
+  paypal: string | null;
   created_at: string;
   updated_at: string;
 }

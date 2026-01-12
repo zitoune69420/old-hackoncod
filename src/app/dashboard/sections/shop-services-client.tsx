@@ -634,6 +634,40 @@ export function ShopServicesClient({ products, userId }: ShopServicesClientProps
                     </div>
                   </div>
 
+                  {/* Afficher le texte de paiement selon la méthode sélectionnée */}
+                  {paymentData.payment_method && (
+                    <div className="bg-muted/50 p-4 rounded-md border">
+                      {paymentData.payment_method === 'PayPal' && selectedProduct.paypal && (
+                        <div className="space-y-2">
+                          <div className="flex items-center gap-2 mb-2">
+                            <Paypal className="w-4 h-4" />
+                            <Label className="text-sm font-medium">{t("paymentInstructions") || "Instructions de paiement"}</Label>
+                          </div>
+                          <div className="text-sm text-muted-foreground whitespace-pre-wrap">
+                            {selectedProduct.paypal}
+                          </div>
+                        </div>
+                      )}
+                      {paymentData.payment_method === 'Revolut' && selectedProduct.revolut && (
+                        <div className="space-y-2">
+                          <div className="flex items-center gap-2 mb-2">
+                            <Image 
+                              src="/revolut.svg" 
+                              className="invert" 
+                              alt="Revolut" 
+                              width={16} 
+                              height={16} 
+                            />
+                            <Label className="text-sm font-medium">{t("paymentInstructions") || "Instructions de paiement"}</Label>
+                          </div>
+                          <div className="text-sm text-muted-foreground whitespace-pre-wrap">
+                            {selectedProduct.revolut}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
                   <div className="grid grid-cols-2 gap-4">
                     <div>
                       <Label htmlFor="sender_first_name" className="pb-2 block">{t("senderFirstName") || "Prénom de l'expéditeur"}</Label>

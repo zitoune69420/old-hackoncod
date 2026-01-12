@@ -143,6 +143,8 @@ export const AdminShopAccountsClient: React.FC<AdminShopAccountsClientProps> = (
     price: 0,
     currency: 'EUR',
     requires_chat: false,
+    revolut: null,
+    paypal: null,
   });
 
   const [imageFile, setImageFile] = useState<File | null>(null);
@@ -382,6 +384,8 @@ export const AdminShopAccountsClient: React.FC<AdminShopAccountsClientProps> = (
       price: account.price,
       currency: account.currency || 'EUR',
       requires_chat: account.requires_chat,
+      revolut: account.revolut,
+      paypal: account.paypal,
     });
     
     // Réinitialiser l'image
@@ -537,6 +541,28 @@ export const AdminShopAccountsClient: React.FC<AdminShopAccountsClientProps> = (
                     <Label>{t("requiresChat")}</Label>
                   </div>
                 </div>
+
+                <div className="space-y-4 border-t pt-4 mt-4">
+                  <div>
+                    <Label className="pb-2 block">Instructions PayPal</Label>
+                    <Textarea 
+                      value={account.paypal || ''} 
+                      onChange={(e) => setAccount({ ...account, paypal: e.target.value || null })} 
+                      placeholder="Texte à afficher dans la popup de paiement pour PayPal"
+                      rows={4}
+                    />
+                  </div>
+                  <div>
+                    <Label className="pb-2 block">Instructions Revolut</Label>
+                    <Textarea 
+                      value={account.revolut || ''} 
+                      onChange={(e) => setAccount({ ...account, revolut: e.target.value || null })} 
+                      placeholder="Texte à afficher dans la popup de paiement pour Revolut"
+                      rows={4}
+                    />
+                  </div>
+                </div>
+
                 <Button onClick={handleAdd} disabled={loading || uploadingImage || csrfLoading || !csrfToken || !account.slug?.trim() || !account.name?.trim()}>
                   {loading || uploadingImage || csrfLoading ? (
                     <>
@@ -775,6 +801,28 @@ export const AdminShopAccountsClient: React.FC<AdminShopAccountsClientProps> = (
                 <Label>{t("requiresChat")}</Label>
               </div>
             </div>
+
+            <div className="space-y-4 border-t pt-4 mt-4">
+              <div>
+                <Label className="pb-2 block">Instructions PayPal</Label>
+                <Textarea 
+                  value={account.paypal || ''} 
+                  onChange={(e) => setAccount({ ...account, paypal: e.target.value || null })} 
+                  placeholder="Texte à afficher dans la popup de paiement pour PayPal"
+                  rows={4}
+                />
+              </div>
+              <div>
+                <Label className="pb-2 block">Instructions Revolut</Label>
+                <Textarea 
+                  value={account.revolut || ''} 
+                  onChange={(e) => setAccount({ ...account, revolut: e.target.value || null })} 
+                  placeholder="Texte à afficher dans la popup de paiement pour Revolut"
+                  rows={4}
+                />
+              </div>
+            </div>
+
             <Button 
               onClick={handleEdit} 
               disabled={
