@@ -1193,7 +1193,13 @@
     },
     "languageSet": "Language set to {{language}}",
     "cheat": "Cheat",
-    "account": "Account"
+    "account": "Account",
+    "ticketArchived": "Ticket archived",
+    "ticketArchivedSystem": "This ticket has been archived",
+    "ticketUnarchivedSystem": "This ticket has been unarchived",
+    "ticketArchivedCannotSend": "Cannot send message: this ticket is archived",
+    "ticketArchivedMessage": "This ticket is archived. No messages can be sent.",
+    "ticketArchivedAccessDenied": "This ticket is archived and is no longer accessible."
   },
   "adminShop": {
     "cheats": {

@@ -71,6 +71,19 @@ export async function Tickets({ searchParams }: TicketsProps) {
       );
     }
 
+    // Bloquer l'affichage du ticket archivé côté client (seuls admin/partner peuvent voir)
+    if (order.archived && !isAdmin && !isPartner) {
+      return (
+        <div className="space-y-6">
+          <div className="text-center py-12">
+            <p className="text-muted-foreground">
+              {t("ticketArchivedAccessDenied")}
+            </p>
+          </div>
+        </div>
+      );
+    }
+
     // Vérifier que la commande est payée ou plus
     if (!['paid', 'in_progress', 'waiting_client', 'completed'].includes(order.status)) {
       return (

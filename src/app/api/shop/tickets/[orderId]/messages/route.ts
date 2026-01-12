@@ -76,6 +76,14 @@ export async function POST(
       );
     }
 
+    // Empêcher l'envoi de messages si le ticket est archivé (sauf pour les admins/partners)
+    if (order.archived && !isAdmin && !isPartner) {
+      return NextResponse.json(
+        { error: 'Impossible d\'envoyer un message : ce ticket est archivé' },
+        { status: 403 }
+      );
+    }
+
     const body = await request.json();
     const { content, type } = body;
 

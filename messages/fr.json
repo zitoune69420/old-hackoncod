@@ -1200,7 +1200,13 @@
     },
     "languageSet": "Langue définie sur {{language}}",
     "cheat": "Cheat",
-    "account": "Compte"
+    "account": "Compte",
+    "ticketArchived": "Ticket archivé",
+    "ticketArchivedSystem": "Ce ticket a été archivé",
+    "ticketUnarchivedSystem": "Ce ticket a été désarchivé",
+    "ticketArchivedCannotSend": "Impossible d'envoyer un message : ce ticket est archivé",
+    "ticketArchivedMessage": "Ce ticket est archivé. Aucun message ne peut être envoyé.",
+    "ticketArchivedAccessDenied": "Ce ticket est archivé et n'est plus accessible."
   },
   "adminShop": {
     "cheats": {

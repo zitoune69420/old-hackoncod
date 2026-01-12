@@ -990,6 +990,14 @@ export function TicketsClient({
                           t("language.other");
       return t("languageSet").replace("{{language}}", languageName);
     }
+    
+    // Traiter le message d'archivage/désarchivage
+    const ticketArchivedMatch = content.match(/\[TICKET_ARCHIVED:(true|false)\]/);
+    if (ticketArchivedMatch) {
+      const isArchived = ticketArchivedMatch[1] === 'true';
+      return isArchived ? t("ticketArchivedSystem") : t("ticketUnarchivedSystem");
+    }
+    
     return content;
   };
 
@@ -1114,6 +1122,12 @@ export function TicketsClient({
   const handleSendSpecialMessage = async () => {
     if (!specialMessageType || !order) return;
 
+    // Empêcher l'envoi si le ticket est archivé
+    if (order.archived) {
+      toast.error(t("ticketArchivedCannotSend"));
+      return;
+    }
+
     const content = generateSpecialMessageContent(specialMessageType as 'cheat' | 'account' | 'language', specialMessageData);
     
     // Pour le type 'language', le contenu est toujours généré, pas besoin de vérifier
@@ -1188,6 +1202,12 @@ export function TicketsClient({
     e.preventDefault();
 
     if (!newMessage.trim() || !order) return;
+
+    // Empêcher l'envoi si le ticket est archivé
+    if (order.archived) {
+      toast.error(t("ticketArchivedCannotSend"));
+      return;
+    }
 
     // Valider la longueur du message côté client
     const trimmedMessage = newMessage.trim();
@@ -1936,11 +1956,17 @@ export function TicketsClient({
                     ref={inputRef}
                     value={newMessage}
                     onChange={(e) => setNewMessage(e.target.value)}
-                    placeholder={t("typeMessage")}
+                    placeholder={order?.archived ? t("ticketArchivedCannotSend") : t("typeMessage")}
                     className="flex-1 text-sm"
-                    disabled={isSending}
+                    disabled={isSending || order?.archived}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.shiftKey && !order?.archived) {
+                        e.preventDefault();
+                        handleSendMessage(e as any);
+                      }
+                    }}
                   />
-                  {isAdmin && (
+                  {isAdmin && !order?.archived && (
                     <Select
                       value={specialMessageType}
                       onValueChange={(value) => {
@@ -1961,7 +1987,7 @@ export function TicketsClient({
                   )}
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <Button type="submit" disabled={isSending || !newMessage.trim()} className="flex-shrink-0" size="icon">
+                      <Button type="submit" disabled={isSending || !newMessage.trim() || order?.archived} className="flex-shrink-0" size="icon">
                         {isSending ? (
                           <Loader2 className="h-4 w-4 animate-spin" />
                         ) : (
@@ -1970,10 +1996,15 @@ export function TicketsClient({
                       </Button>
                     </TooltipTrigger>
                     <TooltipContent>
-                      <p>{t("send")}</p>
+                      <p>{order?.archived ? t("ticketArchived") : t("send")}</p>
                     </TooltipContent>
                   </Tooltip>
                 </form>
+                {order?.archived && (
+                  <p className="text-xs text-muted-foreground text-center mt-2">
+                    {t("ticketArchivedMessage")}
+                  </p>
+                )}
               </div>
 
             </CardContent>
