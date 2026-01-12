@@ -24,6 +24,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useCsrfToken } from "@/hooks/use-csrf";
+import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
 
 interface TicketsClientProps {
   tickets: Ticket[];
@@ -809,7 +810,7 @@ export function TicketsClient({
       return content;
     } else if (type === 'language') {
       // Message spécial avec boutons pour sélectionner la langue
-      return `### Langue\n\nVeuillez sélectionner votre langue préférée :\n\n[button:french]Français[/button]\n[button:english]English[/button]\n[button:other]Autre[/button]`;
+      return `### ${t("languageLabel")}\n\n${t("chooseLanguage")} :\n\n[button:french]${t("language.french")}[/button]\n[button:english]${t("language.english")}[/button]\n[button:other]${t("language.other")}[/button]`;
     }
     return '';
   };
@@ -879,8 +880,8 @@ export function TicketsClient({
 
   // Fonction pour extraire les boutons de langue d'un message
   const extractLanguageButtons = (content: string) => {
-    // Chercher la section Langue avec les boutons
-    const languageSectionMatch = content.match(/### Langue[\s\S]*?\[button:[\w]+\][^\[]+\[\/button\]/);
+    // Chercher la section Langue/Language avec les boutons (flexible pour les deux langues)
+    const languageSectionMatch = content.match(/### (?:Langue|Language)[\s\S]*?\[button:[\w]+\][^\[]+\[\/button\]/);
     if (!languageSectionMatch) {
       return null;
     }
@@ -889,7 +890,17 @@ export function TicketsClient({
     const buttonRegex = /\[button:(\w+)\]([^\[]+)\[\/button\]/g;
     let match;
     while ((match = buttonRegex.exec(content)) !== null) {
-      buttons.push({ id: match[1], label: match[2] });
+      const buttonId = match[1];
+      // Utiliser les traductions pour les labels au lieu du texte stocké
+      let label = match[2];
+      if (buttonId === 'french') {
+        label = t("language.french");
+      } else if (buttonId === 'english') {
+        label = t("language.english");
+      } else if (buttonId === 'other') {
+        label = t("language.other");
+      }
+      buttons.push({ id: buttonId, label });
     }
     
     return buttons.length > 0 ? buttons : null;
@@ -926,7 +937,7 @@ export function TicketsClient({
       // Obtenir le nom de la langue pour le toast
       const languageName = language === 'french' ? t("language.french") : language === 'english' ? t("language.english") : t("language.other");
       
-      toast.success(`Langue définie sur ${languageName}`);
+      toast.success(t("languageSet").replace("{{language}}", languageName));
       
       // Recharger les messages pour afficher le message système automatique
       if (selectedOrderId) {
@@ -966,6 +977,20 @@ export function TicketsClient({
     } catch {
       return false;
     }
+  };
+
+  // Fonction pour traiter les messages système spéciaux
+  const processSystemMessage = (content: string): string => {
+    // Traiter le message de changement de langue
+    const languageSetMatch = content.match(/\[LANGUAGE_SET:(\w+)\]/);
+    if (languageSetMatch) {
+      const languageKey = languageSetMatch[1];
+      const languageName = languageKey === 'french' ? t("language.french") : 
+                          languageKey === 'english' ? t("language.english") : 
+                          t("language.other");
+      return t("languageSet").replace("{{language}}", languageName);
+    }
+    return content;
   };
 
   // Fonction pour traiter le contenu markdown et convertir [img](url) en images
@@ -1256,51 +1281,74 @@ export function TicketsClient({
                   {/* Boutons d'actions (admin/partner uniquement) */}
                   {canPerformActions && (
                     <>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8"
-                        onClick={handleConfirmSale}
-                        disabled={isConfirmingSale || order?.status === 'completed'}
-                        title={order?.status === 'completed' ? t("saleConfirmed") : t("confirmSale")}
-                      >
-                        {isConfirmingSale ? (
-                          <Loader2 className="h-4 w-4 animate-spin" />
-                        ) : (
-                          <Check className="h-4 w-4" />
-                        )}
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8"
-                        onClick={handleArchive}
-                        disabled={isArchiving}
-                        title={order?.archived ? t("unarchive") : t("archive")}
-                      >
-                        {isArchiving ? (
-                          <Loader2 className="h-4 w-4 animate-spin" />
-                        ) : order?.archived ? (
-                          <ArchiveRestore className="h-4 w-4" />
-                        ) : (
-                          <Archive className="h-4 w-4" />
-                        )}
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8 text-destructive hover:text-destructive"
-                        onClick={handleOpenDeleteDialog}
-                        disabled={isDeleting}
-                        title={t("delete")}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8"
+                          onClick={handleConfirmSale}
+                          disabled={isConfirmingSale || order?.status === 'completed'}
+                          title={order?.status === 'completed' ? t("saleConfirmed") : t("confirmSale")}
+                        >
+                          {isConfirmingSale ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <Check className="h-4 w-4" />
+                          )}
+                        </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          <p>{t("confirmSale")}</p>
+                        </TooltipContent>
+                      </Tooltip>
+                      
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8"
+                            onClick={handleArchive}
+                            disabled={isArchiving}
+                            title={order?.archived ? t("unarchive") : t("archive")}
+                          >
+                            {isArchiving ? (
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : order?.archived ? (
+                              <ArchiveRestore className="h-4 w-4" />
+                            ) : (
+                              <Archive className="h-4 w-4" />
+                            )}
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          <p>{order?.archived ? t("unarchive") : t("archive")}</p>
+                        </TooltipContent>
+                      </Tooltip>
+
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 text-destructive hover:text-destructive"
+                            onClick={handleOpenDeleteDialog}
+                            disabled={isDeleting}
+                            title={t("delete")}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          <p>{t("delete")}</p>
+                        </TooltipContent>
+                      </Tooltip>
+                      </>
                   )}
                   <div>
                     <CardTitle className="text-base">
-                      Ticket de {username || 'utilisateur'}{order.ticket_number ? `-${order.ticket_number}` : ''}
+                      Ticket {username || 'utilisateur'}{order.ticket_number ? `-${order.ticket_number}` : ''}
                     </CardTitle>
                     <CardDescription className="text-xs">
                       {order.product?.name || t("product")}
@@ -1715,11 +1763,11 @@ export function TicketsClient({
                                 
                                 if (languageButtons) {
                                   // Message avec boutons de langue
-                                  // Nettoyer le contenu en retirant la section Langue avec tous les boutons
-                                  // La regex capture depuis "### Langue" jusqu'au dernier bouton
+                                  // Nettoyer le contenu en retirant la section Langue/Language avec tous les boutons
+                                  // La regex capture depuis "### Langue" ou "### Language" jusqu'au dernier bouton
                                   const cleanedContent = message.content
-                                    .replace(/### Langue[\s\S]*?\[button:[\w]+\][^\[]+\[\/button\]([\s\S]*?\[button:[\w]+\][^\[]+\[\/button\]){0,2}/g, '')
-                                    .replace(/### Langue[\s\S]*$/g, '')
+                                    .replace(/### (?:Langue|Language)[\s\S]*?\[button:[\w]+\][^\[]+\[\/button\]([\s\S]*?\[button:[\w]+\][^\[]+\[\/button\]){0,2}/g, '')
+                                    .replace(/### (?:Langue|Language)[\s\S]*$/g, '')
                                     .trim();
                                   
                                   return (
@@ -1854,7 +1902,11 @@ export function TicketsClient({
                                       img: ({ src, alt, ...props }: any) => renderImage({ src, alt, ...props }),
                                     }}
                                   >
-                                    {processMarkdownContent(message.content)}
+                                    {processMarkdownContent(
+                                      message.type === 'system' 
+                                        ? processSystemMessage(message.content)
+                                        : message.content
+                                    )}
                                   </ReactMarkdown>
                                 );
                               })()}
@@ -1901,19 +1953,26 @@ export function TicketsClient({
                         <MessageCircleCodeIcon className="h-4 w-4" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="cheat">Cheat</SelectItem>
-                        <SelectItem value="account">Compte</SelectItem>
-                        <SelectItem value="language">Langue</SelectItem>
+                        <SelectItem value="cheat">{t("cheat")}</SelectItem>
+                        <SelectItem value="account">{t("account")}</SelectItem>
+                        <SelectItem value="language">{t("language.title")}</SelectItem>
                       </SelectContent>
                     </Select>
                   )}
-                  <Button type="submit" disabled={isSending || !newMessage.trim()} className="flex-shrink-0" size="icon">
-                    {isSending ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <SendIcon className="h-4 w-4" />
-                    )}
-                  </Button>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button type="submit" disabled={isSending || !newMessage.trim()} className="flex-shrink-0" size="icon">
+                        {isSending ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <SendIcon className="h-4 w-4" />
+                        )}
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p>{t("send")}</p>
+                    </TooltipContent>
+                  </Tooltip>
                 </form>
               </div>
 
@@ -2066,14 +2125,21 @@ export function TicketsClient({
                 <CardTitle className="text-xs font-semibold">{t("userInfo")}</CardTitle>
                 {/* Bouton d'édition uniquement pour le client */}
                 {isClient && !isEditingUserInfo && (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-6 w-6"
-                    onClick={() => setIsEditingUserInfo(true)}
-                  >
-                    <Pencil className="h-3 w-3" />
-                  </Button>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-6 w-6"
+                        onClick={() => setIsEditingUserInfo(true)}
+                      >
+                        <Pencil className="h-3 w-3" />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p>{t("edit")}</p>
+                    </TooltipContent>
+                  </Tooltip>
                 )}
                 {isClient && isEditingUserInfo && (
                   <div className="flex gap-1">
@@ -2320,7 +2386,10 @@ export function TicketsClient({
                   <div className="space-y-4">
                     <div className="bg-muted/50 p-4 rounded-md border">
                       <p className="text-sm text-muted-foreground">
-                        Un message sera envoyé avec 3 boutons permettant au client de sélectionner sa langue préférée : Français, English, ou Autre.
+                        {t("languageMessageInfo")
+                          .replace("{{french}}", t("language.french"))
+                          .replace("{{english}}", t("language.english"))
+                          .replace("{{other}}", t("language.other"))}
                       </p>
                     </div>
                   </div>

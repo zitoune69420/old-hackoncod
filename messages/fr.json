@@ -1190,12 +1190,17 @@
     "noData": "N/A",
     "explanations": "Explications",
     "chooseLanguage": "Choisissez votre langue préférée",
+    "languageLabel": "Langue",
+    "languageMessageInfo": "Un message sera envoyé avec 3 boutons permettant au client de sélectionner sa langue préférée : {{french}}, {{english}}, ou {{other}}.",
     "language": {
+      "title": "Langue",
       "french": "Français",
       "english": "Anglais",
       "other": "Autre"
     },
-    "languageSet": "Langue définie sur {{language}}"
+    "languageSet": "Langue définie sur {{language}}",
+    "cheat": "Cheat",
+    "account": "Compte"
   },
   "adminShop": {
     "cheats": {

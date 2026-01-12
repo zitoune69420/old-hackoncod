@@ -1183,12 +1183,17 @@
     "noData": "N/A",
     "explanations": "Explanations",
     "chooseLanguage": "Choose your preferred language",
+    "languageLabel": "Language",
+    "languageMessageInfo": "A message will be sent with 3 buttons allowing the client to select their preferred language: {{french}}, {{english}}, or {{other}}.",
     "language": {
+      "title": "Language",
       "french": "French",
       "english": "English",
       "other": "Other"
     },
-    "languageSet": "Language set to {{language}}"
+    "languageSet": "Language set to {{language}}",
+    "cheat": "Cheat",
+    "account": "Account"
   },
   "adminShop": {
     "cheats": {

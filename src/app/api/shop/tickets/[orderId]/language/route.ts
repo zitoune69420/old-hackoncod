@@ -91,14 +91,9 @@ export async function PATCH(
     }
 
     // Créer un message système pour indiquer le changement de langue
-    const languageNames: Record<string, string> = {
-      french: 'Français',
-      english: 'English',
-      other: 'Autre'
-    };
-    
-    const languageName = languageNames[language] || language;
-    const systemMessage = `Langue définie sur ${languageName}`;
+    // Le message sera traduit côté client lors de l'affichage
+    // Format spécial: [LANGUAGE_SET:language_key] qui sera remplacé par le client
+    const systemMessage = `[LANGUAGE_SET:${language}]`;
     
     try {
       await createTicketMessage(orderId, 'system', systemMessage);
