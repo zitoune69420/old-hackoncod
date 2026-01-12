@@ -78,7 +78,7 @@ export function PaymentClient({ order }: PaymentClientProps) {
             {isProcessing ? 'Traitement du paiement...' : 'Payer maintenant'}
           </Button>
           <p className="text-sm text-muted-foreground text-center">
-            En cliquant sur "Payer maintenant", vous confirmez votre achat.
+            En cliquant sur &quot;Payer maintenant&quot;, vous confirmez votre achat.
           </p>
         </CardContent>
       </Card>

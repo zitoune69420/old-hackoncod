@@ -64,7 +64,7 @@ export async function Tickets({ searchParams }: TicketsProps) {
         <div className="space-y-6">
           <div className="text-center py-12">
             <p className="text-muted-foreground">
-              Vous n'avez pas accès à ce ticket.
+              Vous n&apos;avez pas accès à ce ticket.
             </p>
           </div>
         </div>

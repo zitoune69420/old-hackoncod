@@ -20,8 +20,18 @@ export function ProductDetailClient({ product, productType, userId }: ProductDet
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
   
+  // Fonction helper pour obtenir le prix selon le type de produit
+  const getProductPrice = (): number => {
+    if (productType === 'account' && 'price' in product) {
+      return product.price;
+    } else if ((productType === 'cheat' || productType === 'service') && 'prices' in product && product.prices && product.prices.length > 0) {
+      return Math.min(...product.prices.map(p => p.price));
+    }
+    return 0;
+  };
+  
   // Form data selon le type de produit
-  const getInitialFormData = () => {
+  const getInitialFormData = (): { game_id?: string; platform?: string; service_type?: string; details?: string; account_type?: string; notes: string } => {
     if (productType === 'cheat') {
       return { game_id: '', platform: '', notes: '' };
     } else if (productType === 'service') {
@@ -32,7 +42,7 @@ export function ProductDetailClient({ product, productType, userId }: ProductDet
     return { notes: '' };
   };
   
-  const [formData, setFormData] = useState(getInitialFormData());
+  const [formData, setFormData] = useState<{ game_id?: string; platform?: string; service_type?: string; details?: string; account_type?: string; notes: string }>(getInitialFormData());
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -53,7 +63,7 @@ export function ProductDetailClient({ product, productType, userId }: ProductDet
         body: JSON.stringify({
           productId: product.id,
           productType,
-          price: product.price,
+          price: getProductPrice(),
           preOrderData: formData,
         }),
       });
@@ -88,7 +98,7 @@ export function ProductDetailClient({ product, productType, userId }: ProductDet
           <CardContent className="space-y-4">
             <div>
               <Label>Prix</Label>
-              <p className="text-2xl font-bold">{product.price}€</p>
+              <p className="text-2xl font-bold">{getProductPrice()}€</p>
             </div>
             <div>
               <Label>Type</Label>

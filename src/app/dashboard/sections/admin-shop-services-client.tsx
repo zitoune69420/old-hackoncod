@@ -852,7 +852,7 @@ export const AdminShopServicesClient: React.FC<AdminShopServicesClientProps> = (
                     className="mt-0.5"
                   />
                   <Label htmlFor="confirm-delete-file" className="text-sm cursor-pointer">
-                    Confirmer la suppression de l'ancien fichier
+                    Confirmer la suppression de l&apos;ancien fichier
                   </Label>
                 </div>
               )}

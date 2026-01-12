@@ -1224,3 +1224,94 @@ export async function deleteShopReview(id: string): Promise<void> {
   }
 }
 
+// ===== FONCTIONS PRIX COMPTES =====
+
+export async function getAccountPrices(accountId: string): Promise<ServicePrice[]> {
+  try {
+    const supabase = getSupabaseClient();
+    const { data, error } = await supabase
+      .from('shop_account_prices')
+      .select('*')
+      .eq('account_id', accountId)
+      .eq('is_active', true)
+      .order('created_at', { ascending: true });
+    
+    if (error) return [];
+    return (data || []) as ServicePrice[];
+  } catch (error) {
+    return [];
+  }
+}
+
+export async function getAllAccountPrices(accountId: string): Promise<ServicePrice[]> {
+  try {
+    const supabase = getSupabaseClient();
+    const { data, error } = await supabase
+      .from('shop_account_prices')
+      .select('*')
+      .eq('account_id', accountId)
+      .order('created_at', { ascending: true });
+    
+    if (error) return [];
+    return (data || []) as ServicePrice[];
+  } catch (error) {
+    return [];
+  }
+}
+
+export async function createAccountPrice(price: { account_id: string; label: string; price: number; currency: string; is_active: boolean }): Promise<string> {
+  try {
+    const supabase = getSupabaseClient();
+    const { data, error } = await supabase
+      .from('shop_account_prices')
+      .insert({
+        account_id: price.account_id,
+        label: price.label,
+        price: price.price,
+        currency: price.currency,
+        is_active: price.is_active,
+      })
+      .select('id')
+      .single();
+    
+    if (error || !data) throw error;
+    return data.id;
+  } catch (error) {
+    throw error;
+  }
+}
+
+export async function updateAccountPrice(id: string, price: Partial<Omit<ServicePrice, 'id' | 'created_at'>>): Promise<void> {
+  try {
+    const supabase = getSupabaseClient();
+    const updateData: any = {};
+    
+    if (price.label !== undefined) updateData.label = price.label;
+    if (price.price !== undefined) updateData.price = price.price;
+    if (price.currency !== undefined) updateData.currency = price.currency;
+    if (price.is_active !== undefined) updateData.is_active = price.is_active;
+    
+    const { error } = await supabase
+      .from('shop_account_prices')
+      .update(updateData)
+      .eq('id', id);
+    
+    if (error) throw error;
+  } catch (error) {
+    throw error;
+  }
+}
+
+export async function deleteAccountPrice(id: string): Promise<void> {
+  try {
+    const supabase = getSupabaseClient();
+    const { error } = await supabase
+      .from('shop_account_prices')
+      .delete()
+      .eq('id', id);
+    
+    if (error) throw error;
+  } catch (error) {
+    throw error;
+  }
+}

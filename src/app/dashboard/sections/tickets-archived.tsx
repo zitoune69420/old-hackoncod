@@ -42,7 +42,7 @@ export async function TicketsArchived({ searchParams }: TicketsArchivedProps) {
       <div className="space-y-6">
         <div className="text-center py-12">
           <p className="text-muted-foreground">
-            Vous n'avez pas accès aux tickets archivés.
+            Vous n&apos;avez pas accès aux tickets archivés.
           </p>
         </div>
       </div>
@@ -77,7 +77,7 @@ export async function TicketsArchived({ searchParams }: TicketsArchivedProps) {
         <div className="space-y-6">
           <div className="text-center py-12">
             <p className="text-muted-foreground">
-              Ce ticket n'est pas archivé.
+              Ce ticket n&apos;est pas archivé.
             </p>
           </div>
         </div>

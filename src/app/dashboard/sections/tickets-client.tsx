@@ -1053,7 +1053,7 @@ export function TicketsClient({
     if (!src || !isValidUrl(src)) {
       return (
         <span className="block my-2 text-xs text-muted-foreground italic">
-          URL d'image invalide
+          URL d&apos;image invalide
         </span>
       );
     }
@@ -2281,12 +2281,12 @@ export function TicketsClient({
           <DialogHeader>
             <DialogTitle>Confirmer la suppression</DialogTitle>
             <DialogDescription>
-              Cette action est irréversible. Pour confirmer, veuillez entrer le nom d'utilisateur exact du client.
+              Cette action est irréversible. Pour confirmer, veuillez entrer le nom d&apos;utilisateur exact du client.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div className="space-y-2">
-              <Label htmlFor="delete-username">Nom d'utilisateur</Label>
+              <Label htmlFor="delete-username">Nom d&apos;utilisateur</Label>
               <Input
                 id="delete-username"
                 value={deleteUsername}
