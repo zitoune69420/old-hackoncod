@@ -263,6 +263,8 @@ export const AdminShopAccountsClient: React.FC<AdminShopAccountsClientProps> = (
         price: 0,
         currency: 'EUR',
         requires_chat: false,
+        revolut: null,
+        paypal: null,
       });
       setImageFile(null);
       setImagePreview(null);
