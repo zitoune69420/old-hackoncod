@@ -151,7 +151,7 @@ export async function AppSidebar({
                 {userId && <NavMain items={staticData.navShop} />}
                 
                 {/* Contenu dynamique chargé de manière asynchrone */}
-                <SidebarContentClient userId={userId} initialData={staticData} />
+                <SidebarContentClient userId={userId || null} initialData={staticData} />
             </SidebarContent>
             <SidebarFooter>
                 <NavSecondary items={staticData.navSecondary} />
