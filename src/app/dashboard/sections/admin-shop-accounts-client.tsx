@@ -145,6 +145,7 @@ export const AdminShopAccountsClient: React.FC<AdminShopAccountsClientProps> = (
     requires_chat: false,
     revolut: null,
     paypal: null,
+    created_by: null,
   });
 
   const [imageFile, setImageFile] = useState<File | null>(null);
@@ -265,6 +266,7 @@ export const AdminShopAccountsClient: React.FC<AdminShopAccountsClientProps> = (
         requires_chat: false,
         revolut: null,
         paypal: null,
+        created_by: null,
       });
       setImageFile(null);
       setImagePreview(null);
@@ -387,7 +389,8 @@ export const AdminShopAccountsClient: React.FC<AdminShopAccountsClientProps> = (
       currency: account.currency || 'EUR',
       requires_chat: account.requires_chat,
       revolut: account.revolut,
-      paypal: account.paypal,
+      paypal: account.paypal, 
+      created_by: account.created_by,
     });
     
     // Réinitialiser l'image

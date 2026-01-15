@@ -210,6 +210,7 @@ export const AdminShopServicesClient: React.FC<AdminShopServicesClientProps> = (
     requires_chat: false,
     revolut: null,
     paypal: null,
+    created_by: null,
   });
 
   const [imageFile, setImageFile] = useState<File | null>(null);
@@ -352,6 +353,7 @@ export const AdminShopServicesClient: React.FC<AdminShopServicesClientProps> = (
         requires_chat: false,
         revolut: null,
         paypal: null,
+        created_by: null,
       });
       setImageFile(null);
       setImagePreview(null);
@@ -488,6 +490,7 @@ export const AdminShopServicesClient: React.FC<AdminShopServicesClientProps> = (
       requires_chat: service.requires_chat,
       revolut: service.revolut,
       paypal: service.paypal,
+      created_by: service.created_by,
     });
     
     // Charger les prix existants

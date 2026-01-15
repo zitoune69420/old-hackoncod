@@ -164,6 +164,7 @@ export const AdminShopCheatsClient: React.FC<AdminShopCheatsClientProps> = ({ se
     is_active: true,
     revolut: null,
     paypal: null,
+    created_by: null,
   });
   
   const [imageFile, setImageFile] = useState<File | null>(null);
@@ -318,6 +319,7 @@ export const AdminShopCheatsClient: React.FC<AdminShopCheatsClientProps> = ({ se
         is_active: true,
         revolut: null,
         paypal: null,
+        created_by: null,
       });
       setImageFile(null);
       setImagePreview(null);
@@ -463,6 +465,7 @@ export const AdminShopCheatsClient: React.FC<AdminShopCheatsClientProps> = ({ se
       is_active: cheat.is_active,
       revolut: cheat.revolut,
       paypal: cheat.paypal,
+      created_by: cheat.created_by,
     });
     
     // Réinitialiser l'image
