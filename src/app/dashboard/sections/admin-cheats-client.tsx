@@ -97,6 +97,14 @@ const deleteCheat = async (id: string, csrfToken: string | null) => {
 import React, { useState, useMemo, useCallback, useEffect } from "react";
 import { Cheat } from "@/types/cheat";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { useCsrfToken } from "@/hooks/use-csrf";
 import { useDeleteWithRollback } from "@/hooks/use-delete-with-rollback";
 import {
@@ -134,15 +142,15 @@ import { CheatsTable } from "@/components/server/blocks/cheats-table";
 
 interface AdminCheatsClientProps {
   session: any;
-  initialCheats: Cheat[];
 }
 
-export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, initialCheats }) => {
+export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session }) => {
   const t = useTranslations("adminCheats");
   const { token: csrfToken } = useCsrfToken();
   const { deleteWithRollback } = useDeleteWithRollback<Cheat>();
-  const [cheats, setCheats] = useState<Cheat[]>(initialCheats);
-  const [loading, setLoading] = useState(false);
+  const [cheats, setCheats] = useState<Cheat[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [isInitialLoad, setIsInitialLoad] = useState(true);
   const [isLoadingAdd, setIsLoadingAdd] = useState(false);
   const [isLoadingEdit, setIsLoadingEdit] = useState(false);
   const [selectedCheat, setSelectedCheat] = useState<Cheat | null>(null);
@@ -221,12 +229,56 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
     }
   }, []);
 
+  // Charger les cheats de manière asynchrone
+  const loadCheats = useCallback(async () => {
+    setLoading(true);
+    setIsInitialLoad(true);
+    try {
+      const response = await getAllCheats();
+      
+      // Charger les données progressivement
+      if (response.length > 0) {
+        // Afficher les premières données immédiatement
+        const firstBatch = response.slice(0, 5);
+        setCheats(firstBatch);
+        setIsInitialLoad(false);
+        
+        // Charger le reste progressivement
+        if (response.length > 5) {
+          const remainingCheats = response.slice(5);
+          remainingCheats.forEach((cheat: Cheat, index: number) => {
+            setTimeout(() => {
+              setCheats(prev => {
+                if (prev.find(c => c.id === cheat.id)) return prev;
+                return [...prev, cheat];
+              });
+            }, (index + 1) * 30);
+          });
+        }
+      } else {
+        setCheats([]);
+        setIsInitialLoad(false);
+      }
+    } catch (error) {
+      setCheats([]);
+      setIsInitialLoad(false);
+      toast.error(t("toasts.errorLoading"));
+    } finally {
+      setLoading(false);
+    }
+  }, [t]);
+
   // Charger la liste des jeux au montage
   useEffect(() => {
     loadGames();
   }, [loadGames]);
 
-  // Charger les titres des jeux quand les cheats changent
+  // Charger les cheats au montage
+  useEffect(() => {
+    loadCheats();
+  }, [loadCheats]);
+
+  // Charger les titres des jeux quand les cheats changent (progressivement)
   useEffect(() => {
     const gameIds = [
       ...new Set(
@@ -236,7 +288,12 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
       ),
     ];
     if (gameIds.length > 0) {
-      loadGameTitles(gameIds);
+      // Charger les titres progressivement
+      gameIds.forEach((gameId, index) => {
+        setTimeout(() => {
+          loadGameTitles([gameId]);
+        }, index * 50);
+      });
     }
   }, [cheats, loadGameTitles]);
 
@@ -359,8 +416,7 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
         handleClose();
         
         // Recharger la liste complète des cheats
-        const response = await getAllCheats();
-        setCheats(response);
+        await loadCheats();
         
         // Recharger les titres des jeux depuis la liste complète des jeux
         // Les titres sont déjà chargés dans loadGames, mais on s'assure qu'ils sont à jour
@@ -409,26 +465,21 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
         handleEditClose();
         
         // Recharger la liste complète des cheats
-        const response = await getAllCheats();
-        setCheats(response);
+        await loadCheats();
         
         // Recharger TOUS les titres des jeux (pas seulement ceux des cheats mis à jour)
         // Utiliser la liste complète des jeux depuis games state
         if (games.length > 0) {
           const allGameIds = games.map(g => g.id);
-          await loadGameTitles(allGameIds);
+          // Charger progressivement
+          allGameIds.forEach((gameId, index) => {
+            setTimeout(() => {
+              loadGameTitles([gameId]);
+            }, index * 50);
+          });
         } else {
-          // Si games n'est pas encore chargé, charger les titres depuis les cheats
-          const gameIds = [
-            ...new Set(
-              (response as Cheat[])
-                .map((cheat) => cheat.game_id)
-                .filter((id): id is string => typeof id === "string" && Boolean(id))
-            ),
-          ];
-          if (gameIds.length > 0) {
-            await loadGameTitles(gameIds);
-          }
+          // Si games n'est pas encore chargé, recharger les jeux
+          await loadGames();
         }
       } catch (error) {
         toast.error(t("toasts.errorUpdating"));
@@ -717,20 +768,48 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
             </DialogContent>
           </Dialog>
           
-          {loading ? (
-            <div className="mt-6 space-y-4">
-              {[...Array(5)].map((_, index) => (
-                <div key={index} className="flex gap-4 items-center">
-                  <Skeleton className="h-4 w-[20%]" />
-                  <Skeleton className="h-4 w-[140%]" />
-                  <Skeleton className="h-4 w-[140%]" />
-                  <Skeleton className="h-4 w-full" />
-                  <Skeleton className="h-4 w-full" />
-                  <Skeleton className="h-4 w-[80%]" />
-                  <Skeleton className="h-4 w-[80%]" />
-                  <Skeleton className="h-4 w-full" />
-                </div>
-              ))}
+          {/* Tableau avec en-têtes statiques - affiché immédiatement */}
+          {loading && isInitialLoad ? (
+            <div className="mt-6">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>{t("tableHeaders.id")}</TableHead>
+                    <TableHead>{t("tableHeaders.name")}</TableHead>
+                    <TableHead>{t("tableHeaders.mode")}</TableHead>
+                    <TableHead>{t("tableHeaders.extension")}</TableHead>
+                    <TableHead>{t("tableHeaders.game")}</TableHead>
+                    <TableHead>{t("tableHeaders.crack")}</TableHead>
+                    <TableHead>{t("tableHeaders.client")}</TableHead>
+                    <TableHead>{t("tableHeaders.vip")}</TableHead>
+                    <TableHead>{t("tableHeaders.semiVip")}</TableHead>
+                    <TableHead>{t("tableHeaders.link")}</TableHead>
+                    <TableHead>{t("tableHeaders.actions")}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {Array.from({ length: 5 }).map((_, index) => (
+                    <TableRow key={`skeleton-${index}`}>
+                      <TableCell><Skeleton className="h-4 w-16" /></TableCell>
+                      <TableCell><Skeleton className="h-4 w-32" /></TableCell>
+                      <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+                      <TableCell><Skeleton className="h-4 w-16" /></TableCell>
+                      <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+                      <TableCell><Skeleton className="h-4 w-8" /></TableCell>
+                      <TableCell><Skeleton className="h-4 w-8" /></TableCell>
+                      <TableCell><Skeleton className="h-4 w-8" /></TableCell>
+                      <TableCell><Skeleton className="h-4 w-8" /></TableCell>
+                      <TableCell><Skeleton className="h-4 w-16" /></TableCell>
+                      <TableCell>
+                        <div className="flex gap-2">
+                          <Skeleton className="h-4 w-4" />
+                          <Skeleton className="h-4 w-4" />
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
             </div>
           ) : (
             <>
@@ -743,7 +822,7 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session, i
                 onDelete={handleDelete}
                 gameTitles={gameTitles}
               />
-              {totalPages > 1 && (
+              {!isInitialLoad && totalPages > 1 && (
                 <Pagination className="mt-4">
                   <PaginationContent>
                     <PaginationItem>

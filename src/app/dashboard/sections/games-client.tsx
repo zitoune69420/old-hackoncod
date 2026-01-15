@@ -202,6 +202,7 @@ export function GamesClient({ userRoles, session }: GamesClientProps) {
   const t = useTranslations("games");
   const [allGames, setAllGames] = useState<Game[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isInitialLoad, setIsInitialLoad] = useState(true);
   const [isFromCache, setIsFromCache] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [sortField, setSortField] = useState<SortField>("id");
@@ -217,12 +218,30 @@ export function GamesClient({ userRoles, session }: GamesClientProps) {
   const loadGames = useCallback(async () => {
     try {
       setIsLoading(true);
+      setIsInitialLoad(true);
       
       // Vérifier le cache d'abord
       const cachedData = getCachedData();
       if (cachedData && cachedData.length > 0) {
-        setAllGames(cachedData);
+        // Afficher les premières données immédiatement depuis le cache
+        const firstBatch = cachedData.slice(0, 5);
+        setAllGames(firstBatch);
         setIsFromCache(true);
+        setIsInitialLoad(false);
+        
+        // Charger le reste progressivement depuis le cache
+        if (cachedData.length > 5) {
+          const remainingGames = cachedData.slice(5);
+          remainingGames.forEach((game: Game, index: number) => {
+            setTimeout(() => {
+              setAllGames(prev => {
+                // Éviter les doublons
+                if (prev.find(g => g.id === game.id)) return prev;
+                return [...prev, game];
+              });
+            }, (index + 1) * 30); // Délai progressif de 30ms par élément
+          });
+        }
         setIsLoading(false);
         return;
       }
@@ -242,18 +261,44 @@ export function GamesClient({ userRoles, session }: GamesClientProps) {
       const data = await response.json();
       
       if (data.games && Array.isArray(data.games)) {
-        setAllGames(data.games);
+        // Charger les données progressivement
+        if (data.games.length > 0) {
+          // Afficher les premières données immédiatement
+          const firstBatch = data.games.slice(0, 5);
+          setAllGames(firstBatch);
+          setIsInitialLoad(false);
+          
+          // Charger le reste progressivement
+          if (data.games.length > 5) {
+            const remainingGames = data.games.slice(5);
+            remainingGames.forEach((game: Game, index: number) => {
+              setTimeout(() => {
+                setAllGames(prev => {
+                  // Éviter les doublons
+                  if (prev.find(g => g.id === game.id)) return prev;
+                  return [...prev, game];
+                });
+              }, (index + 1) * 30); // Délai progressif de 30ms par élément
+            });
+          }
+        } else {
+          setAllGames([]);
+          setIsInitialLoad(false);
+        }
+        
         setCachedData(data.games);
         setIsFromCache(false);
         const gamesLoadedText = t("toasts.gamesLoaded");
         toast.success(`${data.games.length} ${gamesLoadedText}`);
       } else {
         setAllGames([]);
+        setIsInitialLoad(false);
         toast.error(t("toasts.noGamesData"));
       }
     } catch (error) {
       toast.error(t("toasts.errorLoading"));
       setAllGames([]);
+      setIsInitialLoad(false);
     } finally {
       setIsLoading(false);
     }
@@ -314,7 +359,9 @@ export function GamesClient({ userRoles, session }: GamesClientProps) {
   const handleRefresh = useCallback(() => {
     clearCache();
     setAllGames([]);
+    setCurrentPage(1);
     setIsFromCache(false);
+    setIsInitialLoad(true);
     loadGames();
   }, [clearCache, loadGames]);
 
@@ -347,157 +394,147 @@ export function GamesClient({ userRoles, session }: GamesClientProps) {
     }
   };
 
-  if (isLoading) {
-    return (
-      <div className="space-y-6">
+  // Afficher la structure statique immédiatement, même pendant le chargement
+  const showSkeletons = isLoading && isInitialLoad;
+
+  return (
+    <div className="space-y-6">
+      {/* Structure statique affichée immédiatement */}
+      <div className="flex items-center gap-3">
         <SearchAndFilters 
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
           onRefresh={handleRefresh}
         />
-        
-        <Table>
-          <TableHeader>
-          <TableRow>
-            <TableHead>{t("tableHeaders.id")}</TableHead>
-            <TableHead>{t("tableHeaders.title")}</TableHead>
-            <TableHead>{t("tableHeaders.description")}</TableHead>
-            <TableHead>{t("tableHeaders.action")}</TableHead>
-          </TableRow>
-          </TableHeader>
-          <TableBody>
-            {Array.from({ length: 3 }).map((_, i) => (
-              <TableRow key={i}>
-                <TableCell><Skeleton className="h-4 w-8" /></TableCell>
-                <TableCell><Skeleton className="h-4 w-32" /></TableCell>
-                <TableCell><Skeleton className="h-4 w-48" /></TableCell>
-                <TableCell><Skeleton className="h-8 w-24" /></TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+        <Button
+          variant="outline"
+          onClick={handleSuggestClick}
+          className="flex items-center gap-2 whitespace-nowrap"
+        >
+          <Lightbulb className="h-4 w-4" />
+          {t("suggestGame")}
+        </Button>
       </div>
-    );
-  }
 
-  return (
-    <div className="space-y-6">
-        <div className="flex items-center gap-3">
-          <SearchAndFilters 
-            searchQuery={searchQuery}
-            onSearchChange={setSearchQuery}
-            onRefresh={handleRefresh}
-          />
-          <Button
-            variant="outline"
-            onClick={handleSuggestClick}
-            className="flex items-center gap-2 whitespace-nowrap"
-          >
-            <Lightbulb className="h-4 w-4" />
-            {t("suggestGame")}
-          </Button>
-        </div>
+      <SuggestDialog
+        open={showSuggestDialog}
+        onOpenChange={setShowSuggestDialog}
+        type="game"
+        onSubmit={handleSubmitSuggestion}
+      />
 
-        <SuggestDialog
-          open={showSuggestDialog}
-          onOpenChange={setShowSuggestDialog}
-          type="game"
-          onSubmit={handleSubmitSuggestion}
-        />
+      <LoginDialog
+        open={showLoginDialog}
+        onOpenChange={setShowLoginDialog}
+      />
 
-        <LoginDialog
-          open={showLoginDialog}
-          onOpenChange={setShowLoginDialog}
-        />
-
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>
-                  <div
-                    onClick={() => handleSort("title")}
-                    className="flex items-center gap-1 cursor-pointer hover:text-primary"
-                  >
-                    {t("tableHeaders.title")}
-                    <ArrowUpDownIcon className="h-4 w-4" />
+      {/* Tableau avec en-têtes statiques - affiché immédiatement */}
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>
+              <div
+                onClick={() => handleSort("title")}
+                className="flex items-center gap-1 cursor-pointer hover:text-primary"
+              >
+                {t("tableHeaders.title")}
+                <ArrowUpDownIcon className="h-4 w-4" />
+              </div>
+            </TableHead>
+            <TableHead>
+              <div
+                className="flex items-center gap-1 cursor-pointer hover:text-primary"
+              >
+                {t("tableHeaders.description")}
+                <ArrowUpDownIcon className="h-4 w-4" />
+              </div>
+            </TableHead>
+            <TableHead className="px-20">{t("tableHeaders.action")}</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {showSkeletons ? (
+            // Skeletons pendant le chargement initial
+            Array.from({ length: 5 }).map((_, i) => (
+              <TableRow key={`skeleton-${i}`}>
+                <TableCell><Skeleton className="h-4 w-48" /></TableCell>
+                <TableCell><Skeleton className="h-4 w-64" /></TableCell>
+                <TableCell>
+                  <div className="flex gap-2 justify-center">
+                    <Skeleton className="h-8 w-20" />
+                    <Skeleton className="h-8 w-24" />
                   </div>
-                </TableHead>
-                <TableHead>
-                  <div
-                    className="flex items-center gap-1 cursor-pointer hover:text-primary"
-                  >
-                    {t("tableHeaders.description")}
-                    <ArrowUpDownIcon className="h-4 w-4" />
-                  </div>
-                </TableHead>
-                <TableHead className="px-20">{t("tableHeaders.action")}</TableHead>
+                </TableCell>
               </TableRow>
-            </TableHeader>
-            <TableBody>
-              {processedGames.paginated.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={5} className="text-center py-8">
-                    <div className="flex flex-col items-center gap-2">
-                      <Gamepad2 className="h-8 w-8 text-muted-foreground" />
-                      <p className="text-muted-foreground">{t("noGamesFound")}</p>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ) : (
-                processedGames.paginated.map((game) => (
-                  <TableRow key={game.id}>
-                    <TableCell className="font-medium">{game.title}</TableCell>
-                    <TableCell className="max-w-xs truncate text-sm text-muted-foreground">
-                      {game.description || '-'}
-                    </TableCell>
-                    <TableCell className="justify-center">
-                      <div className="flex gap-2 justify-center">
-                        {game.steam && (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => window.open(game.steam ?? '', '_blank')}
-                            className="flex items-center gap-2"
-                          >
-                            <Download className="h-4 w-4" />
-                            {t("steam")}
-                          </Button>
-                        )}
-                        {game.link && (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => window.open(game.link ?? '', '_blank')}
-                            className="flex items-center gap-2"
-                          >
-                            <Download className="h-4 w-4" />
-                            {t("download")}
-                          </Button>
-                        )}
-                        {game.client && (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => window.open(game.client ?? '', '_blank')}
-                            className="flex items-center gap-2"
-                          >
-                            <Download className="h-4 w-4" />
-                            {t("client")}
-                          </Button>
-                        )}
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        
+            ))
+          ) : processedGames.paginated.length === 0 ? (
+            <TableRow>
+              <TableCell colSpan={3} className="text-center py-8">
+                <div className="flex flex-col items-center gap-2">
+                  <Gamepad2 className="h-8 w-8 text-muted-foreground" />
+                  <p className="text-muted-foreground">{t("noGamesFound")}</p>
+                </div>
+              </TableCell>
+            </TableRow>
+          ) : (
+            // Données chargées progressivement
+            processedGames.paginated.map((game) => (
+              <TableRow key={game.id}>
+                <TableCell className="font-medium">{game.title}</TableCell>
+                <TableCell className="max-w-xs truncate text-sm text-muted-foreground">
+                  {game.description || '-'}
+                </TableCell>
+                <TableCell className="justify-center">
+                  <div className="flex gap-2 justify-center">
+                    {game.steam && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => window.open(game.steam ?? '', '_blank')}
+                        className="flex items-center gap-2"
+                      >
+                        <Download className="h-4 w-4" />
+                        {t("steam")}
+                      </Button>
+                    )}
+                    {game.link && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => window.open(game.link ?? '', '_blank')}
+                        className="flex items-center gap-2"
+                      >
+                        <Download className="h-4 w-4" />
+                        {t("download")}
+                      </Button>
+                    )}
+                    {game.client && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => window.open(game.client ?? '', '_blank')}
+                        className="flex items-center gap-2"
+                      >
+                        <Download className="h-4 w-4" />
+                        {t("client")}
+                      </Button>
+                    )}
+                  </div>
+                </TableCell>
+              </TableRow>
+            ))
+          )}
+        </TableBody>
+      </Table>
+    
+      {/* Pagination - affichée seulement si nécessaire */}
+      {!showSkeletons && processedGames.total > 0 && (
         <GamesPagination 
           currentPage={currentPage}
           totalPages={processedGames.totalPages}
           onPageChange={setCurrentPage}
         />
-      </div>
+      )}
+    </div>
   );
 }

@@ -1,5 +1,4 @@
 import { auth } from '@/auth';
-import { getAllFiles } from '@/lib/database';
 import { hasRole } from '@/lib/roles';
 import { getTranslations } from '@/lib/i18n';
 import { AdminFilesClient } from './admin-files-client';
@@ -24,7 +23,5 @@ export default async function AdminFiles() {
     );
   }
 
-  const files = await getAllFiles();
-
-  return <AdminFilesClient session={session} initialFiles={files} />;
+  return <AdminFilesClient session={session} />;
 }

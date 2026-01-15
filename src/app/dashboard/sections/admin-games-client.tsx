@@ -1,8 +1,16 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useCallback, useEffect } from "react";
 import { Game } from "@/types/game";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { useTranslations } from "@/hooks/use-translations";
 import {
   Dialog,
@@ -82,15 +90,15 @@ const deleteGame = async (id: string, csrfToken: string | null) => {
 
 interface AdminGamesClientProps {
   session: any;
-  initialGames: Game[];
 }
 
-export const AdminGamesClient: React.FC<AdminGamesClientProps> = ({ session, initialGames }) => {
+export const AdminGamesClient: React.FC<AdminGamesClientProps> = ({ session }) => {
   const t = useTranslations("adminGames");
   const { token: csrfToken } = useCsrfToken();
   const { deleteWithRollback } = useDeleteWithRollback<Game>();
-  const [games, setGames] = useState<Game[]>(initialGames);
-  const [loading, setLoading] = useState(false);
+  const [games, setGames] = useState<Game[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [isInitialLoad, setIsInitialLoad] = useState(true);
   const [selectedGame, setSelectedGame] = useState<Game | null>(null);
   const [isAddGameOpen, setIsAddGameOpen] = useState<boolean>(false);
   const [isEditGameOpen, setIsEditGameOpen] = useState<boolean>(false);
@@ -109,6 +117,50 @@ export const AdminGamesClient: React.FC<AdminGamesClientProps> = ({ session, ini
     client: null,
     displayed: true,
   });
+
+  // Charger les games de manière asynchrone
+  const loadGames = useCallback(async () => {
+    setLoading(true);
+    setIsInitialLoad(true);
+    try {
+      const response = await getAllGames();
+      
+      // Charger les données progressivement
+      if (response.length > 0) {
+        // Afficher les premières données immédiatement
+        const firstBatch = response.slice(0, 5);
+        setGames(firstBatch);
+        setIsInitialLoad(false);
+        
+        // Charger le reste progressivement
+        if (response.length > 5) {
+          const remainingGames = response.slice(5);
+          remainingGames.forEach((game: Game, index: number) => {
+            setTimeout(() => {
+              setGames(prev => {
+                if (prev.find(g => g.id === game.id)) return prev;
+                return [...prev, game];
+              });
+            }, (index + 1) * 30);
+          });
+        }
+      } else {
+        setGames([]);
+        setIsInitialLoad(false);
+      }
+    } catch (error) {
+      setGames([]);
+      setIsInitialLoad(false);
+      toast.error(t("toasts.errorLoading"));
+    } finally {
+      setLoading(false);
+    }
+  }, [t]);
+
+  // Charger les games au montage
+  useEffect(() => {
+    loadGames();
+  }, [loadGames]);
 
   const handleDelete = (id: string) => {
     const gameToDelete = games.find((game) => game.id === id);
@@ -169,8 +221,7 @@ export const AdminGamesClient: React.FC<AdminGamesClientProps> = ({ session, ini
         await addGame(game, csrfToken);
         toast.success(t("toasts.gameAdded"));
         handleClose();
-        const response = await getAllGames();
-        setGames(response);
+        await loadGames();
       } catch (error) {
         toast.error(t("toasts.errorAdding"));
       }
@@ -189,8 +240,7 @@ export const AdminGamesClient: React.FC<AdminGamesClientProps> = ({ session, ini
         await updateGame(Number(selectedGame.id), selectedGame, csrfToken);
         toast.success(t("toasts.gameUpdated"));
         handleEditClose();
-        const response = await getAllGames();
-        setGames(response);
+        await loadGames();
       } catch (error) {
         toast.error(t("toasts.errorUpdating"));
       }
@@ -355,20 +405,44 @@ export const AdminGamesClient: React.FC<AdminGamesClientProps> = ({ session, ini
               </div>
             </DialogContent>
           </Dialog>
-          {loading ? (
-            <div className="mt-6 space-y-4">
-              {[...Array(5)].map((_, index) => (
-                <div key={index} className="flex gap-4 items-center">
-                  <Skeleton className="h-4 w-[20%]" />
-                  <Skeleton className="h-4 w-[140%]" />
-                  <Skeleton className="h-4 w-[140%]" />
-                  <Skeleton className="h-4 w-full" />
-                  <Skeleton className="h-4 w-full" />
-                  <Skeleton className="h-4 w-[80%]" />
-                  <Skeleton className="h-4 w-[80%]" />
-                  <Skeleton className="h-4 w-full" />
-                </div>
-              ))}
+          {/* Tableau avec en-têtes statiques - affiché immédiatement */}
+          {loading && isInitialLoad ? (
+            <div className="mt-6">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>{t("tableHeaders.id")}</TableHead>
+                    <TableHead>{t("tableHeaders.title")}</TableHead>
+                    <TableHead>{t("tableHeaders.description")}</TableHead>
+                    <TableHead>{t("tableHeaders.image")}</TableHead>
+                    <TableHead>{t("tableHeaders.displayed")}</TableHead>
+                    <TableHead>{t("tableHeaders.steamLink")}</TableHead>
+                    <TableHead>{t("tableHeaders.downloadLink")}</TableHead>
+                    <TableHead>{t("tableHeaders.clientLink")}</TableHead>
+                    <TableHead>{t("tableHeaders.actions")}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {Array.from({ length: 5 }).map((_, index) => (
+                    <TableRow key={`skeleton-${index}`}>
+                      <TableCell><Skeleton className="h-4 w-16" /></TableCell>
+                      <TableCell><Skeleton className="h-4 w-32" /></TableCell>
+                      <TableCell><Skeleton className="h-4 w-48" /></TableCell>
+                      <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+                      <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+                      <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+                      <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+                      <TableCell><Skeleton className="h-4 w-8" /></TableCell>
+                      <TableCell>
+                        <div className="flex gap-2">
+                          <Skeleton className="h-4 w-4" />
+                          <Skeleton className="h-4 w-4" />
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
             </div>
           ) : (
             <>
@@ -380,7 +454,7 @@ export const AdminGamesClient: React.FC<AdminGamesClientProps> = ({ session, ini
                 onEdit={handleEditOpen}
                 onDelete={handleDelete}
               />
-              {totalPages > 1 && (
+              {!isInitialLoad && totalPages > 1 && (
                 <Pagination className="mt-4">
                   <PaginationContent>
                     <PaginationItem>

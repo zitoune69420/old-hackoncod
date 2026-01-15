@@ -1,8 +1,16 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useCallback, useEffect } from "react";
 import { FileRecord } from "@/types/file";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { useTranslations } from "@/hooks/use-translations";
 import {
   Dialog,
@@ -69,20 +77,64 @@ const uploadFile = async (file: globalThis.File) => {
 
 interface AdminFilesClientProps {
   session: any;
-  initialFiles: FileRecord[];
 }
 
-export const AdminFilesClient: React.FC<AdminFilesClientProps> = ({ session, initialFiles }) => {
+export const AdminFilesClient: React.FC<AdminFilesClientProps> = ({ session }) => {
   const t = useTranslations("adminFiles");
   const { deleteWithRollback } = useDeleteWithRollback<FileRecord>();
-  const [files, setFiles] = useState<FileRecord[]>(initialFiles);
-  const [loading, setLoading] = useState(false);
+  const [files, setFiles] = useState<FileRecord[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [isInitialLoad, setIsInitialLoad] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [sortField, setSortField] = useState<keyof FileRecord>("createdAt");
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
   const [currentPage, setCurrentPage] = useState(1);
   const [isUploadOpen, setIsUploadOpen] = useState(false);
   const itemsPerPage = 10;
+
+  // Charger les files de manière asynchrone
+  const loadFiles = useCallback(async () => {
+    setLoading(true);
+    setIsInitialLoad(true);
+    try {
+      const response = await getAllFiles();
+      
+      // Charger les données progressivement
+      if (response.length > 0) {
+        // Afficher les premières données immédiatement
+        const firstBatch = response.slice(0, 5);
+        setFiles(firstBatch);
+        setIsInitialLoad(false);
+        
+        // Charger le reste progressivement
+        if (response.length > 5) {
+          const remainingFiles = response.slice(5);
+          remainingFiles.forEach((file: FileRecord, index: number) => {
+            setTimeout(() => {
+              setFiles(prev => {
+                if (prev.find(f => f.id === file.id)) return prev;
+                return [...prev, file];
+              });
+            }, (index + 1) * 30);
+          });
+        }
+      } else {
+        setFiles([]);
+        setIsInitialLoad(false);
+      }
+    } catch (error) {
+      setFiles([]);
+      setIsInitialLoad(false);
+      toast.error(t("toasts.errorLoading"));
+    } finally {
+      setLoading(false);
+    }
+  }, [t]);
+
+  // Charger les files au montage
+  useEffect(() => {
+    loadFiles();
+  }, [loadFiles]);
 
   const handleSort = (field: keyof FileRecord) => {
     if (field === sortField) {
@@ -150,8 +202,7 @@ export const AdminFilesClient: React.FC<AdminFilesClientProps> = ({ session, ini
       await uploadFile(file);
       toast.success(t("toasts.fileUploaded"));
       setIsUploadOpen(false);
-      const response = await getAllFiles();
-      setFiles(response);
+      await loadFiles();
     } catch (error) {
       toast.error(t("toasts.errorUploading"));
     }
@@ -220,12 +271,39 @@ export const AdminFilesClient: React.FC<AdminFilesClientProps> = ({ session, ini
             </DialogContent>
           </Dialog>
 
-          {loading ? (
-            <div className="mt-4">
-              <Skeleton className="h-8 w-full mb-4" />
-              {[...Array(5)].map((_, i) => (
-                <Skeleton key={i} className="h-12 w-full mb-2" />
-              ))}
+          {/* Tableau avec en-têtes statiques - affiché immédiatement */}
+          {loading && isInitialLoad ? (
+            <div className="mt-6">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>{t("tableHeaders.id")}</TableHead>
+                    <TableHead>{t("tableHeaders.name")}</TableHead>
+                    <TableHead>{t("tableHeaders.type")}</TableHead>
+                    <TableHead>{t("tableHeaders.size")}</TableHead>
+                    <TableHead>{t("tableHeaders.dateOfCreation")}</TableHead>
+                    <TableHead>{t("tableHeaders.actions")}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {Array.from({ length: 5 }).map((_, index) => (
+                    <TableRow key={`skeleton-${index}`}>
+                      <TableCell><Skeleton className="h-4 w-16" /></TableCell>
+                      <TableCell><Skeleton className="h-4 w-32" /></TableCell>
+                      <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+                      <TableCell><Skeleton className="h-4 w-16" /></TableCell>
+                      <TableCell><Skeleton className="h-4 w-32" /></TableCell>
+                      <TableCell>
+                        <div className="flex gap-2">
+                          <Skeleton className="h-8 w-8" />
+                          <Skeleton className="h-8 w-8" />
+                          <Skeleton className="h-8 w-8" />
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
             </div>
           ) : (
             <div className="mt-6">
@@ -239,7 +317,7 @@ export const AdminFilesClient: React.FC<AdminFilesClientProps> = ({ session, ini
                 onDelete={handleDelete}
               />
 
-              {totalPages > 1 && (
+              {!isInitialLoad && totalPages > 1 && (
                 <div className="mt-4">
                   <Pagination>
                     <PaginationContent>

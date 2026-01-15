@@ -1,12 +1,13 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
 import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
 import { DiscordUser, Vente, ProductsPurchasesClientProps } from "@/types/products-purchases";
@@ -16,67 +17,96 @@ export function ProductsPurchasesClient({ session }: ProductsPurchasesClientProp
 	const t = useTranslations("purchases");
 	const [ventes, setVentes] = useState<Vente[]>([]);
 	const [loading, setLoading] = useState(true);
+	const [isInitialLoad, setIsInitialLoad] = useState(true);
 	const [openInfoDialog, setOpenInfoDialog] = useState(false);
 	const [selectedVente, setSelectedVente] = useState<Vente | null>(null);
+	const [loadingDiscordInfo, setLoadingDiscordInfo] = useState<Set<string>>(new Set());
+
+	// Charger les informations Discord progressivement pour une vente
+	const loadDiscordInfoForVente = useCallback(async (vente: Vente) => {
+		if (loadingDiscordInfo.has(vente.id)) return;
+		
+		setLoadingDiscordInfo(prev => new Set(prev).add(vente.id));
+		
+		try {
+			// Récupérer les infos Discord
+			const [sellerInfo, buyerInfo] = await Promise.all([
+				populateDiscordInfo(vente.selled_by),
+				vente.buy_by ? populateDiscordInfo(vente.buy_by) : null
+			]);
+
+			// Mettre à jour la vente avec les infos Discord
+			setVentes(prev => prev.map(v => 
+				v.id === vente.id 
+					? { ...v, sellerInfo: sellerInfo || undefined, buyerInfo: buyerInfo || undefined }
+					: v
+			));
+		} catch (error) {
+			console.error(`Error loading Discord info for vente ${vente.id}:`, error);
+		} finally {
+			setLoadingDiscordInfo(prev => {
+				const next = new Set(prev);
+				next.delete(vente.id);
+				return next;
+			});
+		}
+	}, [loadingDiscordInfo]);
 
 	useEffect(() => {
-		if (!session?.user?.id) return;
+		if (!session?.user?.id) {
+			setLoading(false);
+			setIsInitialLoad(false);
+			return;
+		}
 
 		const fetchPurchases = async () => {
 			try {
+				setLoading(true);
+				setIsInitialLoad(true);
+				
 				const response = await fetch(`https://api-hackoncod.vercel.app/api/ventes/buyer/${session.user.id}`);
 				if (!response.ok) throw new Error("Erreur de chargement");
 				const data = await response.json();
 
-				// Populate les informations Discord ET les détails complets pour chaque vente
-				const populatedVentes = await Promise.all(
-					data.map(async (vente: Vente) => {
-						try {
-							// Récupérer les infos Discord
-							const [sellerInfo, buyerInfo] = await Promise.all([
-								populateDiscordInfo(vente.selled_by),
-								vente.buy_by ? populateDiscordInfo(vente.buy_by) : null
-							]);
-
-							// Récupérer les détails complets de la vente
-							const venteDetailsResponse = await fetch(`https://api-hackoncod.vercel.app/api/ventes/${vente.id}`);
-							let venteDetails = vente;
-							
-							if (venteDetailsResponse.ok) {
-								const detailsData = await venteDetailsResponse.json();
-								venteDetails = {
-									...vente,
-									...detailsData,
-									sellerInfo: sellerInfo || undefined,
-									buyerInfo: buyerInfo || undefined
-								};
-							} else {
-								// Si pas de détails, utiliser les infos de base
-								venteDetails = {
-									...vente,
-									sellerInfo: sellerInfo || undefined,
-									buyerInfo: buyerInfo || undefined
-								};
-							}
-
-							return venteDetails;
-
-						} catch (error) {
-							return vente;
-						}
-					})
-				);
-
-				setVentes(populatedVentes);
+				// Afficher les premières ventes immédiatement
+				if (data.length > 0) {
+					const firstBatch = data.slice(0, 5);
+					setVentes(firstBatch);
+					setIsInitialLoad(false);
+					
+					// Charger le reste progressivement
+					if (data.length > 5) {
+						const remainingVentes = data.slice(5);
+						remainingVentes.forEach((vente: Vente, index: number) => {
+							setTimeout(() => {
+								setVentes(prev => {
+									if (prev.find(v => v.id === vente.id)) return prev;
+									return [...prev, vente];
+								});
+							}, (index + 1) * 50);
+						});
+					}
+					
+					// Charger les informations Discord progressivement pour chaque vente
+					data.forEach((vente: Vente, index: number) => {
+						setTimeout(() => {
+							loadDiscordInfoForVente(vente);
+						}, index * 100); // Délai progressif pour éviter de surcharger
+					});
+				} else {
+					setVentes([]);
+					setIsInitialLoad(false);
+				}
 			} catch (error) {
 				toast.error(t("toasts.errorLoading"));
+				setIsInitialLoad(false);
 			} finally {
 				setLoading(false);
 			}
 		};
 
 		fetchPurchases();
-	}, [session?.user?.id]);
+	}, [session?.user?.id, loadDiscordInfoForVente, t]);
 
 	const populateDiscordInfo = async (userId: string): Promise<DiscordUser | null> => {
 		try {
@@ -103,33 +133,72 @@ export function ProductsPurchasesClient({ session }: ProductsPurchasesClientProp
 		}
 	};
 
-	const openInfo = (vente: Vente) => {
-		setSelectedVente(vente);
+	const openInfo = async (vente: Vente) => {
+		// Charger les détails complets si pas déjà chargés
+		if (!vente.compte && !vente.cheat) {
+			try {
+				const venteDetailsResponse = await fetch(`https://api-hackoncod.vercel.app/api/ventes/${vente.id}`);
+				if (venteDetailsResponse.ok) {
+					const detailsData = await venteDetailsResponse.json();
+					setVentes(prev => prev.map(v => 
+						v.id === vente.id ? { ...v, ...detailsData } : v
+					));
+					setSelectedVente({ ...vente, ...detailsData });
+				} else {
+					setSelectedVente(vente);
+				}
+			} catch (error) {
+				setSelectedVente(vente);
+			}
+		} else {
+			setSelectedVente(vente);
+		}
 		setOpenInfoDialog(true);
 	};
 
-	if (loading) {
-		return (
-			<div className="space-y-6">
-				<div className="animate-pulse space-y-4">
-					<div className="h-8 dark:bg-neutral-700 bg-neutral-200 rounded w-1/4"></div>
-					<div className="space-y-2">
-						<div className="h-4 dark:bg-neutral-700 bg-neutral-200 rounded"></div>
-						<div className="h-4 dark:bg-neutral-700 bg-neutral-200 rounded w-5/6"></div>
-					</div>
-				</div>
-			</div>
-		);
-	}
+	// Afficher la structure statique immédiatement, même pendant le chargement
+	const showSkeletons = loading && isInitialLoad;
 
 	return (
 		<div className="space-y-6">
+			{/* Structure statique affichée immédiatement */}
 			<Card className="bg-neutral-100 border-neutral-200 dark:bg-neutral-900 dark:border-neutral-800/50">
 				<CardHeader>
 					<CardTitle>{t("listTitle")}</CardTitle>
 				</CardHeader>
 				<CardContent>
-					{ventes.length === 0 ? (
+					{showSkeletons ? (
+						<Table>
+							<TableHeader>
+								<TableRow>
+									<TableHead>{t("tableHeaders.id")}</TableHead>
+									<TableHead>{t("tableHeaders.title")}</TableHead>
+									<TableHead>{t("tableHeaders.type")}</TableHead>
+									<TableHead>{t("tableHeaders.price")}</TableHead>
+									<TableHead>{t("tableHeaders.seller")}</TableHead>
+									<TableHead>{t("tableHeaders.buyer")}</TableHead>
+									<TableHead>{t("tableHeaders.date")}</TableHead>
+									<TableHead>{t("tableHeaders.status")}</TableHead>
+									<TableHead className="text-right">{t("tableHeaders.actions")}</TableHead>
+								</TableRow>
+							</TableHeader>
+							<TableBody>
+								{Array.from({ length: 5 }).map((_, i) => (
+									<TableRow key={`skeleton-${i}`}>
+										<TableCell><Skeleton className="h-4 w-12" /></TableCell>
+										<TableCell><Skeleton className="h-4 w-32" /></TableCell>
+										<TableCell><Skeleton className="h-5 w-16" /></TableCell>
+										<TableCell><Skeleton className="h-4 w-16" /></TableCell>
+										<TableCell><Skeleton className="h-4 w-24" /></TableCell>
+										<TableCell><Skeleton className="h-4 w-24" /></TableCell>
+										<TableCell><Skeleton className="h-4 w-20" /></TableCell>
+										<TableCell><Skeleton className="h-5 w-16" /></TableCell>
+										<TableCell className="text-right"><Skeleton className="h-8 w-8 ml-auto" /></TableCell>
+									</TableRow>
+								))}
+							</TableBody>
+						</Table>
+					) : ventes.length === 0 ? (
 						<div className="text-center py-8">
 							<p className="text-muted-foreground">{t("noPurchases")}</p>
 						</div>
@@ -171,7 +240,12 @@ export function ProductsPurchasesClient({ session }: ProductsPurchasesClientProp
 											<span className="font-bold text-green-500">{vente.price}€</span>
 										</TableCell>
 										<TableCell>
-											{vente.sellerInfo ? (
+											{loadingDiscordInfo.has(vente.id) ? (
+												<div className="flex items-center gap-2">
+													<Skeleton className="w-6 h-6 rounded-full" />
+													<Skeleton className="h-4 w-20" />
+												</div>
+											) : vente.sellerInfo ? (
 												<div className="flex items-center gap-2">
 													{vente.sellerInfo.avatar && (
 														<img
@@ -191,7 +265,12 @@ export function ProductsPurchasesClient({ session }: ProductsPurchasesClientProp
 											)}
 										</TableCell>
 										<TableCell>
-											{vente.buyerInfo ? (
+											{loadingDiscordInfo.has(vente.id) ? (
+												<div className="flex items-center gap-2">
+													<Skeleton className="w-6 h-6 rounded-full" />
+													<Skeleton className="h-4 w-20" />
+												</div>
+											) : vente.buyerInfo ? (
 												<div className="flex items-center gap-2">
 													{vente.buyerInfo.avatar && (
 														<img

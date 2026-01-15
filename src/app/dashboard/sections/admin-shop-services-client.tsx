@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo, useEffect, useCallback } from "react";
 import { ShopService } from "@/types/shop";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCsrfToken } from "@/hooks/use-csrf";
@@ -112,15 +112,23 @@ const deleteShopService = async (id: string, csrfToken: string) => {
 
 interface AdminShopServicesClientProps {
   session: any;
-  initialServices: ShopService[];
 }
 
-export const AdminShopServicesClient: React.FC<AdminShopServicesClientProps> = ({ session, initialServices }) => {
+// Fonction pour récupérer tous les services
+const getAllShopServices = async () => {
+  const response = await fetch('/api/admin/shop/services');
+  if (!response.ok) throw new Error('Failed to fetch services');
+  const data = await response.json();
+  return data.services || [];
+};
+
+export const AdminShopServicesClient: React.FC<AdminShopServicesClientProps> = ({ session }) => {
   const { token: csrfToken, loading: csrfLoading } = useCsrfToken();
   const { deleteWithRollback } = useDeleteWithRollback<ShopService>();
   const t = useTranslations("adminShop.services");
-  const [services, setServices] = useState<ShopService[]>(initialServices);
-  const [loading, setLoading] = useState(false);
+  const [services, setServices] = useState<ShopService[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [isInitialLoad, setIsInitialLoad] = useState(true);
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [selectedService, setSelectedService] = useState<ShopService | null>(null);
@@ -128,6 +136,50 @@ export const AdminShopServicesClient: React.FC<AdminShopServicesClientProps> = (
   const [currentPage, setCurrentPage] = useState(1);
   const [games, setGames] = useState<{ id: string; title: string }[]>([]);
   const itemsPerPage = 10;
+
+  // Charger les services de manière asynchrone
+  const loadServices = useCallback(async () => {
+    setLoading(true);
+    setIsInitialLoad(true);
+    try {
+      const response = await getAllShopServices();
+      
+      // Charger les données progressivement
+      if (response.length > 0) {
+        // Afficher les premières données immédiatement
+        const firstBatch = response.slice(0, 5);
+        setServices(firstBatch);
+        setIsInitialLoad(false);
+        
+        // Charger le reste progressivement
+        if (response.length > 5) {
+          const remainingServices = response.slice(5);
+          remainingServices.forEach((service: ShopService, index: number) => {
+            setTimeout(() => {
+              setServices(prev => {
+                if (prev.find(s => s.id === service.id)) return prev;
+                return [...prev, service];
+              });
+            }, (index + 1) * 30);
+          });
+        }
+      } else {
+        setServices([]);
+        setIsInitialLoad(false);
+      }
+    } catch (error) {
+      setServices([]);
+      setIsInitialLoad(false);
+      toast.error(t("errorLoading") || "Erreur lors du chargement des services");
+    } finally {
+      setLoading(false);
+    }
+  }, [t]);
+
+  // Charger les services au montage
+  useEffect(() => {
+    loadServices();
+  }, [loadServices]);
 
   // Charger la liste des jeux depuis l'API
   useEffect(() => {
@@ -305,9 +357,7 @@ export const AdminShopServicesClient: React.FC<AdminShopServicesClientProps> = (
       setImagePreview(null);
       setCustomPrices([]);
       // Recharger la liste
-      const listResponse = await fetch('/api/admin/shop/services');
-      const listData = await listResponse.json();
-      setServices(listData.services || []);
+      await loadServices();
     } catch (error: any) {
       toast.error(error.message || t("errorAdding") || "Erreur lors de l'ajout");
     } finally {
@@ -414,9 +464,7 @@ export const AdminShopServicesClient: React.FC<AdminShopServicesClientProps> = (
       setConfirmDeleteOldFile(false);
       setCustomPrices([]);
       // Recharger la liste
-      const response = await fetch('/api/admin/shop/services');
-      const data = await response.json();
-      setServices(data.services || []);
+      await loadServices();
     } catch (error: any) {
       toast.error(error.message || "Erreur lors de la modification");
     } finally {
@@ -752,24 +800,46 @@ export const AdminShopServicesClient: React.FC<AdminShopServicesClientProps> = (
         />
       </div>
 
-      {loading && !paginatedServices.length ? (
-        <Skeleton className="h-96" />
-      ) : (
-        <>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Slug</TableHead>
-                <TableHead>Nom</TableHead>
-                <TableHead>Prix personnalisés</TableHead>
-                <TableHead>Type livraison</TableHead>
-                <TableHead>Délai</TableHead>
-                <TableHead>{t("tableHeaders.active")}</TableHead>
-                <TableHead>Actions</TableHead>
+      {/* Tableau avec en-têtes statiques - affiché immédiatement */}
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Slug</TableHead>
+            <TableHead>Nom</TableHead>
+            <TableHead>Prix personnalisés</TableHead>
+            <TableHead>Type livraison</TableHead>
+            <TableHead>Délai</TableHead>
+            <TableHead>{t("tableHeaders.active")}</TableHead>
+            <TableHead>Actions</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {loading && isInitialLoad ? (
+            // Skeletons pendant le chargement initial
+            Array.from({ length: 5 }).map((_, index) => (
+              <TableRow key={`skeleton-${index}`}>
+                <TableCell><Skeleton className="h-4 w-32" /></TableCell>
+                <TableCell><Skeleton className="h-4 w-32" /></TableCell>
+                <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+                <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+                <TableCell><Skeleton className="h-4 w-16" /></TableCell>
+                <TableCell><Skeleton className="h-4 w-12" /></TableCell>
+                <TableCell>
+                  <div className="flex gap-2">
+                    <Skeleton className="h-8 w-20" />
+                    <Skeleton className="h-8 w-20" />
+                  </div>
+                </TableCell>
               </TableRow>
-            </TableHeader>
-            <TableBody>
-              {paginatedServices.map((service) => (
+            ))
+          ) : paginatedServices.length === 0 ? (
+            <TableRow>
+              <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
+                Aucun service trouvé
+              </TableCell>
+            </TableRow>
+          ) : (
+            paginatedServices.map((service) => (
                 <TableRow key={service.id}>
                   <TableCell>{service.slug}</TableCell>
                   <TableCell>{service.name}</TableCell>
@@ -784,41 +854,40 @@ export const AdminShopServicesClient: React.FC<AdminShopServicesClientProps> = (
                     </div>
                   </TableCell>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              ))
+          )}
+        </TableBody>
+      </Table>
 
-            {totalPages > 1 && (
-              <Pagination>
-                <PaginationContent>
-                  <PaginationItem>
-                    <PaginationPrevious
-                      onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
-                      className={currentPage === 1 ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
-                    />
-                  </PaginationItem>
-                  {[...Array(totalPages)].map((_, i) => (
-                    <PaginationItem key={i + 1}>
-                      <PaginationLink
-                        onClick={() => setCurrentPage(i + 1)}
-                        isActive={currentPage === i + 1}
-                        className="cursor-pointer"
-                      >
-                        {i + 1}
-                      </PaginationLink>
-                    </PaginationItem>
-                  ))}
-                  <PaginationItem>
-                    <PaginationNext
-                      onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
-                      className={currentPage === totalPages ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
-                    />
-                  </PaginationItem>
-                </PaginationContent>
-              </Pagination>
-            )}
-          </>
-        )}
+      {!isInitialLoad && totalPages > 1 && (
+        <Pagination className="mt-4">
+          <PaginationContent>
+            <PaginationItem>
+              <PaginationPrevious
+                onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
+                className={currentPage === 1 ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
+              />
+            </PaginationItem>
+            {[...Array(totalPages)].map((_, i) => (
+              <PaginationItem key={i + 1}>
+                <PaginationLink
+                  onClick={() => setCurrentPage(i + 1)}
+                  isActive={currentPage === i + 1}
+                  className="cursor-pointer"
+                >
+                  {i + 1}
+                </PaginationLink>
+              </PaginationItem>
+            ))}
+            <PaginationItem>
+              <PaginationNext
+                onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
+                className={currentPage === totalPages ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
+              />
+            </PaginationItem>
+          </PaginationContent>
+        </Pagination>
+      )}
       </div>
 
       <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>

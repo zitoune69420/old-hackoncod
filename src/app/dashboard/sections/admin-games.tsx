@@ -1,5 +1,4 @@
 import { auth } from '@/auth';
-import { getAllGames } from '@/lib/database';
 import { hasRole } from '@/lib/roles';
 import { getTranslations } from '@/lib/i18n';
 import { AdminGamesClient } from './admin-games-client';
@@ -24,7 +23,5 @@ export default async function AdminGames() {
     );
   }
 
-  const games = await getAllGames();
-
-  return <AdminGamesClient session={session} initialGames={games} />;
+  return <AdminGamesClient session={session} />;
 }

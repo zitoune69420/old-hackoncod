@@ -1,5 +1,4 @@
 import { auth } from '@/auth';
-import { getSpecialUsers } from '@/lib/database';
 import { hasRole } from '@/lib/roles';
 import { getTranslations } from '@/lib/i18n';
 import { AdminBlacklistClient } from './admin-blacklist-client';
@@ -24,7 +23,5 @@ export default async function AdminBlacklist() {
     );
   }
 
-  const specialUsers = await getSpecialUsers();
-
-  return <AdminBlacklistClient session={session} initialUsers={specialUsers} />;
+  return <AdminBlacklistClient session={session} />;
 }

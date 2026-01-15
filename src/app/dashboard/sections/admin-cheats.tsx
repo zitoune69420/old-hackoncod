@@ -1,5 +1,4 @@
 import { auth } from '@/auth';
-import { getAllCheats } from '@/lib/database';
 import { hasRole } from '@/lib/roles';
 import { getTranslations } from '@/lib/i18n';
 import { AdminCheatsClient } from './admin-cheats-client';
@@ -23,8 +22,6 @@ export default async function AdminCheats() {
       </div>
     );
   }
-
-  const cheats = await getAllCheats();
   
-  return <AdminCheatsClient session={session} initialCheats={cheats} />;
+  return <AdminCheatsClient session={session} />;
 }

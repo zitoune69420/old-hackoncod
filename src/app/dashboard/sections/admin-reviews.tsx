@@ -1,5 +1,4 @@
 import { auth } from '@/auth';
-import { getReviews } from '@/lib/database';
 import { hasRole } from '@/lib/roles';
 import { getTranslations } from '@/lib/i18n';
 import { AdminReviewsClient } from './admin-reviews-client';
@@ -24,7 +23,5 @@ export default async function AdminReviews() {
     );
   }
 
-  const reviews = await getReviews();
-
-  return <AdminReviewsClient session={session} initialReviews={reviews} />;
+  return <AdminReviewsClient session={session} />;
 }

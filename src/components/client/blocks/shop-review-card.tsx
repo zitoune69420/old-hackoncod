@@ -87,7 +87,7 @@ export function ShopReviewCard({ review }: ShopReviewCardProps) {
       <CardHeader>
         <div className="flex items-center justify-between mb-1">
           <h2 className="text-sm font-semibold truncate">
-            {username || review.user_id || "Utilisateur"}
+            {username || review.user_id || "Anonyme"}
           </h2>
           <Badge variant="outline">
             {productTypeLabels[review.product_type] || review.product_type}

@@ -1,5 +1,4 @@
 import { auth } from '@/auth';
-import { getAllShopServices } from '@/lib/database-shop';
 import { hasRole } from '@/lib/roles';
 import { DISCORD_ROLES } from '@/lib/config/roles';
 import { AdminShopServicesClient } from './admin-shop-services-client';
@@ -21,8 +20,6 @@ export default async function AdminShopServices() {
     );
   }
 
-  const services = await getAllShopServices();
-
-  return <AdminShopServicesClient session={session} initialServices={services} />;
+  return <AdminShopServicesClient session={session} />;
 }
 

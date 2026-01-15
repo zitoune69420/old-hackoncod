@@ -22,6 +22,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Loader2 } from "lucide-react";
+import { useTranslations } from "@/hooks/use-translations";
 
 // Complete list of Call of Duty games (sorted alphabetically)
 const ALL_CALL_OF_DUTY_GAMES = [
@@ -63,6 +64,7 @@ interface SuggestDialogProps {
 }
 
 export function SuggestDialog({ open, onOpenChange, type, onSubmit, games }: SuggestDialogProps) {
+  const t = useTranslations("cheats.suggestDialog");
   const [suggestion, setSuggestion] = useState("");
   const [selectedGame, setSelectedGame] = useState<string>("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -105,12 +107,12 @@ export function SuggestDialog({ open, onOpenChange, type, onSubmit, games }: Sug
 
   const handleSubmit = async () => {
     if (!suggestion.trim()) {
-      toast.error("Please enter a suggestion");
+      toast.error(t("errorEnterSuggestion"));
       return;
     }
 
     if (type === "cheat" && !selectedGame) {
-      toast.error("Please select a game");
+      toast.error(t("errorSelectGame"));
       return;
     }
 
@@ -126,9 +128,9 @@ export function SuggestDialog({ open, onOpenChange, type, onSubmit, games }: Sug
       setRequestGameAddition(false);
       setGameExistsInDb(null);
       onOpenChange(false);
-      toast.success("Suggestion sent successfully!");
+      toast.success(t("success"));
     } catch (error) {
-      toast.error("Error sending suggestion");
+      toast.error(t("error"));
     } finally {
       setIsSubmitting(false);
     }
@@ -149,19 +151,19 @@ export function SuggestDialog({ open, onOpenChange, type, onSubmit, games }: Sug
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
           <DialogTitle>
-            Suggest a {type === "game" ? "game" : "cheat"}
+            {type === "game" ? t("titleGame") : t("titleCheat")}
           </DialogTitle>
           <DialogDescription>
-            Share your suggestion with us. We will review your request and add it if it meets our criteria.
+            {t("description")}
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-4 py-4">
           {type === "cheat" && (
             <div className="grid gap-2">
-              <Label htmlFor="game">Game</Label>
+              <Label htmlFor="game">{t("gameLabel")}</Label>
               <Select value={selectedGame} onValueChange={setSelectedGame} disabled={isSubmitting || isCheckingGame}>
                 <SelectTrigger id="game" className="w-full">
-                  <SelectValue placeholder="Select a Call of Duty game..." />
+                  <SelectValue placeholder={t("gamePlaceholder")} />
                 </SelectTrigger>
                 <SelectContent className="max-h-[400px] overflow-y-auto">
                   {ALL_CALL_OF_DUTY_GAMES.map((game) => (
@@ -174,7 +176,7 @@ export function SuggestDialog({ open, onOpenChange, type, onSubmit, games }: Sug
               {isCheckingGame && (
                 <p className="text-sm text-muted-foreground flex items-center gap-2">
                   <Loader2 className="h-3 w-3 animate-spin" />
-                  Checking if game exists...
+                  {t("checkingGame")}
                 </p>
               )}
               {!isCheckingGame && gameExistsInDb === false && (
@@ -190,11 +192,11 @@ export function SuggestDialog({ open, onOpenChange, type, onSubmit, games }: Sug
                       htmlFor="request-game"
                       className="text-sm font-normal cursor-pointer"
                     >
-                      Request game addition
+                      {t("requestGameAddition")}
                     </Label>
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    This game is not in our database. Check this box to also request adding it.
+                    {t("requestGameAdditionDescription")}
                   </p>
                 </div>
               )}
@@ -202,7 +204,7 @@ export function SuggestDialog({ open, onOpenChange, type, onSubmit, games }: Sug
           )}
           <div className="grid gap-2">
             <Label htmlFor="suggestion">
-              Your {type === "game" ? "game" : "cheat"} suggestion
+              {type === "game" ? t("suggestionLabelGame") : t("suggestionLabelCheat")}
             </Label>
             <Textarea
               id="suggestion"
@@ -210,8 +212,8 @@ export function SuggestDialog({ open, onOpenChange, type, onSubmit, games }: Sug
               onChange={(e) => setSuggestion(e.target.value)}
               placeholder={
                 type === "game"
-                  ? "Ex: Call of Duty: Modern Warfare 4"
-                  : "Ex: A new cheat for Call of Duty: Black Ops with features..."
+                  ? t("gamePlaceholderText")
+                  : t("cheatPlaceholderText")
               }
               rows={5}
               disabled={isSubmitting}
@@ -224,7 +226,7 @@ export function SuggestDialog({ open, onOpenChange, type, onSubmit, games }: Sug
             onClick={handleClose}
             disabled={isSubmitting}
           >
-            Cancel
+            {t("cancel")}
           </Button>
           <Button
             onClick={handleSubmit}
@@ -233,10 +235,10 @@ export function SuggestDialog({ open, onOpenChange, type, onSubmit, games }: Sug
             {isSubmitting ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Sending...
+                {t("sending")}
               </>
             ) : (
-              "Send"
+              t("send")
             )}
           </Button>
         </DialogFooter>

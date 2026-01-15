@@ -1,5 +1,4 @@
 import { auth } from '@/auth';
-import { getVideos } from '@/lib/database';
 import { hasRole } from '@/lib/roles';
 import { getTranslations } from '@/lib/i18n';
 import { AdminVideosClient } from './admin-videos-client';
@@ -24,7 +23,5 @@ export default async function AdminVideos() {
     );
   }
 
-  const videos = await getVideos();
-
-  return <AdminVideosClient session={session} initialVideos={videos} />;
+  return <AdminVideosClient session={session} />;
 }

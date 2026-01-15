@@ -1,9 +1,7 @@
-import { getActiveCheats } from "@/lib/database-shop";
 import { ShopCheatsClient } from "./shop-cheats-client";
 import { auth } from "@/auth";
 
 export async function ShopCheats() {
-  const products = await getActiveCheats();
   const session = await auth();
   
   return (
@@ -14,7 +12,7 @@ export async function ShopCheats() {
           Parcourez notre sélection de cheats disponibles
         </p>
       </div>
-      <ShopCheatsClient products={products} userId={session?.user?.id || null} />
+      <ShopCheatsClient userId={session?.user?.id || null} />
     </div>
   );
 }

@@ -3,15 +3,15 @@
 import { Ticket, Order, TicketMessage } from "@/types/shop";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { getShopImageUrl, cleanExpiredImageCache } from "@/lib/shop-utils";
 import Image from "next/image";
 import { useTranslations } from "@/hooks/use-translations";
+import { Skeleton } from "@/components/ui/skeleton";
 import ReactMarkdown from "react-markdown";
 
 interface TicketsArchivedClientProps {
-  tickets: Ticket[];
   selectedOrderId?: string;
   selectedOrder?: Order;
   selectedMessages?: TicketMessage[];
@@ -32,7 +32,6 @@ const statusVariants: Record<string, "default" | "secondary" | "destructive" | "
 };
 
 export function TicketsArchivedClient({
-  tickets,
   selectedOrderId,
   selectedOrder,
   selectedMessages = [],
@@ -54,94 +53,135 @@ export function TicketsArchivedClient({
     completed: t("status.completed"),
   };
 
+  const [tickets, setTickets] = useState<Ticket[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [isInitialLoad, setIsInitialLoad] = useState(true);
   const [productImageUrl, setProductImageUrl] = useState<string | null>(null);
   const [userAvatars, setUserAvatars] = useState<Record<string, string>>({});
   const [localGameName, setLocalGameName] = useState<string | undefined>(gameName);
   const fetchingAvatars = useRef<Set<string>>(new Set());
 
-  // Récupérer les avatars des autres utilisateurs
-  useEffect(() => {
-    const fetchAvatars = async () => {
-      const uniqueUserIds = new Set<string>();
-      selectedMessages.forEach(msg => {
-        if (msg.sent_by && msg.sent_by !== userId) {
-          uniqueUserIds.add(msg.sent_by);
+  // Charger les tickets archivés de manière asynchrone
+  const loadArchivedTickets = useCallback(async () => {
+    setLoading(true);
+    setIsInitialLoad(true);
+    try {
+      const response = await fetch('/api/shop/tickets/archived');
+      if (!response.ok) {
+        throw new Error('Failed to fetch archived tickets');
+      }
+      const data = await response.json();
+      const archivedTickets: Ticket[] = data.tickets || [];
+      
+      // Charger les données progressivement
+      if (archivedTickets.length > 0) {
+        // Afficher les premières données immédiatement
+        const firstBatch = archivedTickets.slice(0, 5);
+        setTickets(firstBatch);
+        setIsInitialLoad(false);
+        
+        // Charger le reste progressivement
+        if (archivedTickets.length > 5) {
+          const remainingTickets = archivedTickets.slice(5);
+          remainingTickets.forEach((ticket: Ticket, index: number) => {
+            setTimeout(() => {
+              setTickets(prev => {
+                if (prev.find(t => t.order.id === ticket.order.id)) return prev;
+                return [...prev, ticket];
+              });
+            }, (index + 1) * 30);
+          });
         }
-      });
+      } else {
+        setTickets([]);
+        setIsInitialLoad(false);
+      }
+    } catch (error) {
+      setTickets([]);
+      setIsInitialLoad(false);
+      console.error('Error loading archived tickets:', error);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
-      if (uniqueUserIds.size === 0) return;
+  // Charger les tickets au montage
+  useEffect(() => {
+    loadArchivedTickets();
+  }, [loadArchivedTickets]);
 
-      setUserAvatars(prev => {
-        const missingUserIds = Array.from(uniqueUserIds).filter(uid => {
-          return !prev[uid] && !fetchingAvatars.current.has(uid);
-        });
+  // Récupérer les avatars des autres utilisateurs de manière progressive
+  useEffect(() => {
+    if (!selectedMessages || selectedMessages.length === 0) return;
 
-        if (missingUserIds.length === 0) return prev;
+    const uniqueUserIds = new Set<string>();
+    selectedMessages.forEach(msg => {
+      if (msg.sent_by && msg.sent_by !== userId) {
+        uniqueUserIds.add(msg.sent_by);
+      }
+    });
 
-        missingUserIds.forEach(uid => fetchingAvatars.current.add(uid));
+    if (uniqueUserIds.size === 0) return;
 
-        (async () => {
-          const avatarPromises = missingUserIds.map(async (uid) => {
-            try {
-              const response = await fetch(`https://discord-lookup-api-beta-ten.vercel.app/v1/user/${uid}`);
+    const missingUserIds = Array.from(uniqueUserIds).filter(uid => {
+      return !userAvatars[uid] && !fetchingAvatars.current.has(uid);
+    });
 
-              if (!response.ok) {
-                fetchingAvatars.current.delete(uid);
-                return null;
-              }
+    if (missingUserIds.length === 0) return;
 
-              const data = await response.json();
-              let avatarUrl: string | null = null;
-
-              if (typeof data.avatar === 'string' && data.avatar) {
-                avatarUrl = `https://cdn.discordapp.com/avatars/${uid}/${data.avatar}.png`;
-              } else if (data.avatar?.link) {
-                avatarUrl = data.avatar.link;
-              } else if (data.avatar?.id) {
-                avatarUrl = `https://cdn.discordapp.com/avatars/${uid}/${data.avatar.id}.png`;
-              } else if (data.avatar_hash) {
-                avatarUrl = `https://cdn.discordapp.com/avatars/${uid}/${data.avatar_hash}.png`;
-              } else if (data.id) {
-                const discriminator = data.discriminator || '0';
-                const defaultAvatarIndex = parseInt(discriminator) % 5;
-                avatarUrl = `https://cdn.discordapp.com/embed/avatars/${defaultAvatarIndex}.png`;
-              }
-
-              if (avatarUrl) {
-                fetchingAvatars.current.delete(uid);
-                return { userId: uid, avatarUrl };
-              }
-
+    // Charger les avatars progressivement pour éviter les rate limits
+    missingUserIds.forEach((uid, index) => {
+      setTimeout(() => {
+        if (fetchingAvatars.current.has(uid)) return;
+        
+        fetchingAvatars.current.add(uid);
+        
+        fetch(`https://discord-lookup-api-beta-ten.vercel.app/v1/user/${uid}`)
+          .then(response => {
+            if (!response.ok) {
               fetchingAvatars.current.delete(uid);
-            } catch (error) {
-              console.error(`Error fetching avatar for ${uid}:`, error);
+              return null;
+            }
+            return response.json();
+          })
+          .then(data => {
+            if (!data) {
               fetchingAvatars.current.delete(uid);
+              return;
             }
-            return null;
-          });
 
-          const results = await Promise.all(avatarPromises);
-          const newAvatars: Record<string, string> = {};
-          results.forEach(result => {
-            if (result) {
-              newAvatars[result.userId] = result.avatarUrl;
+            let avatarUrl: string | null = null;
+
+            if (typeof data.avatar === 'string' && data.avatar) {
+              avatarUrl = `https://cdn.discordapp.com/avatars/${uid}/${data.avatar}.png`;
+            } else if (data.avatar?.link) {
+              avatarUrl = data.avatar.link;
+            } else if (data.avatar?.id) {
+              avatarUrl = `https://cdn.discordapp.com/avatars/${uid}/${data.avatar.id}.png`;
+            } else if (data.avatar_hash) {
+              avatarUrl = `https://cdn.discordapp.com/avatars/${uid}/${data.avatar_hash}.png`;
+            } else if (data.id) {
+              const discriminator = data.discriminator || '0';
+              const defaultAvatarIndex = parseInt(discriminator) % 5;
+              avatarUrl = `https://cdn.discordapp.com/embed/avatars/${defaultAvatarIndex}.png`;
             }
+
+            if (avatarUrl) {
+              setUserAvatars(prev => ({
+                ...prev,
+                [uid]: avatarUrl!
+              }));
+            }
+
+            fetchingAvatars.current.delete(uid);
+          })
+          .catch(error => {
+            console.error(`Error fetching avatar for ${uid}:`, error);
+            fetchingAvatars.current.delete(uid);
           });
-
-          if (Object.keys(newAvatars).length > 0) {
-            setUserAvatars(prevAvatars => ({
-              ...prevAvatars,
-              ...newAvatars
-            }));
-          }
-        })();
-
-        return prev;
-      });
-    };
-
-    fetchAvatars();
-  }, [selectedMessages, userId]);
+      }, index * 100); // Délai de 100ms entre chaque requête
+    });
+  }, [selectedMessages, userId, userAvatars]);
 
   useEffect(() => {
     cleanExpiredImageCache();
@@ -163,21 +203,36 @@ export function TicketsArchivedClient({
     router.push(`/dashboard?section=tickets-archived-${orderId}`);
   };
 
-  if (tickets.length === 0) {
-    return (
-      <div className="text-center py-12">
-        <p className="text-muted-foreground">
-          Aucun ticket archivé pour le moment.
-        </p>
-      </div>
-    );
-  }
-
   return (
     <div className="grid grid-cols-12 gap-4 min-h-[calc(100vh-200px)]">
       {/* Liste des tickets - gauche (col-6) */}
       <div className="col-span-6 space-y-4 overflow-y-auto pr-2" style={{ maxHeight: 'calc(100vh - 200px)' }}>
-        {tickets.map((ticket) => {
+        {loading && isInitialLoad ? (
+          // Skeletons pendant le chargement initial
+          Array.from({ length: 5 }).map((_, index) => (
+            <Card key={`skeleton-${index}`}>
+              <CardHeader>
+                <div className="flex items-start justify-between">
+                  <div className="space-y-1 flex-1">
+                    <Skeleton className="h-5 w-32" />
+                    <Skeleton className="h-4 w-24" />
+                  </div>
+                  <Skeleton className="h-6 w-20" />
+                </div>
+              </CardHeader>
+              <CardContent>
+                <Skeleton className="h-4 w-24" />
+              </CardContent>
+            </Card>
+          ))
+        ) : tickets.length === 0 ? (
+          <div className="text-center py-12">
+            <p className="text-muted-foreground">
+              Aucun ticket archivé pour le moment.
+            </p>
+          </div>
+        ) : (
+          tickets.map((ticket) => {
           const ticketUsername = ticket.order.user_id === userId
             ? username || 'utilisateur'
             : 'utilisateur';
@@ -221,7 +276,8 @@ export function TicketsArchivedClient({
               </CardContent>
             </Card>
           );
-        })}
+        })
+        )}
       </div>
 
       {/* Preview - droite (col-6) */}

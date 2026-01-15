@@ -973,10 +973,19 @@ export function TicketsClient({
         throw new Error(data.error || 'Erreur lors de la mise à jour de la langue');
       }
 
-      // Obtenir le nom de la langue pour le toast
-      const languageName = language === 'french' ? t("language.french") : language === 'english' ? t("language.english") : t("language.other");
+      // Obtenir le nom de la langue pour le toast (inversé)
+      // Si on sélectionne french, afficher le message en anglais, et vice versa
+      let toastMessage: string;
+      if (language === 'french') {
+        toastMessage = "Language set to English";
+      } else if (language === 'english') {
+        toastMessage = "Langue définie sur Français";
+      } else {
+        const languageName = t("language.other");
+        toastMessage = t("languageSet").replace("{{language}}", languageName);
+      }
       
-      toast.success(t("languageSet").replace("{{language}}", languageName));
+      toast.success(toastMessage);
       
       // Recharger les messages pour afficher le message système automatique
       if (selectedOrderId) {
@@ -1024,10 +1033,28 @@ export function TicketsClient({
     const languageSetMatch = content.match(/\[LANGUAGE_SET:(\w+)\]/); 
     if (languageSetMatch) {
       const languageKey = languageSetMatch[1];
-      const languageName = languageKey === 'french' ? t("language.french") : 
-                          languageKey === 'english' ? t("language.english") : 
-                          t("language.other");
-      return t("languageSet").replace("{{language}}", languageName);
+      
+      // Inverser la langue : si on sélectionne french, afficher en anglais, et vice versa
+      let oppositeLanguageName: string;
+      let oppositeLanguageSetMessage: string;
+      
+      if (languageKey === 'french') {
+        // Si on sélectionne français, afficher le message en anglais
+        oppositeLanguageName = "English";
+        oppositeLanguageSetMessage = "Language set to English";
+      } else if (languageKey === 'english') {
+        // Si on sélectionne anglais, afficher le message en français
+        oppositeLanguageName = "Français";
+        oppositeLanguageSetMessage = "Langue définie sur Français";
+      } else {
+        // Pour "other", utiliser la langue actuelle
+        oppositeLanguageName = languageKey === 'french' ? t("language.french") : 
+                              languageKey === 'english' ? t("language.english") : 
+                              t("language.other");
+        oppositeLanguageSetMessage = t("languageSet").replace("{{language}}", oppositeLanguageName);
+      }
+      
+      return oppositeLanguageSetMessage.replace("{{language}}", oppositeLanguageName);
     }
     
     // Traiter le message d'archivage/désarchivage

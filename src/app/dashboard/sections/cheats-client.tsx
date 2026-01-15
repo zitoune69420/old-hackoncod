@@ -73,12 +73,13 @@ interface CheatsClientProps {
   session: any;
 }
 
-const REPORT_REASONS = [
-  "Malicious file / virus",
-  "Outdated / not working",
-  "Scam / paywall",
-  "Wrong description / game",
-  "Other",
+// Les raisons de report seront traduites dans le composant
+const REPORT_REASONS_KEYS = [
+  "maliciousFile",
+  "outdated",
+  "scam",
+  "wrongDescription",
+  "other",
 ];
 
 // Composant Search and Filters
@@ -255,6 +256,7 @@ function useDebounce<T>(value: T, delay: number): T {
 // Composant principal
 export default function CheatsClient({ games, userRoles, session }: CheatsClientProps) {
   const t = useTranslations("cheats");
+  const tReport = useTranslations("cheats.reportDialog");
   const [selectedGame, setSelectedGame] = useState<string>("");
   const [searchQuery, setSearchQuery] = useState("");
   const [sortField, setSortField] = useState<SortField>("name");
@@ -262,6 +264,7 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
   const [currentPage, setCurrentPage] = useState(1);
   const [allCheats, setAllCheats] = useState<Cheat[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [isInitialLoad, setIsInitialLoad] = useState(true);
   const [showSuggestDialog, setShowSuggestDialog] = useState(false);
   const [showLoginDialog, setShowLoginDialog] = useState(false);
   const [showReportDialog, setShowReportDialog] = useState(false);
@@ -277,27 +280,72 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
   const loadCheats = useCallback(async (game: string) => {
     if (!game) {
       setAllCheats([]);
+      setIsInitialLoad(false);
       return;
     }
 
     // Check cache first
     const cachedData = getCachedCheats(game);
     if (cachedData) {
-      setAllCheats(cachedData);
+      // Afficher les premières données immédiatement depuis le cache
+      const firstBatch = cachedData.slice(0, 5);
+      setAllCheats(firstBatch);
+      setIsInitialLoad(false);
+      
+      // Charger le reste progressivement depuis le cache
+      if (cachedData.length > 5) {
+        const remainingCheats = cachedData.slice(5);
+        remainingCheats.forEach((cheat: Cheat, index: number) => {
+          setTimeout(() => {
+            setAllCheats(prev => {
+              // Éviter les doublons
+              if (prev.find(c => c.id === cheat.id)) return prev;
+              return [...prev, cheat];
+            });
+          }, (index + 1) * 30); // Délai progressif de 30ms par élément
+        });
+      }
       return;
     }
 
     setIsLoading(true);
+    setIsInitialLoad(true);
     try {
       const response = await fetch(`/api/cheats?game=${encodeURIComponent(game)}`);
       if (!response.ok) {
         throw new Error('Failed to fetch cheats');
       }
       const data = await response.json();
-      setAllCheats(data.cheats);
+      
+      // Charger les données progressivement
+      if (data.cheats && data.cheats.length > 0) {
+        // Afficher les premières données immédiatement
+        const firstBatch = data.cheats.slice(0, 5);
+        setAllCheats(firstBatch);
+        setIsInitialLoad(false);
+        
+        // Charger le reste progressivement
+        if (data.cheats.length > 5) {
+          const remainingCheats = data.cheats.slice(5);
+          remainingCheats.forEach((cheat: Cheat, index: number) => {
+            setTimeout(() => {
+              setAllCheats(prev => {
+                // Éviter les doublons
+                if (prev.find(c => c.id === cheat.id)) return prev;
+                return [...prev, cheat];
+              });
+            }, (index + 1) * 30); // Délai progressif de 30ms par élément
+          });
+        }
+      } else {
+        setAllCheats([]);
+        setIsInitialLoad(false);
+      }
+      
       setCachedCheats(game, data.cheats);
     } catch (error) {
       setAllCheats([]);
+      setIsInitialLoad(false);
       toast.error("Error loading cheats");
     } finally {
       setIsLoading(false);
@@ -305,6 +353,10 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
   }, [getCachedCheats, setCachedCheats]);
 
   useEffect(() => {
+    // Réinitialiser l'état lors du changement de jeu
+    setAllCheats([]);
+    setCurrentPage(1);
+    setIsInitialLoad(true);
     loadCheats(selectedGame);
   }, [selectedGame, loadCheats]);
 
@@ -488,7 +540,7 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
 
     if (!reportCheat) return;
     if (!reportReason) {
-      toast.error("Please select a reason");
+      toast.error(tReport("errorSelectReason"));
       return;
     }
 
@@ -515,68 +567,31 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
         if (response.status === 401) {
           setShowReportDialog(false);
           setShowLoginDialog(true);
-          toast.error("Please log in to submit a report");
+          toast.error(tReport("errorLogin"));
           return;
         }
         
         throw new Error(error?.error || "Failed to send report");
       }
 
-      toast.success("Report sent successfully");
+      toast.success(tReport("success"));
       setShowReportDialog(false);
       setReportCheat(null);
       setReportReason("");
       setReportComment("");
     } catch (error) {
-      toast.error("Error sending report");
+      toast.error(tReport("error"));
     } finally {
       setIsReporting(false);
     }
   };
 
-  if (isLoading) {
-    return (
-      <div className="space-y-6">
-        <SearchAndFilters 
-          games={games}
-          selectedGame={selectedGame}
-          onGameChange={setSelectedGame}
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
-          onRefresh={handleRefresh}
-        />
-        
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t("tableHeaders.name")}</TableHead>
-                  <TableHead>{t("tableHeaders.mode")}</TableHead>
-                  <TableHead>{t("tableHeaders.extension")}</TableHead>
-                  <TableHead>{t("tableHeaders.crack")}</TableHead>
-                  <TableHead>{t("tableHeaders.client")}</TableHead>
-                  <TableHead className="text-right">{t("tableHeaders.action")}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {Array.from({ length: 3 }).map((_, i) => (
-                  <TableRow key={i}>
-                    <TableCell><Skeleton className="h-4 w-8" /></TableCell>
-                    <TableCell><Skeleton className="h-4 w-32" /></TableCell>
-                    <TableCell><Skeleton className="h-4 w-16" /></TableCell>
-                    <TableCell><Skeleton className="h-4 w-12" /></TableCell>
-                    <TableCell><Skeleton className="h-4 w-4" /></TableCell>
-                    <TableCell><Skeleton className="h-4 w-4" /></TableCell>
-                    <TableCell className="text-right"><Skeleton className="h-8 w-20 ml-auto" /></TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-        </div>
-    );
-  }
+  // Afficher la structure statique immédiatement, même pendant le chargement
+  const showSkeletons = isLoading && isInitialLoad;
 
   return (
     <div className="space-y-6">
+      {/* Structure statique affichée immédiatement */}
       <div className="flex items-center gap-3">
         <SearchAndFilters 
           games={games}
@@ -629,38 +644,38 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
       >
         <DialogContent className="sm:max-w-[500px]">
           <DialogHeader>
-            <DialogTitle>Report a cheat</DialogTitle>
+            <DialogTitle>{tReport("title")}</DialogTitle>
             <DialogDescription>
-              Select a reason and optionally add details. Your report will be reviewed by the staff.
+              {tReport("description")}
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
             <div className="grid gap-2">
-              <Label htmlFor="reason">Reason</Label>
+              <Label htmlFor="reason">{tReport("reasonLabel")}</Label>
               <Select
                 value={reportReason}
                 onValueChange={setReportReason}
                 disabled={isReporting}
               >
                 <SelectTrigger id="reason">
-                  <SelectValue placeholder="Select a reason..." />
+                  <SelectValue placeholder={tReport("reasonPlaceholder")} />
                 </SelectTrigger>
                 <SelectContent>
-                  {REPORT_REASONS.map((reason) => (
-                    <SelectItem key={reason} value={reason}>
-                      {reason}
+                  {REPORT_REASONS_KEYS.map((reasonKey) => (
+                    <SelectItem key={reasonKey} value={reasonKey}>
+                      {tReport(`reasons.${reasonKey}`)}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="comment">Additional details (optional)</Label>
+              <Label htmlFor="comment">{tReport("commentLabel")}</Label>
               <Textarea
                 id="comment"
                 value={reportComment}
                 onChange={(e) => setReportComment(e.target.value)}
-                placeholder="Describe the issue in more detail..."
+                placeholder={tReport("commentPlaceholder")}
                 rows={4}
                 disabled={isReporting}
               />
@@ -679,136 +694,160 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
               }}
               disabled={isReporting}
             >
-              Cancel
+              {tReport("cancel")}
             </Button>
             <Button
               onClick={handleSubmitReport}
               disabled={!reportReason || isReporting}
             >
-              {isReporting ? "Sending..." : "Send report"}
+              {isReporting ? tReport("sending") : tReport("send")}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
       
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>
-                  <div
-                    onClick={() => handleSort("name")}
-                    className="flex items-center gap-1 cursor-pointer hover:text-primary"
-                  >
-                    {t("tableHeaders.name")}
-                    <ArrowsUpDownIcon className="h-4 w-4" />
+      {/* Tableau avec en-têtes statiques - affiché immédiatement */}
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>
+              <div
+                onClick={() => handleSort("name")}
+                className="flex items-center gap-1 cursor-pointer hover:text-primary"
+              >
+                {t("tableHeaders.name")}
+                <ArrowsUpDownIcon className="h-4 w-4" />
+              </div>
+            </TableHead>
+            <TableHead>
+              <div
+                onClick={() => handleSort("mode")}
+                className="flex items-center gap-1 cursor-pointer hover:text-primary"
+              >
+                {t("tableHeaders.mode")}
+                <ArrowsUpDownIcon className="h-4 w-4" />
+              </div>
+            </TableHead>
+            <TableHead>
+              <div
+                onClick={() => handleSort("extension")}
+                className="flex items-center gap-1 cursor-pointer hover:text-primary"
+              >
+                {t("tableHeaders.extension")}
+                <ArrowsUpDownIcon className="h-4 w-4" />
+              </div>
+            </TableHead>
+            <TableHead>{t("tableHeaders.crack")}</TableHead>
+            <TableHead>{t("tableHeaders.client")}</TableHead>
+            <TableHead>{t("tableHeaders.action")}</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {showSkeletons ? (
+            // Skeletons pendant le chargement initial
+            Array.from({ length: 5 }).map((_, i) => (
+              <TableRow key={`skeleton-${i}`}>
+                <TableCell><Skeleton className="h-4 w-32" /></TableCell>
+                <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+                <TableCell><Skeleton className="h-4 w-16" /></TableCell>
+                <TableCell><Skeleton className="h-4 w-8" /></TableCell>
+                <TableCell><Skeleton className="h-4 w-8" /></TableCell>
+                <TableCell>
+                  <div className="flex gap-2">
+                    <Skeleton className="h-8 w-24" />
+                    <Skeleton className="h-8 w-20" />
                   </div>
-                </TableHead>
-                <TableHead>
-                  <div
-                    onClick={() => handleSort("mode")}
-                    className="flex items-center gap-1 cursor-pointer hover:text-primary"
-                  >
-                    {t("tableHeaders.mode")}
-                    <ArrowsUpDownIcon className="h-4 w-4" />
-                  </div>
-                </TableHead>
-                <TableHead>
-                  <div
-                    onClick={() => handleSort("extension")}
-                    className="flex items-center gap-1 cursor-pointer hover:text-primary"
-                  >
-                    {t("tableHeaders.extension")}
-                    <ArrowsUpDownIcon className="h-4 w-4" />
-                  </div>
-                </TableHead>
-                <TableHead>{t("tableHeaders.crack")}</TableHead>
-                <TableHead>{t("tableHeaders.client")}</TableHead>
-                <TableHead>{t("tableHeaders.action")}</TableHead>
+                </TableCell>
               </TableRow>
-            </TableHeader>
-            <TableBody>
-              {processedCheats.paginated.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={7} className="text-center py-8">
-                    <div className="flex flex-col items-center gap-2">
-                      <Gamepad2 className="h-8 w-8 text-muted-foreground" />
-                      <p className="text-muted-foreground">{t("noCheatsFound")}</p>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ) : (
-                processedCheats.paginated.map((cheat) => (
-                  <TableRow key={cheat.id}>
-                    <TableCell className="font-medium">{cheat.name}</TableCell>
-                    <TableCell>
-                      <Badge variant="outline">{cheat.mode}</Badge>
-                    </TableCell>
-                    <TableCell className="font-mono text-sm">{cheat.extension}</TableCell>
-                    <TableCell>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <div>
-                            {cheat.crack ? (
-                              <CheckIcon className="h-4 w-4 text-green-500" />
-                            ) : (
-                              <XMarkIcon className="h-4 w-4 text-red-500" />
-                            )}
-                          </div>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                          <p>{cheat.crack ? t("tableValues.yes") : t("tableValues.no")}</p>
-                        </TooltipContent>
-                      </Tooltip>
-                    </TableCell>
-                    <TableCell>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <div>
-                            {cheat.client ? (
-                              <CheckIcon className="h-4 w-4 text-green-500" />
-                            ) : (
-                              <XMarkIcon className="h-4 w-4 text-red-500" />
-                            )}
-                          </div>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                          <p>{cheat.client ? t("tableValues.yes") : t("tableValues.no")}</p>
-                        </TooltipContent>
-                      </Tooltip>
-                    </TableCell>
-                    <TableCell>
-                        <div className="flex gap-2">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => handleDownloadClick(cheat)}
-                            className="flex items-center gap-2"
-                          >
-                            <ArrowDownTrayIcon className="h-4 w-4" />
-                            Download
-                          </Button>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => handleReportClick(cheat)}
-                            className="flex items-center gap-2"
-                          >
-                            <ExclamationTriangleIcon className="h-4 w-4" />
-                            Report
-                          </Button>
-                        </div>
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        
+            ))
+          ) : processedCheats.paginated.length === 0 ? (
+            <TableRow>
+              <TableCell colSpan={7} className="text-center py-8">
+                <div className="flex flex-col items-center gap-2">
+                  <Gamepad2 className="h-8 w-8 text-muted-foreground" />
+                  <p className="text-muted-foreground">
+                    {selectedGame ? t("noCheatsFound") : t("selectGameToViewCheats") || "Sélectionnez un jeu pour voir les cheats"}
+                  </p>
+                </div>
+              </TableCell>
+            </TableRow>
+          ) : (
+            // Données chargées progressivement
+            processedCheats.paginated.map((cheat) => (
+              <TableRow key={cheat.id}>
+                <TableCell className="font-medium">{cheat.name}</TableCell>
+                <TableCell>
+                  <Badge variant="outline">{cheat.mode}</Badge>
+                </TableCell>
+                <TableCell className="font-mono text-sm">{cheat.extension}</TableCell>
+                <TableCell>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <div>
+                        {cheat.crack ? (
+                          <CheckIcon className="h-4 w-4 text-green-500" />
+                        ) : (
+                          <XMarkIcon className="h-4 w-4 text-red-500" />
+                        )}
+                      </div>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p>{cheat.crack ? t("tableValues.yes") : t("tableValues.no")}</p>
+                    </TooltipContent>
+                  </Tooltip>
+                </TableCell>
+                <TableCell>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <div>
+                        {cheat.client ? (
+                          <CheckIcon className="h-4 w-4 text-green-500" />
+                        ) : (
+                          <XMarkIcon className="h-4 w-4 text-red-500" />
+                        )}
+                      </div>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p>{cheat.client ? t("tableValues.yes") : t("tableValues.no")}</p>
+                    </TooltipContent>
+                  </Tooltip>
+                </TableCell>
+                <TableCell>
+                  <div className="flex gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleDownloadClick(cheat)}
+                      className="flex items-center gap-2"
+                    >
+                      <ArrowDownTrayIcon className="h-4 w-4" />
+                      {t("download")}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleReportClick(cheat)}
+                      className="flex items-center gap-2"
+                    >
+                      <ExclamationTriangleIcon className="h-4 w-4" />
+                      {t("report")}
+                    </Button>
+                  </div>
+                </TableCell>
+              </TableRow>
+            ))
+          )}
+        </TableBody>
+      </Table>
+      
+      {/* Pagination - affichée seulement si nécessaire */}
+      {!showSkeletons && processedCheats.total > 0 && (
         <CheatsPagination 
           currentPage={currentPage}
           totalPages={totalPages}
           onPageChange={setCurrentPage}
         />
-      </div>
+      )}
+    </div>
   );
 }

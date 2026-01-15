@@ -56,10 +56,7 @@ export async function TicketsArchived({ searchParams }: TicketsArchivedProps) {
     selectedOrderId = section.replace('tickets-archived-', '');
   }
   
-  // Récupérer tous les tickets archivés
-  const tickets = await getUserTickets(session.user.id, true, true);
-  
-  // Si un ticket est sélectionné, récupérer ses détails
+  // Si un ticket est sélectionné, récupérer ses détails (chargement côté serveur pour le preview)
   let selectedOrder = undefined;
   let selectedMessages: any[] = [];
   let selectedGameName: string | undefined = undefined;
@@ -113,7 +110,6 @@ export async function TicketsArchived({ searchParams }: TicketsArchivedProps) {
         </p>
       </div>
       <TicketsArchivedClient 
-        tickets={tickets}
         selectedOrderId={selectedOrderId}
         selectedOrder={selectedOrder}
         selectedMessages={selectedMessages}

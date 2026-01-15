@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState, useCallback } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SmartPagination } from "@/components/ui/smart-pagination";
+import { Skeleton } from "@/components/ui/skeleton";
 import { PlusIcon } from "@heroicons/react/24/outline";
 import { toast } from "sonner";
 import { SpecialUser } from "@/types/special-user";
@@ -42,13 +43,13 @@ let globalDiscordCache = getDiscordCache();
 
 interface AdminBlacklistClientProps {
   session: any;
-  initialUsers: SpecialUser[];
 }
 
-export const AdminBlacklistClient: React.FC<AdminBlacklistClientProps> = ({ session, initialUsers }) => {
+export const AdminBlacklistClient: React.FC<AdminBlacklistClientProps> = ({ session }) => {
   const t = useTranslations("adminBlacklist");
-  const [items, setItems] = useState<SpecialUser[]>(initialUsers);
-  const [loading, setLoading] = useState(false);
+  const [items, setItems] = useState<SpecialUser[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [isInitialLoad, setIsInitialLoad] = useState(true);
   const [openAdd, setOpenAdd] = useState(false);
   const [form, setForm] = useState<SpecialUser>({ discord_id: '', status: 'black', reason: '' });
   const [currentPage, setCurrentPage] = useState(1);
@@ -93,9 +94,10 @@ export const AdminBlacklistClient: React.FC<AdminBlacklistClientProps> = ({ sess
 
   const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-  const fetchList = async () => {
+  const fetchList = useCallback(async () => {
     try {
       setLoading(true);
+      setIsInitialLoad(true);
       
       const resp = await fetch('/api/admin/blacklist');
       if (!resp.ok) {
@@ -109,33 +111,57 @@ export const AdminBlacklistClient: React.FC<AdminBlacklistClientProps> = ({ sess
       if (arr.length === 0) {
         toast.info(t("toasts.noUsers"));
         setItems([]);
+        setIsInitialLoad(false);
+        setLoading(false);
         return;
       }
       
-      // Charger séquentiellement tous les utilisateurs Discord dans le cache global
-      for (const user of arr) {
-        if (!globalDiscordCache[user.discord_id]) {
-          await populateDiscordInfo(user.discord_id);
-          await sleep(100); // Delay between calls
-        }
+      // Afficher les premières données immédiatement
+      const firstBatch = arr.slice(0, 5);
+      setItems(firstBatch.map((user: SpecialUser) => ({
+        ...user,
+        discord_info: globalDiscordCache[user.discord_id] || undefined
+      })));
+      setIsInitialLoad(false);
+      setLoading(false);
+      
+      // Charger le reste progressivement
+      if (arr.length > 5) {
+        const remainingUsers = arr.slice(5);
+        remainingUsers.forEach((user: SpecialUser, index: number) => {
+          setTimeout(() => {
+            setItems(prev => {
+              if (prev.find(u => u.discord_id === user.discord_id)) return prev;
+              return [...prev, {
+                ...user,
+                discord_info: globalDiscordCache[user.discord_id] || undefined
+              }];
+            });
+          }, (index + 1) * 30);
+        });
       }
       
-      // Maintenant que le cache global est plein, créer les utilisateurs avec les infos du cache
-      const populatedUsers: SpecialUser[] = arr.map((user: SpecialUser) => {
-        const discordInfo = globalDiscordCache[user.discord_id];
-        return {
-          ...user,
-          discord_info: discordInfo || undefined
-        };
+      // Charger les infos Discord progressivement pour tous les utilisateurs
+      arr.forEach((user: SpecialUser, index: number) => {
+        if (!globalDiscordCache[user.discord_id]) {
+          setTimeout(async () => {
+            const discordInfo = await populateDiscordInfo(user.discord_id);
+            if (discordInfo) {
+              setItems(prev => prev.map(u => 
+                u.discord_id === user.discord_id 
+                  ? { ...u, discord_info: discordInfo }
+                  : u
+              ));
+            }
+          }, index * 100); // Delay entre les appels Discord
+        }
       });
-      
-      setItems(populatedUsers);
     } catch (e: any) {
       toast.error(t("toasts.errorRetrievingList").replace("{{message}}", e.message));
-    } finally {
+      setIsInitialLoad(false);
       setLoading(false);
     }
-  };
+  }, [t]);
 
   const submitAdd = async () => {
     try {
@@ -157,10 +183,15 @@ export const AdminBlacklistClient: React.FC<AdminBlacklistClientProps> = ({ sess
     }
   };
 
-  // Recharger le cache depuis localStorage au montage
+  // Initialiser le cache et charger les données au montage
   useEffect(() => {
+    // Initialiser le cache Discord avant de charger les données
     globalDiscordCache = getDiscordCache();
-  }, []);
+    
+    // Charger les données
+    fetchList();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // Charger une seule fois au montage
 
   // Effet pour réappliquer le cache Discord quand on revient sur la section ou après refresh
   useEffect(() => {
@@ -211,24 +242,41 @@ export const AdminBlacklistClient: React.FC<AdminBlacklistClientProps> = ({ sess
           <CardTitle>{t("list")}</CardTitle>
         </CardHeader>
         <CardContent>
-          {loading ? (
-            <div className="py-8 text-center text-sm text-muted-foreground">{t("loading")}</div>
-          ) : (
-            <>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{t("tableHeaders.user")}</TableHead>
-                    <TableHead>{t("tableHeaders.username")}</TableHead>
-                    <TableHead>{t("tableHeaders.discordId")}</TableHead>
-                    <TableHead>{t("tableHeaders.status")}</TableHead>
-                    <TableHead>{t("tableHeaders.reason")}</TableHead>
-                    <TableHead>{t("tableHeaders.addedBy")}</TableHead>
-                    <TableHead>{t("tableHeaders.created")}</TableHead>
+          {/* Tableau avec en-têtes statiques - affiché immédiatement */}
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t("tableHeaders.user")}</TableHead>
+                <TableHead>{t("tableHeaders.username")}</TableHead>
+                <TableHead>{t("tableHeaders.discordId")}</TableHead>
+                <TableHead>{t("tableHeaders.status")}</TableHead>
+                <TableHead>{t("tableHeaders.reason")}</TableHead>
+                <TableHead>{t("tableHeaders.addedBy")}</TableHead>
+                <TableHead>{t("tableHeaders.created")}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {loading && isInitialLoad ? (
+                // Skeletons pendant le chargement initial
+                Array.from({ length: 5 }).map((_, index) => (
+                  <TableRow key={`skeleton-${index}`}>
+                    <TableCell><Skeleton className="h-6 w-32" /></TableCell>
+                    <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+                    <TableCell><Skeleton className="h-4 w-32" /></TableCell>
+                    <TableCell><Skeleton className="h-6 w-16" /></TableCell>
+                    <TableCell><Skeleton className="h-4 w-48" /></TableCell>
+                    <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+                    <TableCell><Skeleton className="h-4 w-32" /></TableCell>
                   </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {paginated.map((u) => (
+                ))
+              ) : paginated.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
+                    {t("loading")}
+                  </TableCell>
+                </TableRow>
+              ) : (
+                paginated.map((u) => (
                     <TableRow key={u.discord_id} className="hover:bg-neutral-200 dark:hover:bg-neutral-900/50">
                       <TableCell>
                         {(() => {
@@ -275,16 +323,17 @@ export const AdminBlacklistClient: React.FC<AdminBlacklistClientProps> = ({ sess
                       <TableCell className="font-mono text-xs">{u.added_by || '-'}</TableCell>
                       <TableCell className="whitespace-nowrap">{u.created_at ? new Date(u.created_at).toLocaleString('fr-FR') : '-'}</TableCell>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                  ))
+              )}
+            </TableBody>
+          </Table>
 
-              <SmartPagination
-                currentPage={currentPage}
-                totalPages={totalPages}
-                onPageChange={setCurrentPage}
-              />
-            </>
+          {!isInitialLoad && totalPages > 1 && (
+            <SmartPagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              onPageChange={setCurrentPage}
+            />
           )}
         </CardContent>
       </Card>

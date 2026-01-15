@@ -1,7 +1,7 @@
 "use client";
 
 import { ShopCheat } from "@/types/shop";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -30,9 +30,9 @@ import { Paypal } from "@/components/ui/svgs/paypal";
 import Image from "next/image";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useTranslations } from "@/hooks/use-translations";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface ShopCheatsClientProps {
-  products: ShopCheat[];
   userId: string | null;
 }
 
@@ -62,15 +62,18 @@ const PAYMENT_METHODS = [
   }
 ];
 
-export function ShopCheatsClient({ products, userId }: ShopCheatsClientProps) {
+export function ShopCheatsClient({ userId }: ShopCheatsClientProps) {
   const router = useRouter();
   const t = useTranslations("shop.cheats");
+  const [products, setProducts] = useState<ShopCheat[]>([]);
+  const [isLoadingProducts, setIsLoadingProducts] = useState(true);
   const [selectedProduct, setSelectedProduct] = useState<ShopCheat | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [games, setGames] = useState<{ id: string; title: string }[]>([]);
   const [formData, setFormData] = useState({ game_id: '', platform: '', status: '', currency: 'EUR', notes: '', price_id: '' });
   const [imageUrls, setImageUrls] = useState<Record<string, string>>({});
+  const [loadingImages, setLoadingImages] = useState<Set<string>>(new Set());
   const [currentStep, setCurrentStep] = useState<Step>('preorder');
   const [showProductInfo, setShowProductInfo] = useState(true);
   const [paymentData, setPaymentData] = useState({
@@ -80,6 +83,26 @@ export function ShopCheatsClient({ products, userId }: ShopCheatsClientProps) {
     sender_account: ''
   });
   const [confirmPaymentSent, setConfirmPaymentSent] = useState(false);
+
+  // Charger les produits de manière asynchrone
+  useEffect(() => {
+    const loadProducts = async () => {
+      setIsLoadingProducts(true);
+      try {
+        const response = await fetch('/api/shop/cheats');
+        if (response.ok) {
+          const data = await response.json();
+          setProducts(data.products || []);
+        }
+      } catch (error) {
+        console.error('Error loading products:', error);
+      } finally {
+        setIsLoadingProducts(false);
+      }
+    };
+
+    loadProducts();
+  }, []);
 
   // Charger la liste des jeux depuis l'API
   useEffect(() => {
@@ -102,34 +125,54 @@ export function ShopCheatsClient({ products, userId }: ShopCheatsClientProps) {
     cleanExpiredImageCache();
   }, []);
 
-  // Charger les URLs signées des images
+  // Charger les images progressivement une par une
+  const loadImageForProduct = useCallback(async (productId: string, imagePath: string) => {
+    if (imageUrls[productId] || loadingImages.has(productId)) {
+      return;
+    }
+
+    setLoadingImages(prev => new Set(prev).add(productId));
+    
+    try {
+      const url = await getShopImageUrl(imagePath);
+      if (url) {
+        setImageUrls(prev => ({ ...prev, [productId]: url }));
+      }
+    } catch (error) {
+      console.error(`Error loading image for product ${productId}:`, error);
+    } finally {
+      setLoadingImages(prev => {
+        const next = new Set(prev);
+        next.delete(productId);
+        return next;
+      });
+    }
+  }, [imageUrls, loadingImages]);
+
+  // Charger les images progressivement après que les produits sont chargés
   useEffect(() => {
-    const loadImageUrls = async () => {
-      const urls: Record<string, string> = {};
-      await Promise.all(
-        products.map(async (product) => {
-          if (product.image) {
-            const url = await getShopImageUrl(product.image);
-            if (url) {
-              urls[product.id] = url;
-            }
-          }
-        })
-      );
-      setImageUrls(urls);
-    };
-    loadImageUrls();
+    if (products.length === 0) return;
 
-    console.log(products)
-  }, [products]);
+    // Charger les premières images immédiatement
+    const firstBatch = products.slice(0, 4);
+    firstBatch.forEach((product, index) => {
+      if (product.image) {
+        setTimeout(() => {
+          loadImageForProduct(product.id, product.image!);
+        }, index * 100); // Délai progressif pour éviter de surcharger
+      }
+    });
 
-  if (products.length === 0) {
-    return (
-      <div className="text-center py-12">
-        <p className="text-muted-foreground">{t("noCheatsAvailable")}</p>
-      </div>
-    );
-  }
+    // Charger le reste progressivement
+    const remainingProducts = products.slice(4);
+    remainingProducts.forEach((product, index) => {
+      if (product.image) {
+        setTimeout(() => {
+          loadImageForProduct(product.id, product.image!);
+        }, (index + 4) * 150); // Délai plus long pour les suivants
+      }
+    });
+  }, [products, loadImageForProduct]);
 
   const handleProductClick = (product: ShopCheat) => {
     setSelectedProduct(product);
@@ -267,26 +310,63 @@ export function ShopCheatsClient({ products, userId }: ShopCheatsClientProps) {
     }
   };
 
+  // Afficher les skeletons pendant le chargement
+  if (isLoadingProducts) {
+    return (
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        {Array.from({ length: 8 }).map((_, index) => (
+          <Card key={index} className="overflow-hidden pt-0">
+            <Skeleton className="w-full h-48" />
+            <CardHeader>
+              <div className="flex items-start justify-between">
+                <Skeleton className="h-6 w-32" />
+                <Skeleton className="h-5 w-16" />
+              </div>
+              <Skeleton className="h-4 w-full mt-2" />
+              <Skeleton className="h-4 w-3/4 mt-1" />
+            </CardHeader>
+            <CardContent>
+              <Skeleton className="h-8 w-24" />
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    );
+  }
+
+  if (products.length === 0) {
+    return (
+      <div className="text-center py-12">
+        <p className="text-muted-foreground">{t("noCheatsAvailable")}</p>
+      </div>
+    );
+  }
+
   return (
     <>
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         {products.map((product) => {
           const imageUrl = imageUrls[product.id];
+          const isLoadingImage = loadingImages.has(product.id);
+          
           return (
             <Card 
               key={product.id} 
               className="hover:shadow-lg transition-shadow cursor-pointer overflow-hidden pt-0"
               onClick={() => handleProductClick(product)}
             >
-              {imageUrl && (
+              {isLoadingImage ? (
+                <Skeleton className="w-full h-48" />
+              ) : imageUrl ? (
                 <div className="relative w-full h-48 overflow-hidden">
                   <img 
                     src={imageUrl} 
                     alt={product.name}
                     className="w-full h-full object-cover"
+                    loading="lazy"
                   />
                 </div>
-              )}
+              ) : null}
               <CardHeader>
                 <div className="flex items-start justify-between">
                   <CardTitle>{product.name}</CardTitle>

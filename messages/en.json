@@ -9,7 +9,9 @@
     "error": "Error",
     "success": "Success",
     "confirm": "Confirm",
-    "close": "Close"
+    "close": "Close",
+    "next": "Next",
+    "previous": "Previous"
   },
   "settings": {
     "title": "Settings",
@@ -62,7 +64,7 @@
       "description": "Choose your preferred language",
       "french": "Français",
       "english": "English",
-      "changed": "Language changed successfully"
+      "changed": "Langue changée avec succès"
     },
     "security": {
       "title": "Security",
@@ -100,7 +102,7 @@
     "partners": "Partners",
     "semiVip": "Semi-VIP",
     "loginWith": "Log in with",
-    "user": "User",
+    "user": "Anonymous",
     "myAccount": "My Account",
     "help": "Help",
     "disconnect": "Disconnect",
@@ -158,6 +160,7 @@
     "title": "Cheats",
     "description": "Browse and download cheats for Call of Duty games",
     "selectGame": "Select a game...",
+    "selectGameToViewCheats": "Select a game to view cheats",
     "searchPlaceholder": "Search cheats by name or mode...",
     "refresh": "Refresh",
     "suggestCheat": "Suggest a Cheat",
@@ -176,6 +179,52 @@
     },
     "noCheatsFound": "No cheats found",
     "download": "Download",
+    "report": "Report",
+    "suggestDialog": {
+      "title": "Suggest a {type}",
+      "titleGame": "Suggest a game",
+      "titleCheat": "Suggest a cheat",
+      "description": "Share your suggestion with us. We will review your request and add it if it meets our criteria.",
+      "gameLabel": "Game",
+      "gamePlaceholder": "Select a Call of Duty game...",
+      "checkingGame": "Checking if game exists...",
+      "requestGameAddition": "Request game addition",
+      "requestGameAdditionDescription": "This game is not in our database. Check this box to also request adding it.",
+      "suggestionLabel": "Your {type} suggestion",
+      "suggestionLabelGame": "Your game suggestion",
+      "suggestionLabelCheat": "Your cheat suggestion",
+      "gamePlaceholderText": "Ex: Call of Duty: Modern Warfare 4",
+      "cheatPlaceholderText": "Ex: A new cheat for Call of Duty: Black Ops with features...",
+      "cancel": "Cancel",
+      "send": "Send",
+      "sending": "Sending...",
+      "errorEnterSuggestion": "Please enter a suggestion",
+      "errorSelectGame": "Please select a game",
+      "success": "Suggestion sent successfully!",
+      "error": "Error sending suggestion"
+    },
+    "reportDialog": {
+      "title": "Report a cheat",
+      "description": "Select a reason and optionally add details. Your report will be reviewed by the staff.",
+      "reasonLabel": "Reason",
+      "reasonPlaceholder": "Select a reason...",
+      "commentLabel": "Additional details (optional)",
+      "commentPlaceholder": "Describe the issue in more detail...",
+      "cancel": "Cancel",
+      "send": "Send report",
+      "sending": "Sending...",
+      "errorSelectReason": "Please select a reason",
+      "errorLogin": "Please log in to submit a report",
+      "success": "Report sent successfully",
+      "error": "Error sending report",
+      "reasons": {
+        "maliciousFile": "Malicious file / virus",
+        "outdated": "Outdated / not working",
+        "scam": "Scam / paywall",
+        "wrongDescription": "Wrong description / game",
+        "other": "Other"
+      }
+    },
     "toasts": {
       "errorLoading": "Error loading cheats",
       "downloadStarted": "Download started...",
@@ -636,7 +685,8 @@
       "errorAdding": "Error adding game",
       "notLoggedIn": "You are not logged in",
       "gameUpdated": "Game updated successfully",
-      "errorUpdating": "Error updating game"
+      "errorUpdating": "Error updating game",
+      "errorLoading": "Error loading games"
     }
   },
   "adminVideos": {
@@ -678,7 +728,8 @@
       "errorAdding": "Error adding video",
       "notLoggedIn": "You are not logged in",
       "videoUpdated": "Video updated successfully",
-      "errorUpdating": "Error updating video"
+      "errorUpdating": "Error updating video",
+      "errorLoading": "Error loading videos"
     }
   },
   "adminReviews": {
@@ -715,7 +766,8 @@
       "reviewUpdated": "Review updated successfully",
       "errorUpdating": "Error updating review",
       "reviewDeleted": "Review deleted successfully",
-      "errorDeleting": "Error deleting review"
+      "errorDeleting": "Error deleting review",
+      "errorLoading": "Error loading reviews"
     }
   },
   "adminFiles": {
@@ -747,7 +799,8 @@
       "linkCopied": "Link copied to clipboard",
       "errorCopyingLink": "Error copying link",
       "fileUploaded": "File uploaded successfully",
-      "errorUploading": "Error uploading file"
+      "errorUploading": "Error uploading file",
+      "errorLoading": "Error loading files"
     }
   },
   "adminLogs": {
@@ -784,7 +837,7 @@
     "list": "List",
     "loading": "Loading…",
     "tableHeaders": {
-      "user": "User",
+      "user": "Anonymous",
       "username": "Username",
       "discordId": "Discord ID",
       "status": "Status",
@@ -1322,6 +1375,7 @@
       "errorAdding": "Error adding",
       "errorUpdating": "Error updating",
       "errorDeleting": "Error deleting",
+      "errorLoading": "Error loading services",
       "missingCsrfToken": "Missing CSRF token",
       "addService": "Add a service",
       "editService": "Edit",

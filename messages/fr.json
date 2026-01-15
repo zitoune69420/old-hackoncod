@@ -9,7 +9,9 @@
     "error": "Erreur",
     "success": "Succès",
     "confirm": "Confirmer",
-    "close": "Fermer"
+    "close": "Fermer",
+    "next": "Suivant",
+    "previous": "Précédent"
   },
   "settings": {
     "title": "Paramètres",
@@ -62,7 +64,7 @@
       "description": "Choisissez votre langue préférée",
       "french": "Français",
       "english": "English",
-      "changed": "Langue changée avec succès"
+      "changed": "Language changed successfully"
     },
     "security": {
       "title": "Sécurité",
@@ -100,7 +102,7 @@
     "partners": "Partenaires",
     "semiVip": "Semi-VIP",
     "loginWith": "Se connecter avec",
-    "user": "Utilisateur",
+    "user": "Anonyme",
     "myAccount": "Mon compte",
     "help": "Aide",
     "disconnect": "Déconnexion",
@@ -158,6 +160,7 @@
     "title": "Cheats",
     "description": "Parcourez et téléchargez des cheats pour les jeux Call of Duty",
     "selectGame": "Sélectionner un jeu...",
+    "selectGameToViewCheats": "Sélectionnez un jeu pour voir les cheats",
     "searchPlaceholder": "Rechercher des cheats par nom ou mode...",
     "refresh": "Actualiser",
     "suggestCheat": "Suggérer un Cheat",
@@ -176,6 +179,52 @@
     },
     "noCheatsFound": "Aucun cheat trouvé",
     "download": "Télécharger",
+    "report": "Signaler",
+    "suggestDialog": {
+      "title": "Suggérer un {type}",
+      "titleGame": "Suggérer un jeu",
+      "titleCheat": "Suggérer un cheat",
+      "description": "Partagez votre suggestion avec nous. Nous examinerons votre demande et l'ajouterons si elle répond à nos critères.",
+      "gameLabel": "Jeu",
+      "gamePlaceholder": "Sélectionnez un jeu Call of Duty...",
+      "checkingGame": "Vérification si le jeu existe...",
+      "requestGameAddition": "Demander l'ajout du jeu",
+      "requestGameAdditionDescription": "Ce jeu n'est pas dans notre base de données. Cochez cette case pour également demander son ajout.",
+      "suggestionLabel": "Votre suggestion de {type}",
+      "suggestionLabelGame": "Votre suggestion de jeu",
+      "suggestionLabelCheat": "Votre suggestion de cheat",
+      "gamePlaceholderText": "Ex: Call of Duty: Modern Warfare 4",
+      "cheatPlaceholderText": "Ex: Un nouveau cheat pour Call of Duty: Black Ops avec les fonctionnalités...",
+      "cancel": "Annuler",
+      "send": "Envoyer",
+      "sending": "Envoi...",
+      "errorEnterSuggestion": "Veuillez entrer une suggestion",
+      "errorSelectGame": "Veuillez sélectionner un jeu",
+      "success": "Suggestion envoyée avec succès !",
+      "error": "Erreur lors de l'envoi de la suggestion"
+    },
+    "reportDialog": {
+      "title": "Signaler un cheat",
+      "description": "Sélectionnez une raison et ajoutez éventuellement des détails. Votre signalement sera examiné par l'équipe.",
+      "reasonLabel": "Raison",
+      "reasonPlaceholder": "Sélectionnez une raison...",
+      "commentLabel": "Détails supplémentaires (optionnel)",
+      "commentPlaceholder": "Décrivez le problème plus en détail...",
+      "cancel": "Annuler",
+      "send": "Envoyer le signalement",
+      "sending": "Envoi...",
+      "errorSelectReason": "Veuillez sélectionner une raison",
+      "errorLogin": "Veuillez vous connecter pour soumettre un signalement",
+      "success": "Signalement envoyé avec succès",
+      "error": "Erreur lors de l'envoi du signalement",
+      "reasons": {
+        "maliciousFile": "Fichier malveillant / virus",
+        "outdated": "Obsolète / ne fonctionne pas",
+        "scam": "Arnaque / paywall",
+        "wrongDescription": "Mauvaise description / jeu",
+        "other": "Autre"
+      }
+    },
     "toasts": {
       "errorLoading": "Erreur lors du chargement des cheats",
       "downloadStarted": "Téléchargement démarré...",
@@ -636,7 +685,8 @@
       "errorAdding": "Erreur lors de l'ajout du jeu",
       "notLoggedIn": "Vous n'êtes pas connecté",
       "gameUpdated": "Jeu modifié avec succès",
-      "errorUpdating": "Erreur lors de la modification du jeu"
+      "errorUpdating": "Erreur lors de la modification du jeu",
+      "errorLoading": "Erreur lors du chargement des jeux"
     }
   },
   "adminVideos": {
@@ -678,7 +728,8 @@
       "errorAdding": "Erreur lors de l'ajout de la vidéo",
       "notLoggedIn": "Vous n'êtes pas connecté",
       "videoUpdated": "Vidéo modifiée avec succès",
-      "errorUpdating": "Erreur lors de la modification de la vidéo"
+      "errorUpdating": "Erreur lors de la modification de la vidéo",
+      "errorLoading": "Erreur lors du chargement des vidéos"
     }
   },
   "adminReviews": {
@@ -715,7 +766,8 @@
       "reviewUpdated": "Avis modifié avec succès",
       "errorUpdating": "Erreur lors de la modification de l'avis",
       "reviewDeleted": "Avis supprimé avec succès",
-      "errorDeleting": "Erreur lors de la suppression de l'avis"
+      "errorDeleting": "Erreur lors de la suppression de l'avis",
+      "errorLoading": "Erreur lors du chargement des avis"
     }
   },
   "adminFiles": {
@@ -747,7 +799,8 @@
       "linkCopied": "Lien copié dans le presse-papiers",
       "errorCopyingLink": "Erreur lors de la copie du lien",
       "fileUploaded": "Fichier téléchargé avec succès",
-      "errorUploading": "Erreur lors du téléchargement du fichier"
+      "errorUploading": "Erreur lors du téléchargement du fichier",
+      "errorLoading": "Erreur lors du chargement des fichiers"
     }
   },
   "adminLogs": {
@@ -784,7 +837,7 @@
     "list": "Liste",
     "loading": "Chargement…",
     "tableHeaders": {
-      "user": "Utilisateur",
+      "user": "Anonyme",
       "username": "Nom d'utilisateur",
       "discordId": "Discord ID",
       "status": "Statut",
@@ -1329,6 +1382,7 @@
       "errorAdding": "Erreur lors de l'ajout",
       "errorUpdating": "Erreur lors de la modification",
       "errorDeleting": "Erreur lors de la suppression",
+      "errorLoading": "Erreur lors du chargement des services",
       "missingCsrfToken": "Token CSRF manquant",
       "addService": "Ajouter un service",
       "editService": "Modifier",

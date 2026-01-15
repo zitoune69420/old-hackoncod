@@ -101,6 +101,7 @@ export function VipClient({ userRoles }: VipClientProps) {
   const [currentPage, setCurrentPage] = useState(1);
   const [vipCheats, setVipCheats] = useState<Cheat[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [isInitialLoad, setIsInitialLoad] = useState(true);
   const [gameTitles, setGameTitles] = useState<Record<string, string>>({});
   
   const itemsPerPage = 10;
@@ -158,14 +159,32 @@ export function VipClient({ userRoles }: VipClientProps) {
   const loadVipCheats = useCallback(async () => {
     if (!hasVipAccess) {
       setVipCheats([]);
+      setIsInitialLoad(false);
       return;
     }
 
     // Check cache first
     const cachedData = getCachedCheats();
     if (cachedData) {
-      setVipCheats(cachedData);
-      // Charger les titres des jeux pour les cheats en cache
+      // Afficher les premières données immédiatement depuis le cache
+      const firstBatch = cachedData.slice(0, 5);
+      setVipCheats(firstBatch);
+      setIsInitialLoad(false);
+      
+      // Charger le reste progressivement depuis le cache
+      if (cachedData.length > 5) {
+        const remainingCheats = cachedData.slice(5);
+        remainingCheats.forEach((cheat: Cheat, index: number) => {
+          setTimeout(() => {
+            setVipCheats(prev => {
+              if (prev.find(c => c.id === cheat.id)) return prev;
+              return [...prev, cheat];
+            });
+          }, (index + 1) * 30);
+        });
+      }
+      
+      // Charger les titres des jeux progressivement
       const gameIds = [
         ...new Set(
           (cachedData as Cheat[])
@@ -178,6 +197,7 @@ export function VipClient({ userRoles }: VipClientProps) {
     }
 
     setIsLoading(true);
+    setIsInitialLoad(true);
     try {
       const response = await fetch('/api/cheats/vip');
       if (!response.ok) {
@@ -185,10 +205,34 @@ export function VipClient({ userRoles }: VipClientProps) {
       }
       const data = await response.json();
       const cheats = data.cheats || [];
-      setVipCheats(cheats);
+      
+      // Charger les données progressivement
+      if (cheats.length > 0) {
+        // Afficher les premières données immédiatement
+        const firstBatch = cheats.slice(0, 5);
+        setVipCheats(firstBatch);
+        setIsInitialLoad(false);
+        
+        // Charger le reste progressivement
+        if (cheats.length > 5) {
+          const remainingCheats = cheats.slice(5);
+          remainingCheats.forEach((cheat: Cheat, index: number) => {
+            setTimeout(() => {
+              setVipCheats(prev => {
+                if (prev.find(c => c.id === cheat.id)) return prev;
+                return [...prev, cheat];
+              });
+            }, (index + 1) * 30);
+          });
+        }
+      } else {
+        setVipCheats([]);
+        setIsInitialLoad(false);
+      }
+      
       setCachedCheats(cheats);
       
-      // Charger les titres des jeux
+      // Charger les titres des jeux progressivement
       const gameIds = [
         ...new Set(
           (cheats as Cheat[])
@@ -199,6 +243,7 @@ export function VipClient({ userRoles }: VipClientProps) {
       loadGameTitles(gameIds);
     } catch (error) {
       setVipCheats([]);
+      setIsInitialLoad(false);
       toast.error(t("toasts.errorLoading"));
     } finally {
       setIsLoading(false);
@@ -328,9 +373,15 @@ export function VipClient({ userRoles }: VipClientProps) {
 
   const handleRefresh = useCallback(() => {
     clearCache();
+    setVipCheats([]);
+    setCurrentPage(1);
+    setIsInitialLoad(true);
     loadVipCheats();
     toast.success(t("toasts.cacheCleared"));
   }, [clearCache, loadVipCheats, t]);
+
+  // Afficher la structure statique immédiatement, même pendant le chargement
+  const showSkeletons = isLoading && isInitialLoad;
 
   // Si l'utilisateur n'a pas accès VIP
   if (!hasVipAccess) {
@@ -353,6 +404,7 @@ export function VipClient({ userRoles }: VipClientProps) {
 
   return (
     <div className="space-y-6">
+      {/* Structure statique affichée immédiatement */}
       <div className="flex justify-between items-center">
         <div className="flex gap-3">
           <div className="relative">
@@ -375,173 +427,183 @@ export function VipClient({ userRoles }: VipClientProps) {
         </div>
       </div>
 
-      {isLoading ? (
-        <div className="space-y-4">
-          {[...Array(5)].map((_, i) => (
-            <div key={i} className="flex items-center space-x-4">
-              <Skeleton className="h-12 w-12" />
-              <div className="space-y-2">
-                <Skeleton className="h-4 w-[250px]" />
-                <Skeleton className="h-4 w-[200px]" />
-              </div>
-            </div>
-          ))}
-        </div>
-      ) : (
-        <>
-          <div className="rounded-md">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead
-                    className="cursor-pointer"
-                    onClick={() => handleSort("name")}
-                  >
-                    <div className="flex items-center gap-1">
-                      {t("tableHeaders.name")}
-                      <ArrowsUpDownIcon className="h-4 w-4" />
-                    </div>
-                  </TableHead>
-                  <TableHead
-                    className="cursor-pointer"
-                    onClick={() => handleSort("game_id")}
-                  >
-                    <div className="flex items-center gap-1">
-                      {t("tableHeaders.game")}
-                      <ArrowsUpDownIcon className="h-4 w-4" />
-                    </div>
-                  </TableHead>
-                  <TableHead
-                    className="cursor-pointer"
-                    onClick={() => handleSort("mode")}
-                  >
-                    <div className="flex items-center gap-1">
-                      {t("tableHeaders.mode")}
-                      <ArrowsUpDownIcon className="h-4 w-4" />
-                    </div>
-                  </TableHead>
-                  <TableHead
-                    className="cursor-pointer"
-                    onClick={() => handleSort("extension")}
-                  >
-                    <div className="flex items-center gap-1">
-                      {t("tableHeaders.extension")}
-                      <ArrowsUpDownIcon className="h-4 w-4" />
-                    </div>
-                  </TableHead>
-                  <TableHead
-                    className="cursor-pointer"
-                    onClick={() => handleSort("crack")}
-                  >
-                    <div className="flex items-center gap-1">
-                      {t("tableHeaders.crack")}
-                      <ArrowsUpDownIcon className="h-4 w-4" />
-                    </div>
-                  </TableHead>
-                  <TableHead
-                    className="cursor-pointer"
-                    onClick={() => handleSort("client")}
-                  >
-                    <div className="flex items-center gap-1">
-                      {t("tableHeaders.client")}
-                      <ArrowsUpDownIcon className="h-4 w-4" />
-                    </div>
-                  </TableHead>
-                  <TableHead>{t("tableHeaders.download")}</TableHead>
+      {/* Tableau avec en-têtes statiques - affiché immédiatement */}
+      <div className="rounded-md">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead
+                className="cursor-pointer"
+                onClick={() => handleSort("name")}
+              >
+                <div className="flex items-center gap-1">
+                  {t("tableHeaders.name")}
+                  <ArrowsUpDownIcon className="h-4 w-4" />
+                </div>
+              </TableHead>
+              <TableHead
+                className="cursor-pointer"
+                onClick={() => handleSort("game_id")}
+              >
+                <div className="flex items-center gap-1">
+                  {t("tableHeaders.game")}
+                  <ArrowsUpDownIcon className="h-4 w-4" />
+                </div>
+              </TableHead>
+              <TableHead
+                className="cursor-pointer"
+                onClick={() => handleSort("mode")}
+              >
+                <div className="flex items-center gap-1">
+                  {t("tableHeaders.mode")}
+                  <ArrowsUpDownIcon className="h-4 w-4" />
+                </div>
+              </TableHead>
+              <TableHead
+                className="cursor-pointer"
+                onClick={() => handleSort("extension")}
+              >
+                <div className="flex items-center gap-1">
+                  {t("tableHeaders.extension")}
+                  <ArrowsUpDownIcon className="h-4 w-4" />
+                </div>
+              </TableHead>
+              <TableHead
+                className="cursor-pointer"
+                onClick={() => handleSort("crack")}
+              >
+                <div className="flex items-center gap-1">
+                  {t("tableHeaders.crack")}
+                  <ArrowsUpDownIcon className="h-4 w-4" />
+                </div>
+              </TableHead>
+              <TableHead
+                className="cursor-pointer"
+                onClick={() => handleSort("client")}
+              >
+                <div className="flex items-center gap-1">
+                  {t("tableHeaders.client")}
+                  <ArrowsUpDownIcon className="h-4 w-4" />
+                </div>
+              </TableHead>
+              <TableHead>{t("tableHeaders.download")}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {showSkeletons ? (
+              // Skeletons pendant le chargement initial
+              Array.from({ length: 5 }).map((_, i) => (
+                <TableRow key={`skeleton-${i}`}>
+                  <TableCell><Skeleton className="h-4 w-32" /></TableCell>
+                  <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+                  <TableCell><Skeleton className="h-4 w-20" /></TableCell>
+                  <TableCell><Skeleton className="h-4 w-16" /></TableCell>
+                  <TableCell><Skeleton className="h-4 w-8" /></TableCell>
+                  <TableCell><Skeleton className="h-4 w-8" /></TableCell>
+                  <TableCell><Skeleton className="h-8 w-24" /></TableCell>
                 </TableRow>
-              </TableHeader>
-              <TableBody>
-                {paginatedCheats.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={8} className="text-center py-8">
-                      <div className="flex flex-col items-center gap-2">
-                        <p className="text-muted-foreground">{t("noCheatsFound")}</p>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  paginatedCheats.map((cheat: Cheat) => (
-                    <TableRow key={cheat.id}>
-                      <TableCell>{cheat.name}</TableCell>
-                      <TableCell>{cheat.game_id ? (gameTitles[cheat.game_id] || cheat.game_id) : 'N/A'}</TableCell>
-                      <TableCell>{cheat.mode}</TableCell>
-                      <TableCell>{cheat.extension}</TableCell>
-                      <TableCell>
-                        {cheat.crack ? (
-                          <CheckIcon className="h-4 w-4 text-green-400" />
-                        ) : (
-                          <XMarkIcon className="h-4 w-4 text-red-400" />
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        {cheat.client ? (
-                          <CheckIcon className="h-4 w-4 text-green-400" />
-                        ) : (
-                          <XMarkIcon className="h-4 w-4 text-red-400" />
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleDownloadClick(cheat)}
-                          className="flex items-center gap-2"
-                        >
-                          <ArrowDownTrayIcon className="h-4 w-4" />
-                          {t("download")}
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
-          </div>
-
-          {totalPages > 1 && (
-            <Pagination className="mt-4">
-              <PaginationContent>
-                <PaginationItem>
-                  <PaginationPrevious
-                    onClick={() =>
-                      setCurrentPage((prev) => Math.max(prev - 1, 1))
-                    }
-                    className={
-                      currentPage === 1
-                        ? "pointer-events-none opacity-50"
-                        : "cursor-pointer"
-                    }
-                  />
-                </PaginationItem>
-                {[...Array(totalPages)].map((_, i) => (
-                  <PaginationItem key={i + 1}>
-                    <PaginationLink
-                      onClick={() => setCurrentPage(i + 1)}
-                      isActive={currentPage === i + 1}
-                      className="cursor-pointer"
-                    >
-                      {i + 1}
-                    </PaginationLink>
-                  </PaginationItem>
-                ))}
-                <PaginationItem>
-                  <PaginationNext
-                    onClick={() =>
-                      setCurrentPage((prev) =>
-                        Math.min(prev + 1, totalPages)
+              ))
+            ) : paginatedCheats.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={8} className="text-center py-8">
+                  <div className="flex flex-col items-center gap-2">
+                    <p className="text-muted-foreground">{t("noCheatsFound")}</p>
+                  </div>
+                </TableCell>
+              </TableRow>
+            ) : (
+              // Données chargées progressivement
+              paginatedCheats.map((cheat: Cheat) => (
+                <TableRow key={cheat.id}>
+                  <TableCell>{cheat.name}</TableCell>
+                  <TableCell>
+                    {cheat.game_id ? (
+                      gameTitles[cheat.game_id] ? (
+                        gameTitles[cheat.game_id]
+                      ) : (
+                        <span className="text-muted-foreground">{cheat.game_id}</span>
                       )
-                    }
-                    className={
-                      currentPage === totalPages
-                        ? "pointer-events-none opacity-50"
-                        : "cursor-pointer"
-                    }
-                  />
-                </PaginationItem>
-              </PaginationContent>
-            </Pagination>
-          )}
-        </>
+                    ) : (
+                      'N/A'
+                    )}
+                  </TableCell>
+                  <TableCell>{cheat.mode}</TableCell>
+                  <TableCell>{cheat.extension}</TableCell>
+                  <TableCell>
+                    {cheat.crack ? (
+                      <CheckIcon className="h-4 w-4 text-green-400" />
+                    ) : (
+                      <XMarkIcon className="h-4 w-4 text-red-400" />
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    {cheat.client ? (
+                      <CheckIcon className="h-4 w-4 text-green-400" />
+                    ) : (
+                      <XMarkIcon className="h-4 w-4 text-red-400" />
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleDownloadClick(cheat)}
+                      className="flex items-center gap-2"
+                    >
+                      <ArrowDownTrayIcon className="h-4 w-4" />
+                      {t("download")}
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+      </div>
+
+      {/* Pagination - affichée seulement si nécessaire */}
+      {!showSkeletons && totalPages > 1 && (
+        <Pagination className="mt-4">
+          <PaginationContent>
+            <PaginationItem>
+              <PaginationPrevious
+                onClick={() =>
+                  setCurrentPage((prev) => Math.max(prev - 1, 1))
+                }
+                className={
+                  currentPage === 1
+                    ? "pointer-events-none opacity-50"
+                    : "cursor-pointer"
+                }
+              />
+            </PaginationItem>
+            {[...Array(totalPages)].map((_, i) => (
+              <PaginationItem key={i + 1}>
+                <PaginationLink
+                  onClick={() => setCurrentPage(i + 1)}
+                  isActive={currentPage === i + 1}
+                  className="cursor-pointer"
+                >
+                  {i + 1}
+                </PaginationLink>
+              </PaginationItem>
+            ))}
+            <PaginationItem>
+              <PaginationNext
+                onClick={() =>
+                  setCurrentPage((prev) =>
+                    Math.min(prev + 1, totalPages)
+                  )
+                }
+                className={
+                  currentPage === totalPages
+                    ? "pointer-events-none opacity-50"
+                    : "cursor-pointer"
+                }
+              />
+            </PaginationItem>
+          </PaginationContent>
+        </Pagination>
       )}
     </div>
   );

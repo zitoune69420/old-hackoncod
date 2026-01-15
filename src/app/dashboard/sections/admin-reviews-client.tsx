@@ -1,8 +1,16 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useCallback, useEffect } from "react";
 import { Review } from "@/types/review";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { useTranslations } from "@/hooks/use-translations";
 import {
   Dialog,
@@ -70,15 +78,15 @@ type SortOrder = "asc" | "desc";
 
 interface AdminReviewsClientProps {
   session: any;
-  initialReviews: Review[];
 }
 
-export const AdminReviewsClient: React.FC<AdminReviewsClientProps> = ({ session, initialReviews }) => {
+export const AdminReviewsClient: React.FC<AdminReviewsClientProps> = ({ session }) => {
   const t = useTranslations("adminReviews");
   const { token: csrfToken } = useCsrfToken();
   const { deleteWithRollback } = useDeleteWithRollback<Review>();
-  const [reviews, setReviews] = useState<Review[]>(initialReviews);
-  const [loading, setLoading] = useState(false);
+  const [reviews, setReviews] = useState<Review[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [isInitialLoad, setIsInitialLoad] = useState(true);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [selectedReview, setSelectedReview] = useState<Review | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
@@ -89,6 +97,50 @@ export const AdminReviewsClient: React.FC<AdminReviewsClientProps> = ({ session,
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [uploadingImage, setUploadingImage] = useState(false);
   const itemsPerPage = 10;
+
+  // Charger les reviews de manière asynchrone
+  const loadReviews = useCallback(async () => {
+    setLoading(true);
+    setIsInitialLoad(true);
+    try {
+      const response = await getAllReviews();
+      
+      // Charger les données progressivement
+      if (response.length > 0) {
+        // Afficher les premières données immédiatement
+        const firstBatch = response.slice(0, 5);
+        setReviews(firstBatch);
+        setIsInitialLoad(false);
+        
+        // Charger le reste progressivement
+        if (response.length > 5) {
+          const remainingReviews = response.slice(5);
+          remainingReviews.forEach((review: Review, index: number) => {
+            setTimeout(() => {
+              setReviews(prev => {
+                if (prev.find(r => r.id === review.id)) return prev;
+                return [...prev, review];
+              });
+            }, (index + 1) * 30);
+          });
+        }
+      } else {
+        setReviews([]);
+        setIsInitialLoad(false);
+      }
+    } catch (error) {
+      setReviews([]);
+      setIsInitialLoad(false);
+      toast.error(t("toasts.errorLoading"));
+    } finally {
+      setLoading(false);
+    }
+  }, [t]);
+
+  // Charger les reviews au montage
+  useEffect(() => {
+    loadReviews();
+  }, [loadReviews]);
 
   const handleUpdate = async () => {
     if (!selectedReview || !session?.user) return;
@@ -131,8 +183,7 @@ export const AdminReviewsClient: React.FC<AdminReviewsClientProps> = ({ session,
       setIsEditOpen(false);
       setImageFile(null);
       setImagePreview(null);
-      const response = await getAllReviews();
-      setReviews(response);
+      await loadReviews();
     } catch (error) {
       setUploadingImage(false);
       toast.error(error instanceof Error ? error.message : t("toasts.errorUpdating"));
@@ -232,12 +283,40 @@ export const AdminReviewsClient: React.FC<AdminReviewsClientProps> = ({ session,
             searchQuery={searchQuery}
             onSearchChange={setSearchQuery}
           />
-          {loading ? (
-            <div className="mt-4">
-              <Skeleton className="h-8 w-full mb-4" />
-              {[...Array(5)].map((_, i) => (
-                <Skeleton key={i} className="h-12 w-full mb-2" />
-              ))}
+          {/* Tableau avec en-têtes statiques - affiché immédiatement */}
+          {loading && isInitialLoad ? (
+            <div className="mt-6">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>{t("tableHeaders.id")}</TableHead>
+                    <TableHead>{t("tableHeaders.username")}</TableHead>
+                    <TableHead>{t("tableHeaders.message")}</TableHead>
+                    <TableHead>{t("tableHeaders.image")}</TableHead>
+                    <TableHead>{t("tableHeaders.rating")}</TableHead>
+                    <TableHead>{t("tableHeaders.date")}</TableHead>
+                    <TableHead>{t("tableHeaders.actions")}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {Array.from({ length: 5 }).map((_, index) => (
+                    <TableRow key={`skeleton-${index}`}>
+                      <TableCell><Skeleton className="h-4 w-16" /></TableCell>
+                      <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+                      <TableCell><Skeleton className="h-4 w-48" /></TableCell>
+                      <TableCell><Skeleton className="h-4 w-16" /></TableCell>
+                      <TableCell><Skeleton className="h-4 w-16" /></TableCell>
+                      <TableCell><Skeleton className="h-4 w-32" /></TableCell>
+                      <TableCell>
+                        <div className="flex gap-2">
+                          <Skeleton className="h-8 w-16" />
+                          <Skeleton className="h-8 w-16" />
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
             </div>
           ) : (
             <div className="mt-6">
@@ -255,7 +334,7 @@ export const AdminReviewsClient: React.FC<AdminReviewsClientProps> = ({ session,
                 onDelete={handleDelete}
               />
 
-              {totalPages > 1 && (
+              {!isInitialLoad && totalPages > 1 && (
                 <div className="mt-4">
                   <Pagination>
                     <PaginationContent>
