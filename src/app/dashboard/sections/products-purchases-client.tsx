@@ -24,9 +24,10 @@ export function ProductsPurchasesClient({ session }: ProductsPurchasesClientProp
 
 	// Charger les informations Discord progressivement pour une vente
 	const loadDiscordInfoForVente = useCallback(async (vente: Vente) => {
-		if (loadingDiscordInfo.has(vente.id)) return;
+		const venteIdStr = String(vente.id);
+		if (loadingDiscordInfo.has(venteIdStr)) return;
 		
-		setLoadingDiscordInfo(prev => new Set(prev).add(vente.id));
+		setLoadingDiscordInfo(prev => new Set(prev).add(venteIdStr));
 		
 		try {
 			// Récupérer les infos Discord
@@ -46,7 +47,7 @@ export function ProductsPurchasesClient({ session }: ProductsPurchasesClientProp
 		} finally {
 			setLoadingDiscordInfo(prev => {
 				const next = new Set(prev);
-				next.delete(vente.id);
+				next.delete(venteIdStr);
 				return next;
 			});
 		}
@@ -240,7 +241,7 @@ export function ProductsPurchasesClient({ session }: ProductsPurchasesClientProp
 											<span className="font-bold text-green-500">{vente.price}€</span>
 										</TableCell>
 										<TableCell>
-											{loadingDiscordInfo.has(vente.id) ? (
+											{loadingDiscordInfo.has(String(vente.id)) ? (
 												<div className="flex items-center gap-2">
 													<Skeleton className="w-6 h-6 rounded-full" />
 													<Skeleton className="h-4 w-20" />
@@ -265,7 +266,7 @@ export function ProductsPurchasesClient({ session }: ProductsPurchasesClientProp
 											)}
 										</TableCell>
 										<TableCell>
-											{loadingDiscordInfo.has(vente.id) ? (
+											{loadingDiscordInfo.has(String(vente.id)) ? (
 												<div className="flex items-center gap-2">
 													<Skeleton className="w-6 h-6 rounded-full" />
 													<Skeleton className="h-4 w-20" />
