@@ -441,6 +441,21 @@ export async function removeUserFromBlacklist(userId: string): Promise<void> {
     
     if (error) throw error;
     
+    // Retirer aussi les fingerprints et IPs associés
+    try {
+      await removeFingerprintsFromBlacklist(userId);
+    } catch (error) {
+      console.error('⚠️ Failed to remove fingerprints from blacklist:', error);
+      // Ne pas bloquer le processus si ça échoue
+    }
+    
+    try {
+      await removeIPsFromBlacklist(userId);
+    } catch (error) {
+      console.error('⚠️ Failed to remove IPs from blacklist:', error);
+      // Ne pas bloquer le processus si ça échoue
+    }
+    
     // Retirer immédiatement de la liste mémoire
     try {
       const { removeBannedUserFromMemory } = await import('@/lib/roles');
@@ -1093,6 +1108,58 @@ export async function addIPToBlacklist(
     if (error instanceof Error && error.message?.includes('does not exist')) {
       return;
     }
+    throw error;
+  }
+}
+
+/**
+ * Supprimer tous les fingerprints associés à un Discord ID
+ */
+export async function removeFingerprintsFromBlacklist(discordId: string): Promise<void> {
+  try {
+    const supabase = getSupabaseClient();
+    const { error } = await supabase
+      .from('banned_fingerprints')
+      .delete()
+      .eq('discord_id', discordId);
+    
+    if (error) {
+      // Si la table n'existe pas, ignorer
+      if (error.code === '42P01' || error.message?.includes('does not exist')) {
+        console.warn('⚠️ Table banned_fingerprints does not exist');
+        return;
+      }
+      throw error;
+    }
+    console.log('✅ Removed fingerprints from blacklist for:', discordId);
+  } catch (error) {
+    console.error('❌ Error removing fingerprints from blacklist:', error);
+    throw error;
+  }
+}
+
+/**
+ * Supprimer toutes les IPs associées à un Discord ID
+ */
+export async function removeIPsFromBlacklist(discordId: string): Promise<void> {
+  try {
+    const supabase = getSupabaseClient();
+    const { error } = await supabase
+      .from('banned_ips')
+      .delete()
+      .eq('discord_id', discordId);
+    
+    if (error) {
+      // Si la table n'existe pas, ignorer
+      if (error.code === '42P01' || error.message?.includes('does not exist')) {
+        console.warn('⚠️ Table banned_ips does not exist');
+        return;
+      }
+      throw error;
+    }
+    console.log('✅ Removed IPs from blacklist for:', discordId);
+  } catch (error) {
+    console.error('❌ Error removing IPs from blacklist:', error);
     throw error;
   }
 }

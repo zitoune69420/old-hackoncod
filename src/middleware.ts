@@ -3,6 +3,8 @@ import { NextResponse } from "next/server"
 import { rateLimitMiddleware } from "@/middleware-rate-limit"
 import { csrfMiddleware } from "@/lib/csrf-middleware"
 import { generateFingerprint, extractIP } from "@/lib/fingerprint"
+import { getUserFromBlacklist, isFingerprintBanned, isIPBanned, saveUserFingerprint, saveUserIP } from "@/lib/database"
+import { isUserBannedInMemory, isUserBannedOnDiscord } from "@/lib/roles"
 
 export default auth(async (req) => {
   // Appliquer le rate limiting sur les routes API
@@ -19,15 +21,15 @@ export default auth(async (req) => {
     }
   }
   
-  // Gérer les routes API et statiques (sauf /api/check-ban qui doit être vérifiée)
+  // Gérer les routes API et statiques (ne pas vérifier le ban sur ces routes)
   if (req.nextUrl.pathname === '/blocked' || 
-      (req.nextUrl.pathname.startsWith('/api') && req.nextUrl.pathname !== '/api/check-ban')) {
+      req.nextUrl.pathname.startsWith('/api')) {
     const response = NextResponse.next()
     response.headers.set('x-url', req.url)
     return response
   }
 
-  // ===== VÉRIFICATION BAN VIA API =====
+  // ===== VÉRIFICATION BAN DIRECTE (sans appel fetch) =====
   try {
     const fingerprint = await generateFingerprint(req.headers);
     const ip = extractIP(req.headers);
@@ -39,33 +41,78 @@ export default auth(async (req) => {
       hasAuth: !!req.auth?.user?.id,
       userId: req.auth?.user?.id
     });
-    
-    // Construire l'URL de l'API de vérification
-    const baseUrl = req.nextUrl.origin;
-    const checkUrl = `${baseUrl}/api/check-ban`;
-    
-    // Appeler l'API de vérification avec les cookies de session
-    const checkResponse = await fetch(checkUrl, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Cookie': req.headers.get('cookie') || '',
-        'x-forwarded-for': req.headers.get('x-forwarded-for') || '',
-        'x-real-ip': req.headers.get('x-real-ip') || '',
-        'user-agent': req.headers.get('user-agent') || '',
-      },
-      body: JSON.stringify({ fingerprint, ip }),
-    });
 
-    if (checkResponse.ok) {
-      const result = await checkResponse.json();
-      console.log('📊 Ban check result:', result);
-      if (result.banned) {
-        console.log('🚫 Blocked:', result.reason);
+    // PRIORITÉ 1 : Vérifier le fingerprint (fonctionne même sans session)
+    console.log('🔍 [MIDDLEWARE] Checking fingerprint:', fingerprint.substring(0, 8) + '...');
+    const isFingerprintBlocked = await isFingerprintBanned(fingerprint);
+    console.log('🔍 [MIDDLEWARE] Fingerprint check result:', { 
+      fingerprint: fingerprint.substring(0, 8) + '...', 
+      banned: isFingerprintBlocked 
+    });
+    if (isFingerprintBlocked) {
+      console.log('🚫 [MIDDLEWARE] BLOCKED by fingerprint:', fingerprint.substring(0, 8) + '...');
+      return NextResponse.redirect(new URL('/blocked', req.url));
+    }
+
+    // PRIORITÉ 2 : Vérifier l'IP (fonctionne même sans session)
+    if (ip !== 'unknown') {
+      console.log('🔍 [MIDDLEWARE] Checking IP:', ip);
+      const isIPBlocked = await isIPBanned(ip);
+      console.log('🔍 [MIDDLEWARE] IP check result:', { ip, banned: isIPBlocked });
+      if (isIPBlocked) {
+        console.log('🚫 [MIDDLEWARE] BLOCKED by IP:', ip);
         return NextResponse.redirect(new URL('/blocked', req.url));
       }
     } else {
-      console.error('❌ Ban check API error:', checkResponse.status, await checkResponse.text());
+      console.log('⚠️ [MIDDLEWARE] IP is unknown, skipping IP check');
+    }
+
+    // PRIORITÉ 3 : Vérifier l'utilisateur connecté (Discord ID, blacklist DB)
+    if (req.auth?.user?.id) {
+      const userId = req.auth.user.id;
+      
+      // Sauvegarder le fingerprint/IP de l'utilisateur pour tracking (pour ban futur)
+      try {
+        await saveUserFingerprint(userId, fingerprint);
+        await saveUserIP(userId, ip);
+      } catch (error) {
+        // Ignorer les erreurs silencieusement
+        console.error('⚠️ [MIDDLEWARE] Error saving fingerprint/IP:', error);
+      }
+
+      // Vérification ultra-rapide en mémoire
+      if (isUserBannedInMemory(userId)) {
+        console.log('🚫 [MIDDLEWARE] BLOCKED by memory cache:', userId);
+        return NextResponse.redirect(new URL('/blocked', req.url));
+      }
+
+      // Vérifier la blacklist en base de données
+      const isBlacklisted = await getUserFromBlacklist(userId);
+      if (isBlacklisted) {
+        console.log('🚫 [MIDDLEWARE] BLOCKED by database blacklist:', userId);
+        return NextResponse.redirect(new URL('/blocked', req.url));
+      }
+
+      // Vérifier le ban Discord
+      const isBannedOnDiscord = await isUserBannedOnDiscord(userId);
+      if (isBannedOnDiscord) {
+        console.log('🚫 [MIDDLEWARE] BLOCKED by Discord ban:', userId);
+        // Ajouter à la blacklist automatiquement (avec fingerprint et IP)
+        try {
+          const { addUserToBlacklist } = await import('@/lib/database');
+          await addUserToBlacklist(
+            userId,
+            "User is banned on the main Discord guild",
+            "discord-ban-check",
+            fingerprint,
+            ip
+          );
+        } catch (error) {
+          // Si l'ajout échoue, bloquer quand même l'accès
+          console.error('⚠️ [MIDDLEWARE] Failed to add Discord banned user to blacklist:', error);
+        }
+        return NextResponse.redirect(new URL('/blocked', req.url));
+      }
     }
   } catch (error) {
     // En cas d'erreur, continuer (ne pas bloquer par erreur)
