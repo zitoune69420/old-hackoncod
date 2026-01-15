@@ -841,6 +841,7 @@
       "username": "Nom d'utilisateur",
       "discordId": "Discord ID",
       "status": "Statut",
+      "source": "Source",
       "reason": "Raison",
       "addedBy": "Ajouté par",
       "created": "Créé"
@@ -848,6 +849,10 @@
     "status": {
       "black": "Noir",
       "white": "Blanc"
+    },
+    "source": {
+      "discord": "Discord",
+      "database": "Base de données"
     },
     "notFound": "Non trouvé",
     "addUpdateTitle": "Ajouter / Modifier",

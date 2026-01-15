@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAdmin } from '@/lib/auth-utils';
+import { requireAdminOrPartner } from '@/lib/auth-utils';
 import { getOrderById } from '@/lib/database-shop';
 import { getSupabaseClient } from '@/lib/supabase';
 import { requireCsrfToken } from '@/lib/csrf';
@@ -8,7 +8,7 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ orderId: string }> }
 ) {
-  const authError = await requireAdmin(request);
+  const authError = await requireAdminOrPartner(request);
   if (authError) return authError;
 
   // Vérifier le token CSRF
@@ -43,8 +43,6 @@ export async function DELETE(
     if (messagesError) {
       console.error('Erreur lors de la suppression des messages:', messagesError);
       errors.push(`Erreur suppression messages: ${messagesError.message}`);
-    } else {
-      console.log(`Messages supprimés pour le ticket ${orderId}`);
     }
 
     // 2. Supprimer les lectures du ticket
@@ -56,8 +54,6 @@ export async function DELETE(
     if (readsError) {
       console.error('Erreur lors de la suppression des lectures:', readsError);
       errors.push(`Erreur suppression lectures: ${readsError.message}`);
-    } else {
-      console.log(`Lectures supprimées pour le ticket ${orderId}`);
     }
 
     // 3. Supprimer les reviews associées à cette commande (si elles existent)
@@ -71,14 +67,10 @@ export async function DELETE(
         .eq('product_type', order.product_type);
 
       if (reviewsError) {
-        // Si la table n'existe pas ou n'a pas de relation, on ignore l'erreur
-        console.warn('Avertissement lors de la suppression des reviews (peut être normal):', reviewsError);
-      } else {
-        console.log(`Reviews supprimées pour le produit ${order.product_id}`);
+        // do nothing
       }
-    } catch (reviewsErr) {
-      // Ignorer si la table n'existe pas ou n'a pas de relation avec orders
-      console.warn('Impossible de supprimer les reviews (peut être normal):', reviewsErr);
+    } catch {
+      // do nothing
     }
 
     // 4. Supprimer la commande elle-même (en dernier)
@@ -91,13 +83,10 @@ export async function DELETE(
       console.error('Erreur lors de la suppression de la commande:', orderError);
       errors.push(`Erreur suppression commande: ${orderError.message}`);
       throw orderError;
-    } else {
-      console.log(`Commande ${orderId} supprimée avec succès`);
     }
 
     // Si des erreurs mineures se sont produites mais que la commande est supprimée, on retourne un succès avec avertissement
     if (errors.length > 0) {
-      console.warn('Suppression partielle réussie avec des erreurs mineures:', errors);
       return NextResponse.json({ 
         success: true, 
         warnings: errors,

@@ -113,8 +113,6 @@ export function ShopServicesClient({ products, userId }: ShopServicesClientProps
         })
       );
       setImageUrls(urls);
-      console.log('Loaded image URLs:', urls);
-      console.log('Products with images:', products.filter(p => p.image).map(p => ({ id: p.id, name: p.name, image: p.image })));
     };
     if (products.length > 0) {
       loadImageUrls();
@@ -749,7 +747,7 @@ export function ShopServicesClient({ products, userId }: ShopServicesClientProps
                           <Paypal className="w-4 h-4" />
                           <Label className="text-sm font-medium">{t("paypal")}</Label>
                         </div>
-                        <p className="text-sm font-mono text-muted-foreground">{PAYMENT_ACCOUNTS.PayPal}</p>
+                        <p className="text-sm font-mono text-muted-foreground">{selectedProduct.paypal}</p>
                       </div>
                       <div className="rounded-md">
                         <div className="flex items-center gap-2 mb-2">
@@ -762,7 +760,7 @@ export function ShopServicesClient({ products, userId }: ShopServicesClientProps
                           />
                           <Label className="text-sm font-medium">{t("revolut")}</Label>
                         </div>
-                        <p className="text-sm font-mono text-muted-foreground">{PAYMENT_ACCOUNTS.Revolut}</p>
+                        <p className="text-sm font-mono text-muted-foreground">{selectedProduct.revolut}</p>
                       </div>
                     </div>
                   </div>

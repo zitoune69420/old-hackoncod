@@ -3,17 +3,19 @@ import Discord from "next-auth/providers/discord"
 import { DiscordUserData } from "@/types/auth"
 import { getUserFromBlacklist, addUserToBlacklist } from "@/lib/database"
 import { logSecurityEventServer, SecurityActions } from "@/lib/security-logger"
+import { isUserBannedInMemory, isUserBannedOnDiscord } from "@/lib/roles"
+import { generateFingerprint } from "@/lib/fingerprint"
 
 // Store temporaire pour les informations de requête
-const requestInfoStore = new Map<string, { ip: string; userAgent: string; timestamp: number }>()
+const requestInfoStore = new Map<string, { ip: string; userAgent: string; fingerprint?: string; timestamp: number }>()
 
 // Fonction pour stocker les informations de requête
-export function storeRequestInfo(sessionId: string, ip: string, userAgent: string) {
-  requestInfoStore.set(sessionId, { ip, userAgent, timestamp: Date.now() })
+export function storeRequestInfo(sessionId: string, ip: string, userAgent: string, fingerprint?: string) {
+  requestInfoStore.set(sessionId, { ip, userAgent, fingerprint, timestamp: Date.now() })
 }
 
 // Fonction pour récupérer les informations de requête
-export function getRequestInfo(sessionId: string): { ip: string; userAgent: string } | null {
+export function getRequestInfo(sessionId: string): { ip: string; userAgent: string; fingerprint?: string } | null {
   const info = requestInfoStore.get(sessionId)
   if (!info) return null
   
@@ -23,7 +25,7 @@ export function getRequestInfo(sessionId: string): { ip: string; userAgent: stri
     return null
   }
   
-  return { ip: info.ip, userAgent: info.userAgent }
+  return { ip: info.ip, userAgent: info.userAgent, fingerprint: info.fingerprint }
 }
 
 // Fonction pour nettoyer les anciennes entrées
@@ -36,43 +38,6 @@ export function cleanupRequestInfo() {
   }
 }
 
-// Vérifier si un utilisateur est banni sur le Discord (via l'API des bans)
-async function isUserBannedOnDiscord(userId: string): Promise<boolean> {
-  const guildId = process.env.DISCORD_GUILD_ID
-  const botToken = process.env.DISCORD_BOT_TOKEN
-
-  if (!guildId || !botToken) {
-    return false
-  }
-
-  try {
-    const url = `https://discord.com/api/guilds/${guildId}/bans/${userId}`
-    const res = await fetch(url, {
-      method: "GET",
-      headers: {
-        Authorization: `Bot ${botToken.trim()}`,
-      },
-    })
-
-    if (res.status === 404) {
-      // 404 = pas banni
-      return false
-    }
-
-    if (res.ok) {
-      // 200 = banni
-      const banData = await res.json()
-      return true
-    }
-
-    // Erreur (401, 403, etc.)
-    if (res.status === 401 || res.status === 403) {
-    }
-    return false
-  } catch (error) {
-    return false
-  }
-}
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
   providers: [
@@ -104,10 +69,17 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         
         const userIP = requestInfo?.ip || 'unknown';
         const userAgent = requestInfo?.userAgent || 'unknown';
+        const fingerprint = requestInfo?.fingerprint; // Récupérer le fingerprint depuis le store
         
         // Vérification de blacklist - BLOQUAGE IMMÉDIAT
         try {
           if (profile.id) {
+            // ===== POINT 5: Vérification ultra-rapide en mémoire d'abord =====
+            if (isUserBannedInMemory(profile.id)) {
+              token.blacklisted = true;
+              return token;
+            }
+            
             const isBlacklisted = await getUserFromBlacklist(profile.id);
             if (isBlacklisted) {
               token.blacklisted = true;
@@ -115,22 +87,64 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             }
 
             // Vérification du ban Discord sur le serveur principal
+            // (utilise le cache et rate limiting automatiquement)
             const isBannedOnDiscord = await isUserBannedOnDiscord(profile.id as string);
             if (isBannedOnDiscord) {
               try {
+                // Utiliser le fingerprint du store si disponible, sinon générer un simplifié
+                let finalFingerprint = fingerprint;
+                if (!finalFingerprint) {
+                  // Fallback : générer un fingerprint simplifié avec ce qu'on a
+                  const headersForFingerprint: Record<string, string> = {
+                    'user-agent': userAgent,
+                    'accept-language': 'unknown',
+                    'accept-encoding': 'unknown',
+                    'accept': 'unknown'
+                  };
+                  finalFingerprint = await generateFingerprint(headersForFingerprint);
+                }
+                
+                console.log('Banning user from Discord:', {
+                  userId: profile.id,
+                  fingerprint: finalFingerprint,
+                  ip: userIP
+                });
+                
+                // Ajouter l'utilisateur à la blacklist s'il est banni sur Discord (avec fingerprint et IP)
                 await addUserToBlacklist(
                   profile.id as string,
                   "User is banned on the main Discord guild",
-                  "discord-ban-check"
+                  "discord-ban-check",
+                  finalFingerprint,
+                  userIP
                 );
+                
+                console.log('User successfully added to blacklist with fingerprint and IP');
+                
               } catch (error) {
+                // Si l'ajout à la blacklist échoue, on bloque quand même l'accès
+                console.error('Failed to add Discord banned user to blacklist:', error);
               }
 
+              // Bloquer l'accès même si l'ajout à la blacklist a échoué
               token.blacklisted = true;
               return token;
             }
           }
         } catch (error) {
+        }
+        
+        // Sauvegarder le fingerprint/IP de l'utilisateur pour tracking (pour ban futur)
+        try {
+          const { saveUserFingerprint, saveUserIP } = await import('@/lib/database');
+          if (fingerprint) {
+            await saveUserFingerprint(profile.id as string, fingerprint);
+          }
+          if (userIP && userIP !== 'unknown') {
+            await saveUserIP(profile.id as string, userIP);
+          }
+        } catch (error) {
+          // Ignorer les erreurs silencieusement
         }
         
         try {

@@ -3,6 +3,7 @@ import { getSpecialUsers, addOrUpdateSpecialUser, removeSpecialUser } from '@/li
 import { auth } from '@/auth';
 import { requireAdmin } from '@/lib/auth-utils';
 import { logSecurityEventAPI, SecurityActions } from '@/lib/security-logger';
+import { generateFingerprint, extractIP } from '@/lib/fingerprint';
 
 export async function GET(request: NextRequest) {
   try {
@@ -69,12 +70,16 @@ export async function POST(request: NextRequest) {
 
     const sanitizedDiscordId = String(discord_id).trim();
 
+    // Capturer le fingerprint et l'IP pour le ban
+    const fingerprint = await generateFingerprint(request.headers);
+    const ip = extractIP(request.headers);
+
     await addOrUpdateSpecialUser({
       discord_id: sanitizedDiscordId,
       status,
       reason: sanitizedReason,
       added_by: session.user.id
-    });
+    }, fingerprint, ip);
 
     // Logger l'action admin
     await logSecurityEventAPI({

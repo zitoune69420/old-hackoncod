@@ -37,12 +37,13 @@ export function SidebarContentClient({ userId, initialData }: SidebarContentProp
         const response = await fetch('/api/auth/permissions');
         if (response.ok) {
           const data = await response.json();
-          setPermissions({
+          const perms = {
             userIsAdmin: data.isAdmin || false,
             userIsVip: data.isVip || false,
             userIsPartner: data.isPartner || false,
             userIsSemiVip: data.isSemiVip || false,
-          });
+          };
+          setPermissions(perms);
         }
       } catch (error) {
         console.error('Error loading permissions:', error);

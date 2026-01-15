@@ -119,6 +119,25 @@ export function NavMain({
           const isActive = currentSection === item.section;
           
           if (item.items && item.items.length > 0) {
+            // Filtrer les items selon les permissions
+            const filteredItems = item.items.filter((subItem) => {
+              // Si pas de rôle requis, afficher l'item
+              if (!subItem.requiredRole) return true;
+              // Si permissions fournies, vérifier le rôle
+              if (permissions) {
+                const hasPermission = permissions[subItem.requiredRole as keyof typeof permissions] || false;
+                return hasPermission;
+              }
+              // Par défaut, afficher l'item
+              return true;
+            });
+
+            // Ne pas afficher la section si aucun item n'est visible après filtrage
+            if (filteredItems.length === 0) {
+              // do nothing
+              return null;
+            }
+
             return (
               <Collapsible
                 key={item.title}
@@ -140,17 +159,7 @@ export function NavMain({
                   </CollapsibleTrigger>
                         <CollapsibleContent>
                           <SidebarMenuSub>
-                            {item.items
-                              .filter((subItem) => {
-                                // Si pas de rôle requis, afficher l'item
-                                if (!subItem.requiredRole) return true;
-                                // Si permissions fournies, vérifier le rôle
-                                if (permissions) {
-                                  return permissions[subItem.requiredRole as keyof typeof permissions] || false;
-                                }
-                                // Par défaut, afficher l'item
-                                return true;
-                              })
+                            {filteredItems
                               .map((subItem) => {
                                 // Extraire l'orderId du section pour les tickets (format: tickets-{orderId} ou tickets-archived-{orderId})
                                 let orderId: string | null = null;

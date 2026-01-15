@@ -15,6 +15,7 @@ export async function csrfMiddleware(request: NextRequest): Promise<NextResponse
   const excludedPaths = [
     '/api/auth/', // NextAuth gère sa propre sécurité
     '/api/csrf-token', // Route pour obtenir le token
+    '/api/check-ban', // Route appelée par le middleware, pas besoin de CSRF
   ];
   
   const pathname = request.nextUrl.pathname;

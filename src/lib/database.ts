@@ -372,7 +372,13 @@ export async function getUserFromBlacklist(userId: string): Promise<boolean> {
 }
 
 // Fonction pour ajouter un utilisateur à la blacklist
-export async function addUserToBlacklist(userId: string, reason?: string, addedBy?: string): Promise<void> {
+export async function addUserToBlacklist(
+  userId: string, 
+  reason?: string, 
+  addedBy?: string,
+  fingerprint?: string,
+  ip?: string
+): Promise<void> {
   try {
     const supabase = getSupabaseClient();
     const { error } = await supabase
@@ -384,6 +390,41 @@ export async function addUserToBlacklist(userId: string, reason?: string, addedB
       });
     
     if (error) throw error;
+    
+    // Ajouter immédiatement à la liste mémoire pour invalidation instantanée
+    try {
+      const { addBannedUserToMemory } = await import('@/lib/roles');
+      addBannedUserToMemory(userId);
+    } catch (importError) {
+      // Ignorer les erreurs d'import (peut arriver dans certains contextes)
+    }
+    
+    // Ajouter aussi le fingerprint et l'IP si fournis
+    if (fingerprint) {
+      try {
+        await addFingerprintToBlacklist(fingerprint, userId, reason);
+      } catch (error) {
+        // Logger l'erreur pour diagnostiquer
+        console.error('Failed to add fingerprint to blacklist:', error);
+        // Si l'erreur est "table doesn't exist", c'est normal (tables pas encore créées)
+        if (error instanceof Error && error.message.includes('does not exist')) {
+          console.warn('Table banned_fingerprints does not exist. Please run create_banned_tables.sql');
+        }
+      }
+    }
+    
+    if (ip && ip !== 'unknown') {
+      try {
+        await addIPToBlacklist(ip, userId, reason);
+      } catch (error) {
+        // Logger l'erreur pour diagnostiquer
+        console.error('Failed to add IP to blacklist:', error);
+        // Si l'erreur est "table doesn't exist", c'est normal (tables pas encore créées)
+        if (error instanceof Error && error.message.includes('does not exist')) {
+          console.warn('Table banned_ips does not exist. Please run create_banned_tables.sql');
+        }
+      }
+    }
   } catch (error) {
     throw error;
   }
@@ -399,6 +440,14 @@ export async function removeUserFromBlacklist(userId: string): Promise<void> {
       .eq('discord', userId);
     
     if (error) throw error;
+    
+    // Retirer immédiatement de la liste mémoire
+    try {
+      const { removeBannedUserFromMemory } = await import('@/lib/roles');
+      removeBannedUserFromMemory(userId);
+    } catch (importError) {
+      // Ignorer les erreurs d'import (peut arriver dans certains contextes)
+    }
   } catch (error) {
     throw error;
   }
@@ -750,6 +799,304 @@ export async function addSecurityLog(log: Omit<SecurityLog, 'id' | 'created_at'>
   // TODO: Implémenter si nécessaire avec la nouvelle structure
 }
 
+// ===== FONCTIONS DE TRACKING DES FINGERPRINTS ET IPs DES UTILISATEURS =====
+
+/**
+ * Sauvegarder le fingerprint d'un utilisateur (pour récupération lors du ban)
+ */
+export async function saveUserFingerprint(discordId: string, fingerprint: string): Promise<void> {
+  try {
+    const supabase = getSupabaseClient();
+    const { error } = await supabase
+      .from('user_fingerprints')
+      .insert({
+        discord_id: discordId,
+        fingerprint,
+        created_at: new Date().toISOString()
+      });
+    
+    if (error) {
+      // Si la table n'existe pas, ignorer silencieusement
+      if (error.code === '42P01' || error.message?.includes('does not exist')) {
+        return;
+      }
+      // Si duplicate, ignorer (normal, plusieurs requêtes avec le même fingerprint)
+      if (error.code === '23505') {
+        return;
+      }
+      console.error('Error saving user fingerprint:', error);
+    }
+  } catch (error) {
+    // Ignorer les erreurs silencieusement
+  }
+}
+
+/**
+ * Sauvegarder l'IP d'un utilisateur (pour récupération lors du ban)
+ */
+export async function saveUserIP(discordId: string, ip: string): Promise<void> {
+  try {
+    if (ip === 'unknown') return;
+    
+    const supabase = getSupabaseClient();
+    const { error } = await supabase
+      .from('user_ips')
+      .insert({
+        discord_id: discordId,
+        ip,
+        created_at: new Date().toISOString()
+      });
+    
+    if (error) {
+      // Si la table n'existe pas, ignorer silencieusement
+      if (error.code === '42P01' || error.message?.includes('does not exist')) {
+        return;
+      }
+      // Si duplicate, ignorer (normal, plusieurs requêtes avec la même IP)
+      if (error.code === '23505') {
+        return;
+      }
+      console.error('Error saving user IP:', error);
+    }
+  } catch (error) {
+    // Ignorer les erreurs silencieusement
+  }
+}
+
+/**
+ * Récupérer les derniers fingerprints d'un utilisateur
+ */
+export async function getUserFingerprints(discordId: string, limit: number = 5): Promise<string[]> {
+  try {
+    const supabase = getSupabaseClient();
+    const { data, error } = await supabase
+      .from('user_fingerprints')
+      .select('fingerprint')
+      .eq('discord_id', discordId)
+      .order('created_at', { ascending: false })
+      .limit(limit);
+    
+    if (error) {
+      if (error.code === '42P01' || error.message?.includes('does not exist')) {
+        return [];
+      }
+      return [];
+    }
+    
+    return (data || []).map((item: any) => item.fingerprint);
+  } catch (error) {
+    return [];
+  }
+}
+
+/**
+ * Récupérer les dernières IPs d'un utilisateur
+ */
+export async function getUserIPs(discordId: string, limit: number = 5): Promise<string[]> {
+  try {
+    const supabase = getSupabaseClient();
+    const { data, error } = await supabase
+      .from('user_ips')
+      .select('ip')
+      .eq('discord_id', discordId)
+      .order('created_at', { ascending: false })
+      .limit(limit);
+    
+    if (error) {
+      if (error.code === '42P01' || error.message?.includes('does not exist')) {
+        return [];
+      }
+      return [];
+    }
+    
+    return (data || []).map((item: any) => item.ip).filter((ip: string) => ip !== 'unknown');
+  } catch (error) {
+    return [];
+  }
+}
+
+// ===== FONCTIONS DE GESTION DES FINGERPRINTS ET IPs BANNIS =====
+
+/**
+ * Vérifier si un fingerprint est banni
+ */
+export async function isFingerprintBanned(fingerprint: string): Promise<boolean> {
+  try {
+    const supabase = getSupabaseClient();
+    console.log('🔍 [DB] Querying banned_fingerprints for:', fingerprint.substring(0, 8) + '...');
+    const { data, error } = await supabase
+      .from('banned_fingerprints')
+      .select('fingerprint')
+      .eq('fingerprint', fingerprint)
+      .limit(1);
+    
+    if (error) {
+      // Si la table n'existe pas, retourner false (ne pas bloquer)
+      if (error.code === '42P01' || error.message?.includes('does not exist')) {
+        console.warn('⚠️ Table banned_fingerprints does not exist! Please run create_banned_tables.sql');
+        return false;
+      }
+      console.error('❌ Error checking fingerprint ban:', error);
+      return false;
+    }
+    
+    console.log('🔍 [DB] Query result:', {
+      fingerprint: fingerprint.substring(0, 8) + '...',
+      dataLength: data?.length || 0,
+      data: data
+    });
+    
+    const isBanned = !!(data && data.length > 0);
+    if (isBanned) {
+      console.log('✅ Fingerprint found in ban list:', fingerprint.substring(0, 8) + '...');
+    } else {
+      console.log('❌ Fingerprint NOT found in ban list:', fingerprint.substring(0, 8) + '...');
+    }
+    return isBanned;
+  } catch (error) {
+    console.error('❌ Exception checking fingerprint ban:', error);
+    return false;
+  }
+}
+
+/**
+ * Vérifier si une IP est bannie
+ */
+export async function isIPBanned(ip: string): Promise<boolean> {
+  try {
+    const supabase = getSupabaseClient();
+    console.log('🔍 [DB] Querying banned_ips for:', ip);
+    const { data, error } = await supabase
+      .from('banned_ips')
+      .select('ip')
+      .eq('ip', ip)
+      .limit(1);
+    
+    if (error) {
+      // Si la table n'existe pas, retourner false (ne pas bloquer)
+      if (error.code === '42P01' || error.message?.includes('does not exist')) {
+        console.warn('⚠️ Table banned_ips does not exist! Please run create_banned_tables.sql');
+        return false;
+      }
+      console.error('❌ Error checking IP ban:', error);
+      return false;
+    }
+    
+    console.log('🔍 [DB] Query result:', {
+      ip,
+      dataLength: data?.length || 0,
+      data: data
+    });
+    
+    const isBanned = !!(data && data.length > 0);
+    if (isBanned) {
+      console.log('✅ IP found in ban list:', ip);
+    } else {
+      console.log('❌ IP NOT found in ban list:', ip);
+    }
+    return isBanned;
+  } catch (error) {
+    console.error('❌ Exception checking IP ban:', error);
+    return false;
+  }
+}
+
+/**
+ * Ajouter un fingerprint à la blacklist
+ */
+export async function addFingerprintToBlacklist(
+  fingerprint: string,
+  discordId?: string,
+  reason?: string
+): Promise<void> {
+  try {
+    const supabase = getSupabaseClient();
+    const { error } = await supabase
+      .from('banned_fingerprints')
+      .insert({
+        fingerprint,
+        discord_id: discordId || null,
+        reason: reason || null,
+        created_at: new Date().toISOString()
+      });
+    
+    if (error) {
+      // Si l'erreur est "duplicate key", ignorer (déjà banni)
+      if (error.code === '23505') {
+        console.log('✅ Fingerprint already in blacklist:', fingerprint.substring(0, 8) + '...');
+        return;
+      }
+      // Si la table n'existe pas, logger et ne pas throw (pour ne pas bloquer le processus)
+      if (error.code === '42P01' || error.message?.includes('does not exist')) {
+        console.error('❌ Table banned_fingerprints does not exist! Please run create_banned_tables.sql');
+        console.error('⚠️ Fingerprint NOT saved:', fingerprint.substring(0, 8) + '...');
+        return; // Ne pas throw pour ne pas bloquer le processus
+      }
+      console.error('❌ Error adding fingerprint to blacklist:', error);
+      throw error;
+    } else {
+      console.log('✅ Fingerprint added to blacklist:', { 
+        fingerprint: fingerprint.substring(0, 8) + '...', 
+        discordId, 
+        reason 
+      });
+    }
+  } catch (error) {
+    console.error('❌ Exception adding fingerprint to blacklist:', error);
+    // Ne pas throw pour ne pas bloquer le processus si la table n'existe pas
+    if (error instanceof Error && error.message?.includes('does not exist')) {
+      return;
+    }
+    throw error;
+  }
+}
+
+/**
+ * Ajouter une IP à la blacklist
+ */
+export async function addIPToBlacklist(
+  ip: string,
+  discordId?: string,
+  reason?: string
+): Promise<void> {
+  try {
+    const supabase = getSupabaseClient();
+    const { error } = await supabase
+      .from('banned_ips')
+      .insert({
+        ip,
+        discord_id: discordId || null,
+        reason: reason || null,
+        created_at: new Date().toISOString()
+      });
+    
+    if (error) {
+      // Si l'erreur est "duplicate key", ignorer (déjà banni)
+      if (error.code === '23505') {
+        console.log('✅ IP already in blacklist:', ip);
+        return;
+      }
+      // Si la table n'existe pas, logger et ne pas throw (pour ne pas bloquer le processus)
+      if (error.code === '42P01' || error.message?.includes('does not exist')) {
+        console.error('❌ Table banned_ips does not exist! Please run create_banned_tables.sql');
+        console.error('⚠️ IP NOT saved:', ip);
+        return; // Ne pas throw pour ne pas bloquer le processus
+      }
+      console.error('❌ Error adding IP to blacklist:', error);
+      throw error;
+    } else {
+      console.log('✅ IP added to blacklist:', { ip, discordId, reason });
+    }
+  } catch (error) {
+    console.error('❌ Exception adding IP to blacklist:', error);
+    // Ne pas throw pour ne pas bloquer le processus si la table n'existe pas
+    if (error instanceof Error && error.message?.includes('does not exist')) {
+      return;
+    }
+    throw error;
+  }
+}
+
 // ===== FONCTIONS D'ADMINISTRATION DE LA BLACKLIST =====
 
 // Fonction pour récupérer tous les utilisateurs spéciaux (blacklist/whitelist)
@@ -778,7 +1125,11 @@ export async function getSpecialUsers(): Promise<SpecialUser[]> {
 }
 
 // Fonction pour ajouter ou mettre à jour un utilisateur spécial
-export async function addOrUpdateSpecialUser(user: Omit<SpecialUser, 'created_at' | 'updated_at' | 'discord_info'>): Promise<void> {
+export async function addOrUpdateSpecialUser(
+  user: Omit<SpecialUser, 'created_at' | 'updated_at' | 'discord_info'>,
+  fingerprint?: string,
+  ip?: string
+): Promise<void> {
   try {
     const supabase = getSupabaseClient();
     
@@ -813,6 +1164,93 @@ export async function addOrUpdateSpecialUser(user: Omit<SpecialUser, 'created_at
       
       if (error) throw error;
     }
+    
+    // Mettre à jour la liste mémoire selon le statut
+    try {
+      const { addBannedUserToMemory, removeBannedUserFromMemory } = await import('@/lib/roles');
+      if (user.status === 'black') {
+        addBannedUserToMemory(user.discord_id);
+        
+        // Récupérer les derniers fingerprint/IP de l'utilisateur depuis les tables de tracking
+        console.log('📋 [BAN] Fetching user fingerprints/IPs for:', user.discord_id);
+        const userFingerprints = await getUserFingerprints(user.discord_id, 5);
+        const userIPs = await getUserIPs(user.discord_id, 5);
+        console.log('📋 [BAN] Found:', {
+          fingerprints: userFingerprints.length,
+          ips: userIPs.length,
+          fingerprintsList: userFingerprints.map(f => f.substring(0, 8) + '...'),
+          ipsList: userIPs
+        });
+        
+        // Vérifier ce qui est déjà dans les tables de ban (pour debug)
+        try {
+          const { data: existingFps, error: fpError } = await supabase
+            .from('banned_fingerprints')
+            .select('fingerprint')
+            .limit(10);
+          const { data: existingIPs, error: ipError } = await supabase
+            .from('banned_ips')
+            .select('ip')
+            .limit(10);
+          console.log('📊 [BAN] Current ban list:', {
+            bannedFingerprints: existingFps?.map((f: any) => f.fingerprint.substring(0, 8) + '...') || [],
+            bannedIPs: existingIPs?.map((i: any) => i.ip) || [],
+            fpError: fpError?.message,
+            ipError: ipError?.message
+          });
+        } catch (error) {
+          console.error('❌ [BAN] Error checking ban list:', error);
+        }
+        
+        // Ajouter le fingerprint fourni en paramètre s'il existe
+        const fingerprintsToBan = fingerprint ? [fingerprint, ...userFingerprints] : userFingerprints;
+        const ipsToBan = ip && ip !== 'unknown' ? [ip, ...userIPs] : userIPs;
+        
+        console.log('📝 [BAN] Adding fingerprints to ban list:', {
+          discordId: user.discord_id,
+          fingerprints: fingerprintsToBan.map(f => f.substring(0, 8) + '...'),
+          count: fingerprintsToBan.length
+        });
+        
+        // Ajouter tous les fingerprints à la blacklist
+        for (const fp of fingerprintsToBan) {
+          try {
+            await addFingerprintToBlacklist(fp, user.discord_id, user.reason || undefined);
+            console.log('✅ [BAN] Fingerprint added:', fp.substring(0, 8) + '...');
+          } catch (error) {
+            console.error('❌ [BAN] Failed to add fingerprint:', fp.substring(0, 8) + '...', error);
+            // Ignorer les erreurs (peut déjà être banni ou table n'existe pas)
+          }
+        }
+        
+        console.log('📝 [BAN] Adding IPs to ban list:', {
+          discordId: user.discord_id,
+          ips: ipsToBan,
+          count: ipsToBan.length
+        });
+        
+        // Ajouter toutes les IPs à la blacklist
+        for (const userIP of ipsToBan) {
+          try {
+            await addIPToBlacklist(userIP, user.discord_id, user.reason || undefined);
+            console.log('✅ [BAN] IP added:', userIP);
+          } catch (error) {
+            console.error('❌ [BAN] Failed to add IP:', userIP, error);
+            // Ignorer les erreurs (peut déjà être banni ou table n'existe pas)
+          }
+        }
+        
+        console.log('✅ [BAN] Banned user fingerprints/IPs:', {
+          discordId: user.discord_id,
+          fingerprints: fingerprintsToBan.length,
+          ips: ipsToBan.length
+        });
+      } else if (user.status === 'white') {
+        removeBannedUserFromMemory(user.discord_id);
+      }
+    } catch (importError) {
+      // Ignorer les erreurs d'import
+    }
   } catch (error) {
     throw error;
   }
@@ -828,6 +1266,14 @@ export async function removeSpecialUser(discordId: string): Promise<void> {
       .eq('discord', discordId);
     
     if (error) throw error;
+    
+    // Retirer de la liste mémoire
+    try {
+      const { removeBannedUserFromMemory } = await import('@/lib/roles');
+      removeBannedUserFromMemory(discordId);
+    } catch (importError) {
+      // Ignorer les erreurs d'import
+    }
   } catch (error) {
     throw error;
   }

@@ -5,6 +5,7 @@ export interface SpecialUser {
   added_by?: string | null;
   created_at?: string;
   updated_at?: string;
+  source?: 'database' | 'discord'; // Pour distinguer la source (table retard vs Discord ban)
   discord_info?: {
     id: string;
     username: string;

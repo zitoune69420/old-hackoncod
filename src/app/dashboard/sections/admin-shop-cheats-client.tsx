@@ -131,7 +131,7 @@ export const AdminShopCheatsClient: React.FC<AdminShopCheatsClientProps> = ({ se
   // Vérifier que le token CSRF est chargé
   useEffect(() => {
     if (!csrfLoading && !csrfToken) {
-      console.warn('CSRF token not loaded');
+      // do nothing
     }
   }, [csrfToken, csrfLoading]);
 

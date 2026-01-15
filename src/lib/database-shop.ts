@@ -348,12 +348,10 @@ export async function markTicketAsRead(orderId: string, userId: string, isAdminO
       });
     
     if (error) {
-      // Si la table n'existe pas, on ignore l'erreur pour l'instant
-      console.warn('Could not mark ticket as read (table may not exist):', error);
+      // do nothing
     }
   } catch (error) {
-    // Ignorer les erreurs silencieusement
-    console.warn('Error marking ticket as read:', error);
+    // do nothing
   }
 }
 
@@ -724,12 +722,7 @@ export async function getAllShopReviews(): Promise<ShopReview[]> {
       console.error('[getAllShopReviews] Error details:', JSON.stringify(error, null, 2));
       return [];
     }
-    
-    console.log('[getAllShopReviews] Fetched reviews count:', data?.length || 0);
-    if (data && data.length > 0) {
-      console.log('[getAllShopReviews] First review sample:', JSON.stringify(data[0], null, 2));
-    }
-    
+        
     return (data || []) as ShopReview[];
   } catch (error) {
     console.error('[getAllShopReviews] Exception:', error);

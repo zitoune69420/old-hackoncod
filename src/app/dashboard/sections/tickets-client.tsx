@@ -439,17 +439,14 @@ export function TicketsClient({
         (async () => {
           const avatarPromises = missingUserIds.map(async (uid) => {
             try {
-              console.log(`[Avatar] Fetching avatar for user ${uid}...`);
               const response = await fetch(`https://discord-lookup-api-beta-ten.vercel.app/v1/user/${uid}`);
 
               if (!response.ok) {
-                console.warn(`[Avatar] Failed to fetch avatar for ${uid}: ${response.status} ${response.statusText}`);
                 fetchingAvatars.current.delete(uid);
                 return null;
               }
 
               const data = await response.json();
-              console.log(`[Avatar] Response data for ${uid}:`, data);
 
               // L'avatar peut être dans différents formats
               let avatarUrl: string | null = null;
@@ -474,7 +471,6 @@ export function TicketsClient({
               else if (data.id) {
                 // Discord utilise un hash d'avatar, mais si on n'a pas de hash, on peut utiliser l'avatar par défaut
                 // Cependant, sans hash, on ne peut pas construire l'URL
-                console.warn(`[Avatar] No avatar hash found for ${uid}, using default avatar`);
                 // Utiliser l'avatar par défaut Discord basé sur le discriminator
                 const discriminator = data.discriminator || '0';
                 const defaultAvatarIndex = parseInt(discriminator) % 5;
@@ -482,12 +478,10 @@ export function TicketsClient({
               }
 
               if (avatarUrl) {
-                console.log(`[Avatar] Successfully got avatar URL for ${uid}: ${avatarUrl}`);
                 fetchingAvatars.current.delete(uid);
                 return { userId: uid, avatarUrl };
               }
 
-              console.warn(`[Avatar] No avatar found for user ${uid}`, data);
               fetchingAvatars.current.delete(uid);
             } catch (error) {
               console.error(`[Avatar] Error fetching avatar for ${uid}:`, error);
@@ -505,14 +499,10 @@ export function TicketsClient({
           });
 
           if (Object.keys(newAvatars).length > 0) {
-            console.log('[Avatar] Updating avatars state with:', newAvatars);
             setUserAvatars(prevAvatars => {
               const updated = { ...prevAvatars, ...newAvatars };
-              console.log('[Avatar] Updated avatars state:', updated);
               return updated;
             });
-          } else {
-            console.log('[Avatar] No avatars to update');
           }
         })();
 

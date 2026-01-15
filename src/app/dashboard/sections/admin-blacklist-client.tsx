@@ -99,6 +99,7 @@ export const AdminBlacklistClient: React.FC<AdminBlacklistClientProps> = ({ sess
       setLoading(true);
       setIsInitialLoad(true);
       
+      // Récupérer les utilisateurs de la table retard
       const resp = await fetch('/api/admin/blacklist');
       if (!resp.ok) {
         const errorText = await resp.text();
@@ -106,7 +107,26 @@ export const AdminBlacklistClient: React.FC<AdminBlacklistClientProps> = ({ sess
       }
       const data = await resp.json();
       
-      const arr: SpecialUser[] = Array.isArray(data?.users) ? data.users : [];
+      const dbUsers: SpecialUser[] = Array.isArray(data?.users) 
+        ? data.users.map((u: SpecialUser) => ({ ...u, source: 'database' as const }))
+        : [];
+      
+      // Récupérer les bannis Discord
+      let discordBans: SpecialUser[] = [];
+      try {
+        const discordResp = await fetch('/api/admin/blacklist/discord-bans');
+        if (discordResp.ok) {
+          const discordData = await discordResp.json();
+          discordBans = Array.isArray(discordData?.bans) ? discordData.bans : [];
+        }
+      } catch {
+        // do nothing
+      }
+      
+      // Combiner les deux listes et supprimer les doublons (priorité à la DB)
+      const dbUserIds = new Set(dbUsers.map(u => u.discord_id));
+      const uniqueDiscordBans = discordBans.filter(ban => !dbUserIds.has(ban.discord_id));
+      const arr: SpecialUser[] = [...dbUsers, ...uniqueDiscordBans];
       
       if (arr.length === 0) {
         toast.info(t("toasts.noUsers"));
@@ -120,7 +140,7 @@ export const AdminBlacklistClient: React.FC<AdminBlacklistClientProps> = ({ sess
       const firstBatch = arr.slice(0, 5);
       setItems(firstBatch.map((user: SpecialUser) => ({
         ...user,
-        discord_info: globalDiscordCache[user.discord_id] || undefined
+        discord_info: globalDiscordCache[user.discord_id] || user.discord_info || undefined
       })));
       setIsInitialLoad(false);
       setLoading(false);
@@ -134,16 +154,16 @@ export const AdminBlacklistClient: React.FC<AdminBlacklistClientProps> = ({ sess
               if (prev.find(u => u.discord_id === user.discord_id)) return prev;
               return [...prev, {
                 ...user,
-                discord_info: globalDiscordCache[user.discord_id] || undefined
+                discord_info: globalDiscordCache[user.discord_id] || user.discord_info || undefined
               }];
             });
           }, (index + 1) * 30);
         });
       }
       
-      // Charger les infos Discord progressivement pour tous les utilisateurs
+      // Charger les infos Discord progressivement pour tous les utilisateurs qui n'en ont pas
       arr.forEach((user: SpecialUser, index: number) => {
-        if (!globalDiscordCache[user.discord_id]) {
+        if (!globalDiscordCache[user.discord_id] && !user.discord_info) {
           setTimeout(async () => {
             const discordInfo = await populateDiscordInfo(user.discord_id);
             if (discordInfo) {
@@ -250,6 +270,7 @@ export const AdminBlacklistClient: React.FC<AdminBlacklistClientProps> = ({ sess
                 <TableHead>{t("tableHeaders.username")}</TableHead>
                 <TableHead>{t("tableHeaders.discordId")}</TableHead>
                 <TableHead>{t("tableHeaders.status")}</TableHead>
+                <TableHead>{t("tableHeaders.source")}</TableHead>
                 <TableHead>{t("tableHeaders.reason")}</TableHead>
                 <TableHead>{t("tableHeaders.addedBy")}</TableHead>
                 <TableHead>{t("tableHeaders.created")}</TableHead>
@@ -271,7 +292,7 @@ export const AdminBlacklistClient: React.FC<AdminBlacklistClientProps> = ({ sess
                 ))
               ) : paginated.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
+                  <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
                     {t("loading")}
                   </TableCell>
                 </TableRow>
@@ -317,6 +338,15 @@ export const AdminBlacklistClient: React.FC<AdminBlacklistClientProps> = ({ sess
                             : 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400'
                         }`}>
                           {u.status === 'black' ? t("status.black") : t("status.white")}
+                        </span>
+                      </TableCell>
+                      <TableCell>
+                        <span className={`px-2 py-1 rounded text-xs font-medium ${
+                          u.source === 'discord'
+                            ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-400'
+                            : 'bg-gray-100 text-gray-800 dark:bg-gray-900/20 dark:text-gray-400'
+                        }`}>
+                          {u.source === 'discord' ? t("source.discord") : t("source.database")}
                         </span>
                       </TableCell>
                       <TableCell className="truncate max-w-[260px]" title={u.reason || undefined}>{u.reason || '-'}</TableCell>

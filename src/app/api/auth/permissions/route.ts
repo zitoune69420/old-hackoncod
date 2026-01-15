@@ -16,6 +16,18 @@ export async function GET() {
       });
     }
 
+    const userId = session.user.id;
+    
+    // Vérifier si le bot token est configuré
+    if (!process.env.DISCORD_BOT_TOKEN) {
+      return NextResponse.json({
+        isAdmin: false,
+        isVip: false,
+        isPartner: false,
+        isSemiVip: false,
+      });
+    }
+
     const [userIsAdmin, userIsVip, userIsPartner, userIsSemiVip] = await Promise.all([
       hasRole(DISCORD_ROLES.ADMIN),
       hasRole(DISCORD_ROLES.VIP),
@@ -23,8 +35,12 @@ export async function GET() {
       hasRole(DISCORD_ROLES.SEMI_VIP),
     ]);
 
+    // La section admin ne doit être visible que pour les admins, pas pour les partenaires
+    // Même si un partenaire a aussi le rôle admin, on ne veut pas qu'il voie la section admin
+    const isAdminOnly = userIsAdmin && !userIsPartner;
+
     return NextResponse.json({
-      isAdmin: userIsAdmin,
+      isAdmin: isAdminOnly, // Retourner false si l'utilisateur est partenaire
       isVip: userIsVip,
       isPartner: userIsPartner,
       isSemiVip: userIsSemiVip,

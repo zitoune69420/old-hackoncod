@@ -2,10 +2,6 @@ import { NextRequest } from 'next/server';
 import { Groq } from 'groq-sdk';
 import { auth } from '@/auth';
 
-if (!process.env.GROQ_KEY) {
-  console.warn('GROQ_KEY is not set in environment variables');
-}
-
 const groq = process.env.GROQ_KEY ? new Groq({
   apiKey: process.env.GROQ_KEY,
 }) : null;

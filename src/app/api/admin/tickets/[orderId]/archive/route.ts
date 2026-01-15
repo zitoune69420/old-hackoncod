@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAdmin } from '@/lib/auth-utils';
+import { requireAdminOrPartner } from '@/lib/auth-utils';
 import { archiveTicket, getOrderById, createTicketMessage } from '@/lib/database-shop';
 import { requireCsrfToken } from '@/lib/csrf';
 
@@ -7,7 +7,7 @@ export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ orderId: string }> }
 ) {
-  const authError = await requireAdmin(request);
+  const authError = await requireAdminOrPartner(request);
   if (authError) return authError;
 
   // Vérifier le token CSRF

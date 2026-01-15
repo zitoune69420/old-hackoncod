@@ -1,4 +1,5 @@
 import { hasRole } from "@/lib/roles";
+import { DISCORD_ROLES } from "@/lib/config/roles";
 import { getTranslations } from "@/lib/i18n";
 import { VipClient } from "./vip-client";
 
@@ -20,9 +21,9 @@ const GAMES = [
 export async function Vip() {  
   const t: (key: string) => string = await getTranslations("vip");
   const [isAdmin, isVip, isPartner] = await Promise.all([
-    hasRole('1182229673405599744'), 
-    hasRole('1410028698136084571'), 
-    hasRole('1315002620036775957') 
+    hasRole(DISCORD_ROLES.ADMIN), 
+    hasRole(DISCORD_ROLES.VIP), 
+    hasRole(DISCORD_ROLES.PARTNER) 
   ]);
 
   return (
