@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAdmin } from '@/lib/auth-utils';
+import { requireAdminOrPartner } from '@/lib/auth-utils';
 import { requireCsrfToken } from '@/lib/csrf';
 import { createAccountPrice, getAllAccountPrices, updateAccountPrice, deleteAccountPrice } from '@/lib/database-shop';
 
 export async function GET(request: NextRequest) {
-  const authError = await requireAdmin(request);
+  const authError = await requireAdminOrPartner(request);
   if (authError) return authError;
 
   try {
@@ -29,7 +29,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const authError = await requireAdmin(request);
+  const authError = await requireAdminOrPartner(request);
   if (authError) return authError;
 
   // Vérifier le token CSRF
@@ -77,7 +77,7 @@ export async function POST(request: NextRequest) {
 }
 
 export async function PUT(request: NextRequest) {
-  const authError = await requireAdmin(request);
+  const authError = await requireAdminOrPartner(request);
   if (authError) return authError;
 
   // Vérifier le token CSRF

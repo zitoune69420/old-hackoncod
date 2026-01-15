@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAdmin } from '@/lib/auth-utils';
+import { requireAdminOrPartner } from '@/lib/auth-utils';
 import { createCheatPrice, getAllCheatPrices, updateCheatPrice, deleteCheatPrice } from '@/lib/database-shop';
 
 export async function POST(request: NextRequest) {
-  const authError = await requireAdmin(request);
+  const authError = await requireAdminOrPartner(request);
   if (authError) return authError;
 
   try {
@@ -41,7 +41,7 @@ export async function POST(request: NextRequest) {
 }
 
 export async function PUT(request: NextRequest) {
-  const authError = await requireAdmin(request);
+  const authError = await requireAdminOrPartner(request);
   if (authError) return authError;
 
   try {

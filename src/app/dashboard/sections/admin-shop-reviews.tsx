@@ -7,10 +7,13 @@ import { AdminShopReviewsClient } from './admin-shop-reviews-client';
 
 export default async function AdminShopReviews() {
   const session = await auth();
-  const isAdmin = await hasRole(DISCORD_ROLES.ADMIN);
+  const [isAdmin, isPartner] = await Promise.all([
+    hasRole(DISCORD_ROLES.ADMIN),
+    hasRole(DISCORD_ROLES.PARTNER)
+  ]);
   const t: (key: string) => string = await getTranslations("adminShop.reviews");
 
-  if (!session?.user || !isAdmin) {
+  if (!session?.user || (!isAdmin && !isPartner)) {
     return (
       <div className="grid grid-cols-1 gap-4 px-4 lg:px-6">
         <div className="flex flex-col">

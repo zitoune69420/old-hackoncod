@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireAdmin } from '@/lib/auth-utils';
+import { requireAdminOrPartner } from '@/lib/auth-utils';
 import { getSupabaseClient, SUPABASE_FILES_BUCKET } from '@/lib/supabase';
 import { basename } from 'path';
 
@@ -33,7 +33,7 @@ function validateImageType(buffer: Buffer, fileName: string): boolean {
 
 export async function POST(request: NextRequest) {
   try {
-    const authError = await requireAdmin(request);
+    const authError = await requireAdminOrPartner(request);
     if (authError) return authError;
 
     const formData = await request.formData();
@@ -107,7 +107,7 @@ export async function POST(request: NextRequest) {
 
 export async function DELETE(request: NextRequest) {
   try {
-    const authError = await requireAdmin(request);
+    const authError = await requireAdminOrPartner(request);
     if (authError) return authError;
 
     const { searchParams } = new URL(request.url);

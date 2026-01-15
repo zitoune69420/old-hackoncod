@@ -61,6 +61,10 @@ export async function AppSidebar({
                     { title: t("purchases"), section: "products-purchases" },
                     { title: t("members"), section: "members-management", requiredRole: "ADMIN" },
                     { title: t("sales"), section: "products-sales", requiredRole: "ADMIN" },
+                    { title: t("shopCheats"), section: "admin-shop-cheats", requiredRole: "PARTNER" },
+                    { title: t("shopServices"), section: "admin-shop-services", requiredRole: "PARTNER" },
+                    { title: t("shopAccounts"), section: "admin-shop-accounts", requiredRole: "PARTNER" },
+                    { title: t("shopReviews"), section: "admin-shop-reviews", requiredRole: "PARTNER" },
                 ]
             },
         ],
@@ -78,17 +82,6 @@ export async function AppSidebar({
                     { title: t("logs"), section: "admin-logs" },
                     { title: t("blacklist"), section: "admin-blacklist" },
                     { title: t("messenger"), section: "admin-messenger" },
-                ]
-            },
-            { 
-                title: t("shopManagement"), 
-                section: "admin-shop", 
-                icon: "ShoppingBag",
-                items: [
-                    { title: t("shopCheats"), section: "admin-shop-cheats" },
-                    { title: t("shopServices"), section: "admin-shop-services" },
-                    { title: t("shopAccounts"), section: "admin-shop-accounts" },
-                    { title: t("shopReviews"), section: "admin-shop-reviews" },
                 ]
             },
         ],

@@ -175,12 +175,15 @@ export function SidebarContentClient({ userId, initialData }: SidebarContentProp
     <>
       {!isLoadingPermissions && permissions && (
         <>
-          <NavMain 
-            items={initialData.navProducts} 
-            permissions={{
-              ADMIN: permissions.userIsAdmin
-            }}
-          />
+          {(permissions.userIsAdmin || permissions.userIsPartner) && (
+            <NavMain 
+              items={initialData.navProducts} 
+              permissions={{
+                ADMIN: permissions.userIsAdmin,
+                PARTNER: permissions.userIsPartner || permissions.userIsAdmin
+              }}
+            />
+          )}
           
           {(permissions.userIsSemiVip || permissions.userIsVip || permissions.userIsPartner || permissions.userIsAdmin) && (
             <NavMain 

@@ -5,15 +5,18 @@ import { AdminShopServicesClient } from './admin-shop-services-client';
 
 export default async function AdminShopServices() {
   const session = await auth();
-  const isAdmin = await hasRole(DISCORD_ROLES.ADMIN);
+  const [isAdmin, isPartner] = await Promise.all([
+    hasRole(DISCORD_ROLES.ADMIN),
+    hasRole(DISCORD_ROLES.PARTNER)
+  ]);
 
-  if (!session?.user || !isAdmin) {
+  if (!session?.user || (!isAdmin && !isPartner)) {
     return (
       <div className="grid grid-cols-1 gap-4 px-4 lg:px-6">
         <div className="flex flex-col">
           <h1 className="text-3xl font-bold">Accès refusé</h1>
           <p className="text-sm text-muted-foreground">
-            Vous devez être administrateur pour accéder à cette page.
+            Vous devez être administrateur ou partenaire pour accéder à cette page.
           </p>
         </div>
       </div>
