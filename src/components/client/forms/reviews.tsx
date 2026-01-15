@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
 import { StarIcon } from "@heroicons/react/24/outline";
 import { useTranslations } from "@/hooks/use-translations";
 import { useCsrfToken } from "@/hooks/use-csrf";
@@ -28,6 +29,9 @@ export default function ReviewsForm({ session }: ReviewsFormProps) {
   const [showReview, setShowReview] = useState(false);
   const [message, setMessage] = useState("");
   const [note, setNote] = useState(0);
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [uploadingImage, setUploadingImage] = useState(false);
   const isAuthenticated = !!session?.user;
 
   const handleAddReview = () => {
@@ -45,6 +49,30 @@ export default function ReviewsForm({ session }: ReviewsFormProps) {
     }
 
     try {
+      setUploadingImage(true);
+      
+      // Upload de l'image si un fichier est sélectionné
+      let imagePath: string | null = null;
+      if (imageFile) {
+        const formData = new FormData();
+        formData.append('file', imageFile);
+        
+        const uploadResponse = await fetch('/api/reviews/image', {
+          method: 'POST',
+          body: formData
+        });
+        
+        if (!uploadResponse.ok) {
+          const errorData = await uploadResponse.json().catch(() => ({ error: 'Failed to upload image' }));
+          throw new Error(errorData.error || t("toasts.errorUploadingImage"));
+        }
+        
+        const uploadData = await uploadResponse.json();
+        imagePath = uploadData.imagePath;
+      }
+      
+      setUploadingImage(false);
+
       const response = await fetch('/api/reviews', {
         method: 'POST',
         headers: {
@@ -54,6 +82,7 @@ export default function ReviewsForm({ session }: ReviewsFormProps) {
         body: JSON.stringify({
           message,
           note,
+          image: imagePath,
         }),
       });
 
@@ -70,6 +99,8 @@ export default function ReviewsForm({ session }: ReviewsFormProps) {
       setShowReview(false);
       setMessage("");
       setNote(0);
+      setImageFile(null);
+      setImagePreview(null);
       toast.success(t("toasts.reviewAdded"));
       
       // Afficher un toast pour actualiser la page si un rôle a été ajouté
@@ -84,6 +115,7 @@ export default function ReviewsForm({ session }: ReviewsFormProps) {
       // Utiliser router.refresh() pour revalider les données serveur (sidebar, etc.)
       router.refresh();
     } catch (error) {
+      setUploadingImage(false);
       toast.error(error instanceof Error ? error.message : t("toasts.errorAdding"));
     }
   };
@@ -127,16 +159,45 @@ export default function ReviewsForm({ session }: ReviewsFormProps) {
                 ))}
               </div>
             </div>
+            <div className="grid gap-2">
+              <Label htmlFor="image">{t("form.imageLabel")}</Label>
+              <Input
+                id="image"
+                type="file"
+                accept="image/jpeg,image/jpg,image/png,image/webp,image/gif"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) {
+                    setImageFile(file);
+                    const reader = new FileReader();
+                    reader.onloadend = () => {
+                      setImagePreview(reader.result as string);
+                    };
+                    reader.readAsDataURL(file);
+                  }
+                }}
+                className="cursor-pointer"
+              />
+              {imagePreview && (
+                <div className="mt-2">
+                  <img src={imagePreview} alt={t("form.imagePreview")} className="w-full max-w-xs h-auto object-cover rounded-md border" />
+                </div>
+              )}
+            </div>
           </div>
           <div className="flex justify-end gap-2">
-            <Button variant="ghost" onClick={() => setShowReview(false)}>
+            <Button variant="ghost" onClick={() => {
+              setShowReview(false);
+              setImageFile(null);
+              setImagePreview(null);
+            }}>
               {t("form.cancel")}
             </Button>
             <Button
               onClick={handleSubmitReview}
-              disabled={!message.trim() || note === 0 || csrfLoading || !csrfToken}
+              disabled={!message.trim() || note === 0 || csrfLoading || !csrfToken || uploadingImage}
             >
-              {t("form.publish")}
+              {uploadingImage ? t("form.uploading") : t("form.publish")}
             </Button>
           </div>
         </DialogContent>

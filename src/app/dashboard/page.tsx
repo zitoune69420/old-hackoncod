@@ -17,10 +17,10 @@ export default async function Dashboard({ searchParams }: DashboardProps) {
 
     return (
         <>
-            <div className="h-screen w-screen bg-background fixed top-0 left-0 z-10"></div>
+            <div className="h-screen w-screen bg-background fixed top-0 left-0 z-0 pointer-events-none"></div>
             <SidebarProvider>
                 <AppSidebar variant="inset" />
-                <SidebarInset className="z-30 bg-background-variant rounded-xl">
+                <SidebarInset className="relative z-10 bg-background-variant rounded-xl">
                     <SiteHeader />
                     <div className="flex flex-1 flex-col">
                         <div className="@container/main flex flex-1 flex-col gap-2">

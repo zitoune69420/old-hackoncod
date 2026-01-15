@@ -16,6 +16,7 @@ import {
 import { Button } from "@/components/ui/button";
 import React from "react";
 import { useTranslations } from "@/hooks/use-translations";
+import { ReviewImageCell } from "@/components/client/blocks/review-image-cell";
 
 type SortField = "id" | "user_id" | "message" | "note" | "created_at";
 type SortOrder = "asc" | "desc";
@@ -73,6 +74,7 @@ export function ReviewsTable({
               <ArrowsUpDownIcon className="h-4 w-4" />
             </Button>
           </TableHead>
+          <TableHead>{t("tableHeaders.image")}</TableHead>
           <TableHead>
             <Button
               variant="ghost"
@@ -105,6 +107,9 @@ export function ReviewsTable({
             </TableCell>
             <TableCell className="max-w-md truncate">
               {review.message}
+            </TableCell>
+            <TableCell>
+              <ReviewImageCell imagePath={review.image} />
             </TableCell>
             <TableCell>
               <div className="flex gap-0.5">

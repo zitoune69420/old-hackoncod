@@ -85,6 +85,9 @@ export const AdminReviewsClient: React.FC<AdminReviewsClientProps> = ({ session,
   const [currentPage, setCurrentPage] = useState(1);
   const [sortField, setSortField] = useState<SortField>("created_at");
   const [sortOrder, setSortOrder] = useState<SortOrder>("desc");
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [uploadingImage, setUploadingImage] = useState(false);
   const itemsPerPage = 10;
 
   const handleUpdate = async () => {
@@ -95,13 +98,44 @@ export const AdminReviewsClient: React.FC<AdminReviewsClientProps> = ({ session,
         toast.error('Token CSRF manquant. Veuillez rafraîchir la page.');
         return;
       }
-      await updateReview(selectedReview.id, selectedReview, csrfToken);
+
+      setUploadingImage(true);
+
+      // Upload de l'image si un fichier est sélectionné
+      let imagePath = selectedReview.image;
+      if (imageFile) {
+        const formData = new FormData();
+        formData.append('file', imageFile);
+        
+        const uploadResponse = await fetch('/api/admin/reviews/image', {
+          method: 'POST',
+          headers: {
+            'x-csrf-token': csrfToken
+          },
+          body: formData
+        });
+        
+        if (!uploadResponse.ok) {
+          const errorData = await uploadResponse.json().catch(() => ({ error: 'Failed to upload image' }));
+          throw new Error(errorData.error || 'Échec de l\'upload de l\'image');
+        }
+        
+        const uploadData = await uploadResponse.json();
+        imagePath = uploadData.imagePath;
+      }
+
+      setUploadingImage(false);
+
+      await updateReview(selectedReview.id, { ...selectedReview, image: imagePath }, csrfToken);
       toast.success(t("toasts.reviewUpdated"));
       setIsEditOpen(false);
+      setImageFile(null);
+      setImagePreview(null);
       const response = await getAllReviews();
       setReviews(response);
     } catch (error) {
-      toast.error(t("toasts.errorUpdating"));
+      setUploadingImage(false);
+      toast.error(error instanceof Error ? error.message : t("toasts.errorUpdating"));
     }
   };
 
@@ -214,6 +248,8 @@ export const AdminReviewsClient: React.FC<AdminReviewsClientProps> = ({ session,
                 sortOrder={sortOrder}
                 onEdit={(review) => {
                   setSelectedReview(review);
+                  setImageFile(null);
+                  setImagePreview(null);
                   setIsEditOpen(true);
                 }}
                 onDelete={handleDelete}
@@ -396,13 +432,49 @@ export const AdminReviewsClient: React.FC<AdminReviewsClientProps> = ({ session,
                   ))}
                 </div>
               </div>
+              <div className="grid gap-2">
+                <Label htmlFor="image">{t("form.imageLabel")}</Label>
+                <Input
+                  id="image"
+                  type="file"
+                  accept="image/jpeg,image/jpg,image/png,image/webp,image/gif"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) {
+                      setImageFile(file);
+                      const reader = new FileReader();
+                      reader.onloadend = () => {
+                        setImagePreview(reader.result as string);
+                      };
+                      reader.readAsDataURL(file);
+                    }
+                  }}
+                  className="cursor-pointer"
+                />
+                {imagePreview && (
+                  <div className="mt-2">
+                    <img src={imagePreview} alt={t("form.imagePreview")} className="w-full max-w-xs h-auto object-cover rounded-md border" />
+                  </div>
+                )}
+                {selectedReview.image && !imagePreview && (
+                  <div className="mt-2">
+                    <p className="text-sm text-muted-foreground">{t("form.currentImage")}: {selectedReview.image}</p>
+                  </div>
+                )}
+              </div>
             </div>
           )}
           <div className="flex justify-end gap-2">
-            <Button variant="ghost" onClick={() => setIsEditOpen(false)}>
+            <Button variant="ghost" onClick={() => {
+              setIsEditOpen(false);
+              setImageFile(null);
+              setImagePreview(null);
+            }}>
               {t("form.cancel")}
             </Button>
-            <Button onClick={handleUpdate}>{t("form.save")}</Button>
+            <Button onClick={handleUpdate} disabled={uploadingImage}>
+              {uploadingImage ? t("form.uploading") : t("form.save")}
+            </Button>
           </div>
         </DialogContent>
       </Dialog>

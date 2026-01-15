@@ -75,6 +75,7 @@ export function ShopAccountsClient({ products, userId }: ShopAccountsClientProps
     sender_account: ''
   });
   const [confirmPaymentSent, setConfirmPaymentSent] = useState(false);
+  const [confirmPriceMayVary, setConfirmPriceMayVary] = useState(false);
 
   // Nettoyer le cache expiré au chargement
   useEffect(() => {
@@ -124,6 +125,7 @@ export function ShopAccountsClient({ products, userId }: ShopAccountsClientProps
       sender_account: ''
     });
     setConfirmPaymentSent(false);
+    setConfirmPriceMayVary(false);
     setIsDialogOpen(true);
   };
 
@@ -137,6 +139,7 @@ export function ShopAccountsClient({ products, userId }: ShopAccountsClientProps
 
     if (!selectedProduct) return;
 
+    setShowProductInfo(false);
     setCurrentStep('payment');
   };
 
@@ -160,6 +163,11 @@ export function ShopAccountsClient({ products, userId }: ShopAccountsClientProps
 
     if (!confirmPaymentSent) {
       toast.error(t("confirmPaymentSent") || "Veuillez confirmer l'envoi du paiement");
+      return;
+    }
+
+    if (!confirmPriceMayVary) {
+      toast.error(t("confirmPriceMayVary") || "Veuillez confirmer que vous comprenez que le prix peut varier");
       return;
     }
 
@@ -213,6 +221,7 @@ export function ShopAccountsClient({ products, userId }: ShopAccountsClientProps
       setIsDialogOpen(false);
       setCurrentStep('preorder');
       setConfirmPaymentSent(false);
+      setConfirmPriceMayVary(false);
       router.push(`/dashboard?section=tickets&orderId=${data.orderId}`);
     } catch (error: any) {
       toast.error(error.message || t("errorCreatingOrder") || 'Erreur lors de la création de la commande');
@@ -263,7 +272,7 @@ export function ShopAccountsClient({ products, userId }: ShopAccountsClientProps
                 <div className="flex items-center justify-between">
                   <div className="flex flex-col">
                     <span className="text-2xl font-bold">
-                      {product.price} {product.currency === 'EUR' ? '€' : product.currency || 'EUR'}
+                      ~{product.price} {product.currency === 'EUR' ? '€' : product.currency || 'EUR'}
                     </span>
                   </div>
                 </div>
@@ -519,7 +528,7 @@ export function ShopAccountsClient({ products, userId }: ShopAccountsClientProps
                         <div className="space-y-2">
                           <div className="flex items-center gap-2 mb-2">
                             <Paypal className="w-4 h-4" />
-                            <Label className="text-sm font-medium">{t("paymentInstructions") || "Instructions de paiement"}</Label>
+                            <Label className="text-sm font-medium">{t("paypal") || "Instructions de paiement"}</Label>
                           </div>
                           <div className="text-sm text-muted-foreground whitespace-pre-wrap">
                             {selectedProduct.paypal}
@@ -536,7 +545,7 @@ export function ShopAccountsClient({ products, userId }: ShopAccountsClientProps
                               width={16} 
                               height={16} 
                             />
-                            <Label className="text-sm font-medium">{t("paymentInstructions") || "Instructions de paiement"}</Label>
+                            <Label className="text-sm font-medium">{t("revolut") || "Instructions de paiement"}</Label>
                           </div>
                           <div className="text-sm text-muted-foreground whitespace-pre-wrap">
                             {selectedProduct.revolut}
@@ -645,17 +654,32 @@ export function ShopAccountsClient({ products, userId }: ShopAccountsClientProps
                     </div>
                   </div>
 
-                  <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-md p-4">
-                    <div className="flex items-start space-x-3">
-                      <Checkbox
-                        id="confirm-payment-sent"
-                        checked={confirmPaymentSent}
-                        onCheckedChange={(checked) => setConfirmPaymentSent(!!checked)}
-                        className="mt-0.5"
-                      />
-                      <Label htmlFor="confirm-payment-sent" className="text-sm cursor-pointer leading-relaxed">
-                        {t("paymentConfirmation") || "Je confirme avoir envoyé le paiement"}
-                      </Label>
+                  <div className="space-y-3">
+                    <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-md p-4">
+                      <div className="flex items-start space-x-3">
+                        <Checkbox
+                          id="confirm-payment-sent"
+                          checked={confirmPaymentSent}
+                          onCheckedChange={(checked) => setConfirmPaymentSent(!!checked)}
+                          className="mt-0.5"
+                        />
+                        <Label htmlFor="confirm-payment-sent" className="text-sm cursor-pointer leading-relaxed">
+                          {t("paymentConfirmation") || "Je confirme avoir envoyé le paiement"}
+                        </Label>
+                      </div>
+                    </div>
+                    <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-md p-4">
+                      <div className="flex items-start space-x-3">
+                        <Checkbox
+                          id="confirm-price-may-vary"
+                          checked={confirmPriceMayVary}
+                          onCheckedChange={(checked) => setConfirmPriceMayVary(!!checked)}
+                          className="mt-0.5"
+                        />
+                        <Label htmlFor="confirm-price-may-vary" className="text-sm cursor-pointer leading-relaxed">
+                          {t("priceMayVaryConfirmation") || "Je comprends que le prix peut varier selon les caractéristiques du compte"}
+                        </Label>
+                      </div>
                     </div>
                   </div>
 
@@ -670,7 +694,7 @@ export function ShopAccountsClient({ products, userId }: ShopAccountsClientProps
                     </Button>
                     <Button 
                       type="submit" 
-                      disabled={isSubmitting || !confirmPaymentSent} 
+                      disabled={isSubmitting || !confirmPaymentSent || !confirmPriceMayVary} 
                       className="flex-1"
                     >
                       {isSubmitting ? (

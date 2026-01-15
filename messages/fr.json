@@ -237,6 +237,10 @@
       "messageLabel": "Votre message",
       "messagePlaceholder": "Décrivez votre expérience...",
       "noteLabel": "Note :",
+      "imageLabel": "Image (optionnel)",
+      "imagePreview": "Aperçu de l'image",
+      "currentImage": "Image actuelle",
+      "uploading": "Upload...",
       "cancel": "Annuler",
       "publish": "Publier"
     },
@@ -244,6 +248,7 @@
       "mustBeLoggedIn": "Vous devez être connecté pour ajouter un avis",
       "reviewAdded": "Avis ajouté avec succès !",
       "errorAdding": "Erreur lors de l'ajout de l'avis",
+      "errorUploadingImage": "Erreur lors de l'upload de l'image",
       "refreshPage": "Actualisez la page pour voir vos nouveaux privilèges"
     }
   },
@@ -688,6 +693,10 @@
       "username": "Nom d'utilisateur",
       "message": "Message",
       "rating": "Note",
+      "imageLabel": "Image (optionnel)",
+      "imagePreview": "Aperçu de l'image",
+      "currentImage": "Image actuelle",
+      "uploading": "Upload...",
       "cancel": "Annuler",
       "save": "Enregistrer"
     },
@@ -695,6 +704,7 @@
       "id": "ID",
       "username": "Nom d'utilisateur",
       "message": "Message",
+      "image": "Image",
       "rating": "Note",
       "date": "Date",
       "actions": "Actions"
@@ -920,6 +930,7 @@
       "selectPricePlaceholder": "Sélectionnez un prix",
       "processing": "Traitement...",
       "paymentMethodRequired": "Moyen de paiement *",
+      "paymentInstructions": "Instructions de paiement",
       "paypal": "PayPal",
       "revolut": "Revolut",
       "upload": "Upload...",
@@ -948,6 +959,11 @@
       "pricesCount": "prix",
       "yes": "Oui",
       "no": "Non"
+    },
+    "reviews": {
+      "title": "Avis de la Boutique",
+      "description": "Consultez les avis sur nos produits",
+      "noReviews": "Aucun avis disponible pour le moment"
     },
     "services": {
       "title": "Services",
@@ -1079,7 +1095,9 @@
       "senderAccount": "Compte de l'expéditeur",
       "senderAccountPlaceholderPayPal": "exemple@email.com",
       "senderAccountPlaceholderRevolut": "exemple@email.com",
-      "paymentConfirmation": "Je confirme que j'ai envoyé l'argent, je peux fournir une preuve et j'accepte que je serai banni si aucun paiement n'est reçu (problèmes exclus)",
+      "paymentConfirmation": "Je confirme que j'ai envoyé l'argent, je peux fournir une preuve et j'accepte que je serai banni si aucun paiement n'est reçu (problèmes exclus).",
+      "priceMayVaryConfirmation": "Je comprends que le prix peut varier selon les caractéristiques du compte demandé et que je serais amené à payer plus ou moins que le prix affiché.",
+      "confirmPriceMayVary": "Veuillez confirmer que vous comprenez que le prix peut varier",
       "active": "Actif",
       "inactive": "Inactif",
       "payment": "Paiement",
@@ -1206,7 +1224,26 @@
     "ticketUnarchivedSystem": "Ce ticket a été désarchivé",
     "ticketArchivedCannotSend": "Impossible d'envoyer un message : ce ticket est archivé",
     "ticketArchivedMessage": "Ce ticket est archivé. Aucun message ne peut être envoyé.",
-    "ticketArchivedAccessDenied": "Ce ticket est archivé et n'est plus accessible."
+    "ticketArchivedAccessDenied": "Ce ticket est archivé et n'est plus accessible.",
+    "review": {
+      "title": "Ajouter un avis",
+      "description": "Partagez votre expérience avec ce produit",
+      "addReview": "Ajouter un avis",
+      "rating": "Note",
+      "ratingRequired": "Veuillez sélectionner une note",
+      "comment": "Commentaire",
+      "commentPlaceholder": "Décrivez votre expérience (optionnel)",
+      "imageLabel": "Image (optionnel)",
+      "imagePreview": "Aperçu de l'image",
+      "cancel": "Annuler",
+      "submit": "Publier",
+      "uploading": "Upload en cours...",
+      "submitting": "Envoi en cours...",
+      "reviewAdded": "Avis ajouté avec succès",
+      "errorAdding": "Erreur lors de l'ajout de l'avis",
+      "errorUploadingImage": "Erreur lors de l'upload de l'image",
+      "alreadyReviewed": "Vous avez déjà envoyé un avis"
+    }
   },
   "adminShop": {
     "cheats": {
@@ -1276,7 +1313,11 @@
       "noPrice": "Aucun prix",
       "pricesCount": "prix",
       "yes": "Oui",
-      "no": "Non"
+      "no": "Non",
+      "paypalInstructions": "Instructions PayPal",
+      "revolutInstructions": "Instructions Revolut",
+      "paypalInstructionsPlaceholder": "Texte à afficher dans la popup de paiement pour PayPal",
+      "revolutInstructionsPlaceholder": "Texte à afficher dans la popup de paiement pour Revolut"
     },
     "services": {
       "title": "Gestion des Services",
@@ -1340,7 +1381,11 @@
       "noPrice": "Aucun prix",
       "minutes": "min",
       "yes": "Oui",
-      "no": "Non"
+      "no": "Non",
+      "paypalInstructions": "Instructions PayPal",
+      "revolutInstructions": "Instructions Revolut",
+      "paypalInstructionsPlaceholder": "Texte à afficher dans la popup de paiement pour PayPal",
+      "revolutInstructionsPlaceholder": "Texte à afficher dans la popup de paiement pour Revolut"
     },
     "accounts": {
       "title": "Gestion des Comptes",
@@ -1397,7 +1442,58 @@
         "level": "Niveau",
         "actions": "Actions"
       },
-      "actions": "Actions"
+      "actions": "Actions",
+      "paypalInstructions": "Instructions PayPal",
+      "revolutInstructions": "Instructions Revolut",
+      "paypalInstructionsPlaceholder": "Texte à afficher dans la popup de paiement pour PayPal",
+      "revolutInstructionsPlaceholder": "Texte à afficher dans la popup de paiement pour Revolut"
+    },
+    "reviews": {
+      "title": "Gestion des Avis Boutique",
+      "description": "Gérer les avis de la boutique",
+      "accessDenied": "Accès refusé",
+      "accessDeniedDescription": "Vous n'avez pas la permission d'accéder à cette section.",
+      "searchPlaceholder": "Rechercher des avis...",
+      "editReviewTitle": "Modifier un Avis",
+      "editReviewDescription": "Modifier les informations de l'avis.",
+      "form": {
+        "userId": "ID Utilisateur",
+        "productType": "Type de produit",
+        "productId": "ID Produit",
+        "comment": "Commentaire",
+        "rating": "Note",
+        "isVisible": "Visible",
+        "imageLabel": "Image (optionnel)",
+        "imagePreview": "Aperçu de l'image",
+        "currentImage": "Image actuelle",
+        "uploading": "Upload...",
+        "cheat": "Cheat",
+        "service": "Service",
+        "account": "Compte",
+        "cancel": "Annuler",
+        "save": "Enregistrer"
+      },
+      "tableHeaders": {
+        "id": "ID",
+        "userId": "ID Utilisateur",
+        "productType": "Type",
+        "productId": "ID Produit",
+        "comment": "Commentaire",
+        "image": "Image",
+        "rating": "Note",
+        "visible": "Visible",
+        "date": "Date",
+        "actions": "Actions"
+      },
+      "edit": "Modifier",
+      "delete": "Supprimer",
+      "toasts": {
+        "reviewUpdated": "Avis modifié avec succès",
+        "errorUpdating": "Erreur lors de la modification de l'avis",
+        "reviewDeleted": "Avis supprimé avec succès",
+        "errorDeleting": "Erreur lors de la suppression de l'avis",
+        "errorUploadingImage": "Erreur lors de l'upload de l'image"
+      }
     }
   },
   "languageDetection": {

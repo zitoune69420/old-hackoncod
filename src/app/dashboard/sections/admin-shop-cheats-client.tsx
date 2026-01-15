@@ -316,6 +316,8 @@ export const AdminShopCheatsClient: React.FC<AdminShopCheatsClientProps> = ({ se
         requires_spoofer: false,
         requires_chat: false,
         is_active: true,
+        revolut: null,
+        paypal: null,
       });
       setImageFile(null);
       setImagePreview(null);
@@ -459,6 +461,8 @@ export const AdminShopCheatsClient: React.FC<AdminShopCheatsClientProps> = ({ se
       requires_spoofer: cheat.requires_spoofer,
       requires_chat: cheat.requires_chat,
       is_active: cheat.is_active,
+      revolut: cheat.revolut,
+      paypal: cheat.paypal,
     });
     
     // Réinitialiser l'image
@@ -605,30 +609,30 @@ export const AdminShopCheatsClient: React.FC<AdminShopCheatsClientProps> = ({ se
                 </div>
                 <div className="flex items-center space-x-2">
                   <Checkbox checked={cheat.requires_chat} onCheckedChange={(checked) => setCheat({ ...cheat, requires_chat: !!checked })} />
-                  <Label>Requiert chat</Label>
+                  <Label>{t("requiresChat")}</Label>
                 </div>
                 <div className="flex items-center space-x-2">
                   <Checkbox checked={cheat.is_active} onCheckedChange={(checked) => setCheat({ ...cheat, is_active: !!checked })} />
-                  <Label>Actif</Label>
+                  <Label>{t("activeLabel")}</Label>
                 </div>
               </div>
 
               <div className="space-y-4 border-t pt-4 mt-4">
                 <div>
-                  <Label className="pb-2 block">Instructions PayPal</Label>
+                  <Label className="pb-2 block">{t("paypalInstructions")}</Label>
                   <Textarea 
                     value={cheat.paypal || ''} 
                     onChange={(e) => setCheat({ ...cheat, paypal: e.target.value || null })} 
-                    placeholder="Texte à afficher dans la popup de paiement pour PayPal"
+                    placeholder={t("paypalInstructionsPlaceholder")}
                     rows={4}
                   />
                 </div>
                 <div>
-                  <Label className="pb-2 block">Instructions Revolut</Label>
+                  <Label className="pb-2 block">{t("revolutInstructions")}</Label>
                   <Textarea 
                     value={cheat.revolut || ''} 
                     onChange={(e) => setCheat({ ...cheat, revolut: e.target.value || null })} 
-                    placeholder="Texte à afficher dans la popup de paiement pour Revolut"
+                    placeholder={t("revolutInstructionsPlaceholder")}
                     rows={4}
                   />
                 </div>

@@ -26,7 +26,9 @@ import { ShopCheats } from "../sections/shop-cheats";
 import { ShopServices } from "../sections/shop-services";
 import AdminShopServices from "../sections/admin-shop-services";
 import AdminShopAccounts from "../sections/admin-shop-accounts";
+import AdminShopReviews from "../sections/admin-shop-reviews";
 import { ShopAccounts } from "../sections/shop-accounts";
+import ShopReviews from "../sections/shop-reviews";
 import { Tickets } from "../sections/tickets";
 import { TicketsArchived } from "../sections/tickets-archived";
 
@@ -88,7 +90,7 @@ export function SectionRouter({ section, searchParams }: SectionRouterProps) {
           case 'admin-shop-accounts':
             return <AdminShopAccounts />;
           case 'admin-shop-reviews':
-            return <div className="text-center py-12"><p className="text-muted-foreground">Section admin-shop-reviews à implémenter</p></div>;
+            return <AdminShopReviews />;
           case 'help':
             return <Help />;
           case 'shop-cheats':
@@ -97,6 +99,8 @@ export function SectionRouter({ section, searchParams }: SectionRouterProps) {
             return <ShopServices />;
           case 'shop-accounts':
             return <ShopAccounts />;
+          case 'shop-reviews':
+            return <ShopReviews />;
           case 'tickets':
             return <Tickets searchParams={{ ...searchParams, section }} />;
           case 'tickets-archived':

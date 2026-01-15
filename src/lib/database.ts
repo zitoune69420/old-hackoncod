@@ -594,6 +594,7 @@ export async function updateReview(id: string, review: Omit<Review, 'id' | 'crea
         user_id: review.user_id || null,
         message: review.message,
         note: review.note,
+        image: review.image || null,
         updated_at: new Date().toISOString()
       })
       .eq('id', id);

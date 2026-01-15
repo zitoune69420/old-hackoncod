@@ -54,6 +54,11 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json({ error: 'Note must be between 1 and 5' }, { status: 400 });
     }
 
+    // Validation optionnelle de l'image
+    if (reviewData.image !== undefined && reviewData.image !== null && typeof reviewData.image !== 'string') {
+      return NextResponse.json({ error: 'Invalid image path' }, { status: 400 });
+    }
+
     await updateReview(id, reviewData);
 
     // Logger l'action admin

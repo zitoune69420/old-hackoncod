@@ -6,11 +6,12 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useState, useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, MessageCircle, SendIcon, Loader2, Pencil, Check, X, Archive, ArchiveRestore, Trash2, Sparkles, Copy, CheckCircle2, MessageCircleCodeIcon } from "lucide-react";
+import { ArrowLeft, MessageCircle, SendIcon, Loader2, Pencil, Check, X, Archive, ArchiveRestore, Trash2, Sparkles, Copy, CheckCircle2, MessageCircleCodeIcon, Star } from "lucide-react";
 import { getShopImageUrl, cleanExpiredImageCache } from "@/lib/shop-utils";
 import Image from "next/image";
 import { useTranslations } from "@/hooks/use-translations";
@@ -98,6 +99,17 @@ export function TicketsClient({
   const [productImageUrl, setProductImageUrl] = useState<string | null>(null);
   const [userAvatars, setUserAvatars] = useState<Record<string, string>>({});
   const [localGameName, setLocalGameName] = useState<string | undefined>(gameName);
+  
+  // États pour le dialog d'avis
+  const [isReviewDialogOpen, setIsReviewDialogOpen] = useState(false);
+  const [reviewRating, setReviewRating] = useState(0);
+  const [reviewComment, setReviewComment] = useState('');
+  const [reviewImageFile, setReviewImageFile] = useState<File | null>(null);
+  const [reviewImagePreview, setReviewImagePreview] = useState<string | null>(null);
+  const [uploadingReviewImage, setUploadingReviewImage] = useState(false);
+  const [submittingReview, setSubmittingReview] = useState(false);
+  const [hasReview, setHasReview] = useState(false);
+  const [checkingReview, setCheckingReview] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const messagesContainerRef = useRef<HTMLDivElement>(null);
   const fetchingAvatars = useRef<Set<string>>(new Set());
@@ -222,6 +234,33 @@ export function TicketsClient({
       }
     }
   }, [selectedOrderId, initialMessages]);
+
+  // Vérifier si l'utilisateur a déjà envoyé un avis pour ce produit
+  useEffect(() => {
+    if (!order || !userId || isAdmin) {
+      setHasReview(false);
+      return;
+    }
+
+    const checkReview = async () => {
+      setCheckingReview(true);
+      try {
+        const response = await fetch(
+          `/api/shop/reviews/check?product_type=${encodeURIComponent(order.product_type)}&product_id=${encodeURIComponent(order.product_id)}&user_id=${encodeURIComponent(userId)}`
+        );
+        if (response.ok) {
+          const data = await response.json();
+          setHasReview(data.hasReview || false);
+        }
+      } catch (error) {
+        console.error('Erreur lors de la vérification de l\'avis:', error);
+      } finally {
+        setCheckingReview(false);
+      }
+    };
+
+    checkReview();
+  }, [order?.id, order?.product_type, order?.product_id, userId, isAdmin]);
 
   // Système de polling pour récupérer les nouveaux messages automatiquement
   useEffect(() => {
@@ -982,7 +1021,7 @@ export function TicketsClient({
   // Fonction pour traiter les messages système spéciaux
   const processSystemMessage = (content: string): string => {
     // Traiter le message de changement de langue
-    const languageSetMatch = content.match(/\[LANGUAGE_SET:(\w+)\]/);
+    const languageSetMatch = content.match(/\[LANGUAGE_SET:(\w+)\]/); 
     if (languageSetMatch) {
       const languageKey = languageSetMatch[1];
       const languageName = languageKey === 'french' ? t("language.french") : 
@@ -1195,6 +1234,79 @@ export function TicketsClient({
       toast.error(error.message || t("errorSending"));
     } finally {
       setIsSending(false);
+    }
+  };
+
+  const handleSubmitReview = async () => {
+    if (!order || !csrfToken) {
+      toast.error('Token CSRF manquant. Veuillez rafraîchir la page.');
+      return;
+    }
+
+    if (reviewRating === 0) {
+      toast.error(t("review.ratingRequired"));
+      return;
+    }
+
+    try {
+      setSubmittingReview(true);
+      setUploadingReviewImage(true);
+      
+      // Upload de l'image si un fichier est sélectionné
+      let imagePath: string | null = null;
+      if (reviewImageFile) {
+        const formData = new FormData();
+        formData.append('file', reviewImageFile);
+        
+        const uploadResponse = await fetch('/api/shop/reviews/image', {
+          method: 'POST',
+          body: formData
+        });
+        
+        if (!uploadResponse.ok) {
+          const errorData = await uploadResponse.json().catch(() => ({ error: 'Failed to upload image' }));
+          throw new Error(errorData.error || t("review.errorUploadingImage"));
+        }
+        
+        const uploadData = await uploadResponse.json();
+        imagePath = uploadData.imagePath;
+      }
+      
+      setUploadingReviewImage(false);
+
+      const response = await fetch('/api/shop/reviews', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-csrf-token': csrfToken,
+        },
+        body: JSON.stringify({
+          product_type: order.product_type,
+          product_id: order.product_id,
+          rating: reviewRating,
+          comment: reviewComment.trim() || null,
+          image: imagePath,
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        const errorMessage = errorData.error || t("review.errorAdding");
+        throw new Error(errorMessage);
+      }
+
+      setIsReviewDialogOpen(false);
+      setReviewRating(0);
+      setReviewComment('');
+      setReviewImageFile(null);
+      setReviewImagePreview(null);
+      setHasReview(true); // Marquer qu'un avis a été envoyé
+      toast.success(t("review.reviewAdded"));
+    } catch (error: any) {
+      setUploadingReviewImage(false);
+      toast.error(error instanceof Error ? error.message : t("review.errorAdding"));
+    } finally {
+      setSubmittingReview(false);
     }
   };
 
@@ -1966,7 +2078,26 @@ export function TicketsClient({
                       }
                     }}
                   />
-                  {isAdmin && !order?.archived && (
+                  {!isAdmin && order && !order.archived && (
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="icon"
+                          className="flex-shrink-0"
+                          onClick={() => setIsReviewDialogOpen(true)}
+                          disabled={isSending || hasReview || checkingReview}
+                        >
+                          <Star className={`h-4 w-4 ${hasReview ? 'opacity-50' : ''}`} />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p>{hasReview ? t("review.alreadyReviewed") : t("review.addReview")}</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  )}
+                  {isAdmin && order && !order.archived && (
                     <Select
                       value={specialMessageType}
                       onValueChange={(value) => {
@@ -2540,6 +2671,97 @@ export function TicketsClient({
                   ) : (
                     'Envoyer'
                   )}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        )}
+
+        {/* Dialog pour ajouter un avis (clients uniquement) */}
+        {!isAdmin && (
+          <Dialog open={isReviewDialogOpen} onOpenChange={setIsReviewDialogOpen}>
+            <DialogContent className="sm:max-w-[425px]">
+              <DialogHeader>
+                <DialogTitle>{t("review.title")}</DialogTitle>
+                <DialogDescription>
+                  {t("review.description")}
+                </DialogDescription>
+              </DialogHeader>
+              <div className="grid gap-4 py-4">
+                <div className="grid gap-2">
+                  <Label>{t("review.rating")}</Label>
+                  <div className="flex gap-1">
+                    {Array.from({ length: 5 }).map((_, index) => (
+                      <button
+                        key={index}
+                        type="button"
+                        onClick={() => setReviewRating(index + 1)}
+                        className="focus:outline-none hover:scale-110 transition-transform"
+                      >
+                        <Star
+                          className={`size-6 ${index < reviewRating
+                              ? "text-primary fill-primary"
+                              : "text-muted-foreground"
+                            }`}
+                        />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="review-comment">{t("review.comment")}</Label>
+                  <Textarea
+                    id="review-comment"
+                    value={reviewComment}
+                    onChange={(e) => setReviewComment(e.target.value)}
+                    placeholder={t("review.commentPlaceholder")}
+                    rows={4}
+                  />
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="review-image">{t("review.imageLabel")}</Label>
+                  <Input
+                    id="review-image"
+                    type="file"
+                    accept="image/jpeg,image/jpg,image/png,image/webp,image/gif"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) {
+                        setReviewImageFile(file);
+                        const reader = new FileReader();
+                        reader.onloadend = () => {
+                          setReviewImagePreview(reader.result as string);
+                        };
+                        reader.readAsDataURL(file);
+                      }
+                    }}
+                    className="cursor-pointer"
+                  />
+                  {reviewImagePreview && (
+                    <div className="mt-2">
+                      <img src={reviewImagePreview} alt={t("review.imagePreview")} className="w-full max-w-xs h-auto object-cover rounded-md border" />
+                    </div>
+                  )}
+                </div>
+              </div>
+              <DialogFooter>
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setIsReviewDialogOpen(false);
+                    setReviewRating(0);
+                    setReviewComment('');
+                    setReviewImageFile(null);
+                    setReviewImagePreview(null);
+                  }}
+                >
+                  {t("review.cancel")}
+                </Button>
+                <Button
+                  onClick={handleSubmitReview}
+                  disabled={reviewRating === 0 || submittingReview || uploadingReviewImage || !csrfToken}
+                >
+                  {uploadingReviewImage ? t("review.uploading") : submittingReview ? t("review.submitting") : t("review.submit")}
                 </Button>
               </DialogFooter>
             </DialogContent>

@@ -719,10 +719,43 @@ export async function getAllShopReviews(): Promise<ShopReview[]> {
       .select('*')
       .order('created_at', { ascending: false });
     
-    if (error) return [];
+    if (error) {
+      console.error('[getAllShopReviews] Supabase error:', error);
+      console.error('[getAllShopReviews] Error details:', JSON.stringify(error, null, 2));
+      return [];
+    }
+    
+    console.log('[getAllShopReviews] Fetched reviews count:', data?.length || 0);
+    if (data && data.length > 0) {
+      console.log('[getAllShopReviews] First review sample:', JSON.stringify(data[0], null, 2));
+    }
+    
     return (data || []) as ShopReview[];
   } catch (error) {
+    console.error('[getAllShopReviews] Exception:', error);
     return [];
+  }
+}
+
+export async function getUserShopReview(
+  userId: string,
+  productType: string,
+  productId: string
+): Promise<ShopReview | null> {
+  try {
+    const supabase = getSupabaseClient();
+    const { data, error } = await supabase
+      .from('shop_reviews')
+      .select('*')
+      .eq('user_id', userId)
+      .eq('product_type', productType)
+      .eq('product_id', productId)
+      .maybeSingle();
+    
+    if (error) return null;
+    return data as ShopReview | null;
+  } catch (error) {
+    return null;
   }
 }
 
@@ -1191,6 +1224,30 @@ export async function deleteShopAccount(id: string): Promise<void> {
       .eq('id', id);
     
     if (error) throw error;
+  } catch (error) {
+    throw error;
+  }
+}
+
+export async function addShopReview(review: Omit<ShopReview, 'id' | 'created_at'>): Promise<ShopReview> {
+  try {
+    const supabase = getSupabaseClient();
+    const { data, error } = await supabase
+      .from('shop_reviews')
+      .insert({
+        product_type: review.product_type,
+        product_id: review.product_id,
+        user_id: review.user_id,
+        rating: review.rating,
+        comment: review.comment || null,
+        is_visible: review.is_visible ?? false,
+        image: review.image || null,
+      })
+      .select()
+      .single();
+    
+    if (error) throw error;
+    return data as ShopReview;
   } catch (error) {
     throw error;
   }

@@ -12,8 +12,8 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Chemin de l\'image requis' }, { status: 400 });
     }
 
-    // Vérifier que le chemin est dans un dossier valide (shop-cheats, shop-services ou shop-accounts)
-    if (!path.startsWith('shop-cheats/') && !path.startsWith('shop-services/') && !path.startsWith('shop-accounts/')) {
+    // Vérifier que le chemin est dans un dossier valide (shop-cheats, shop-services, shop-accounts ou shop-reviews)
+    if (!path.startsWith('shop-cheats/') && !path.startsWith('shop-services/') && !path.startsWith('shop-accounts/') && !path.startsWith('shop-reviews/')) {
       return NextResponse.json({ error: 'Chemin d\'image invalide' }, { status: 400 });
     }
 

@@ -633,7 +633,7 @@ export function ShopCheatsClient({ products, userId }: ShopCheatsClientProps) {
                         <div className="space-y-2">
                           <div className="flex items-center gap-2 mb-2">
                             <Paypal className="w-4 h-4" />
-                            <Label className="text-sm font-medium">{t("paymentInstructions") || "Instructions de paiement"}</Label>
+                            <Label className="text-sm font-medium">{t("paymentInstructions")}</Label>
                           </div>
                           <div className="text-sm text-muted-foreground whitespace-pre-wrap">
                             {selectedProduct.paypal}
@@ -650,7 +650,7 @@ export function ShopCheatsClient({ products, userId }: ShopCheatsClientProps) {
                               width={16} 
                               height={16} 
                             />
-                            <Label className="text-sm font-medium">{t("paymentInstructions") || "Instructions de paiement"}</Label>
+                            <Label className="text-sm font-medium">{t("paymentInstructions")}</Label>
                           </div>
                           <div className="text-sm text-muted-foreground whitespace-pre-wrap">
                             {selectedProduct.revolut}

@@ -22,7 +22,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
     }
 
-    const { message, note } = await request.json();
+    const { message, note, image } = await request.json();
 
     if (!message || !message.trim()) {
       return NextResponse.json({ error: 'Message is required' }, { status: 400 });
@@ -30,6 +30,11 @@ export async function POST(request: NextRequest) {
 
     if (typeof note !== 'number' || note < 1 || note > 5) {
       return NextResponse.json({ error: 'Note must be between 1 and 5' }, { status: 400 });
+    }
+
+    // Validation optionnelle de l'image
+    if (image && typeof image !== 'string') {
+      return NextResponse.json({ error: 'Invalid image path' }, { status: 400 });
     }
 
     // Limiter la longueur des champs
@@ -59,7 +64,8 @@ export async function POST(request: NextRequest) {
       .insert({
         user_id: null, // La table attend un UUID, pas un Discord ID
         message: sanitizedMessage,
-        note: roundedNote
+        note: roundedNote,
+        image: image && image.trim() ? image.trim() : null
       })
       .select();
 

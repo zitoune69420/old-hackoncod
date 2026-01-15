@@ -546,20 +546,20 @@ export const AdminShopAccountsClient: React.FC<AdminShopAccountsClientProps> = (
 
                 <div className="space-y-4 border-t pt-4 mt-4">
                   <div>
-                    <Label className="pb-2 block">Instructions PayPal</Label>
+                    <Label className="pb-2 block">{t("paypalInstructions")}</Label>
                     <Textarea 
                       value={account.paypal || ''} 
                       onChange={(e) => setAccount({ ...account, paypal: e.target.value || null })} 
-                      placeholder="Texte à afficher dans la popup de paiement pour PayPal"
+                      placeholder={t("paypalInstructionsPlaceholder")}
                       rows={4}
                     />
                   </div>
                   <div>
-                    <Label className="pb-2 block">Instructions Revolut</Label>
+                    <Label className="pb-2 block">{t("revolutInstructions")}</Label>
                     <Textarea 
                       value={account.revolut || ''} 
                       onChange={(e) => setAccount({ ...account, revolut: e.target.value || null })} 
-                      placeholder="Texte à afficher dans la popup de paiement pour Revolut"
+                      placeholder={t("revolutInstructionsPlaceholder")}
                       rows={4}
                     />
                   </div>

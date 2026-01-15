@@ -100,7 +100,7 @@ export interface ShopReview {
   id: string;
   product_type: string;
   product_id: string;
-  user_id: string;
+  user_id: string | null; // Discord ID ou null
   rating: number;
   comment: string | null;
   is_visible: boolean;

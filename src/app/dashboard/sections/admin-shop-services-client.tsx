@@ -298,6 +298,8 @@ export const AdminShopServicesClient: React.FC<AdminShopServicesClientProps> = (
         delivery_type: null,
         estimated_delivery_minutes: null,
         requires_chat: false,
+        revolut: null,
+        paypal: null,
       });
       setImageFile(null);
       setImagePreview(null);
@@ -695,30 +697,30 @@ export const AdminShopServicesClient: React.FC<AdminShopServicesClientProps> = (
                 <div className="flex gap-4">
                   <div className="flex items-center space-x-2">
                     <Checkbox checked={service.requires_chat} onCheckedChange={(checked) => setService({ ...service, requires_chat: !!checked })} />
-                    <Label>Requiert chat</Label>
+                    <Label>{t("requiresChat")}</Label>
                   </div>
                   <div className="flex items-center space-x-2">
                     <Checkbox checked={service.is_active} onCheckedChange={(checked) => setService({ ...service, is_active: !!checked })} />
-                    <Label>Actif</Label>
+                    <Label>{t("activeLabel")}</Label>
                   </div>
                 </div>
 
                 <div className="space-y-4 border-t pt-4 mt-4">
                   <div>
-                    <Label className="pb-2 block">Instructions PayPal</Label>
+                    <Label className="pb-2 block">{t("paypalInstructions")}</Label>
                     <Textarea 
                       value={service.paypal || ''} 
                       onChange={(e) => setService({ ...service, paypal: e.target.value || null })} 
-                      placeholder="Texte à afficher dans la popup de paiement pour PayPal"
+                      placeholder={t("paypalInstructionsPlaceholder")}
                       rows={4}
                     />
                   </div>
                   <div>
-                    <Label className="pb-2 block">Instructions Revolut</Label>
+                    <Label className="pb-2 block">{t("revolutInstructions")}</Label>
                     <Textarea 
                       value={service.revolut || ''} 
                       onChange={(e) => setService({ ...service, revolut: e.target.value || null })} 
-                      placeholder="Texte à afficher dans la popup de paiement pour Revolut"
+                      placeholder={t("revolutInstructionsPlaceholder")}
                       rows={4}
                     />
                   </div>
@@ -762,7 +764,7 @@ export const AdminShopServicesClient: React.FC<AdminShopServicesClientProps> = (
                 <TableHead>Prix personnalisés</TableHead>
                 <TableHead>Type livraison</TableHead>
                 <TableHead>Délai</TableHead>
-                <TableHead>Actif</TableHead>
+                <TableHead>{t("tableHeaders.active")}</TableHead>
                 <TableHead>Actions</TableHead>
               </TableRow>
             </TableHeader>

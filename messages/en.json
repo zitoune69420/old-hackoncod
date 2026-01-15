@@ -237,6 +237,10 @@
       "messageLabel": "Your message",
       "messagePlaceholder": "Describe your experience...",
       "noteLabel": "Note:",
+      "imageLabel": "Image (optional)",
+      "imagePreview": "Image preview",
+      "currentImage": "Current image",
+      "uploading": "Uploading...",
       "cancel": "Cancel",
       "publish": "Publish"
     },
@@ -244,6 +248,7 @@
       "mustBeLoggedIn": "You must be logged in to add a review",
       "reviewAdded": "Review added successfully!",
       "errorAdding": "Error adding review",
+      "errorUploadingImage": "Error uploading image",
       "refreshPage": "Refresh the page to see your new privileges"
     }
   },
@@ -688,6 +693,10 @@
       "username": "Username",
       "message": "Message",
       "rating": "Rating",
+      "imageLabel": "Image (optional)",
+      "imagePreview": "Image preview",
+      "currentImage": "Current image",
+      "uploading": "Uploading...",
       "cancel": "Cancel",
       "save": "Save"
     },
@@ -695,6 +704,7 @@
       "id": "ID",
       "username": "Username",
       "message": "Message",
+      "image": "Image",
       "rating": "Rating",
       "date": "Date",
       "actions": "Actions"
@@ -920,6 +930,7 @@
       "selectPricePlaceholder": "Select a price",
       "processing": "Processing...",
       "paymentMethodRequired": "Payment method *",
+      "paymentInstructions": "Payment instructions",
       "paypal": "PayPal",
       "revolut": "Revolut",
       "upload": "Upload...",
@@ -948,6 +959,11 @@
       "pricesCount": "prices",
       "yes": "Yes",
       "no": "No"
+    },
+    "reviews": {
+      "title": "Shop Reviews",
+      "description": "Check out reviews on our products",
+      "noReviews": "No reviews available at the moment"
     },
     "services": {
       "title": "Services",
@@ -1079,6 +1095,8 @@
       "senderAccountPlaceholderPayPal": "example@email.com",
       "senderAccountPlaceholderRevolut": "example@email.com",
       "paymentConfirmation": "I confirm that I have sent the money, I can provide proof and I acknowledge that I will be banned if no payment is received (problems excluded)",
+      "priceMayVaryConfirmation": "I understand that the price may vary depending on the account characteristics and that I may be charged more or less than the price displayed.",
+      "confirmPriceMayVary": "Please confirm that you understand the price may vary",
       "active": "Active",
       "inactive": "Inactive",
       "description": "Description",
@@ -1199,7 +1217,26 @@
     "ticketUnarchivedSystem": "This ticket has been unarchived",
     "ticketArchivedCannotSend": "Cannot send message: this ticket is archived",
     "ticketArchivedMessage": "This ticket is archived. No messages can be sent.",
-    "ticketArchivedAccessDenied": "This ticket is archived and is no longer accessible."
+    "ticketArchivedAccessDenied": "This ticket is archived and is no longer accessible.",
+    "review": {
+      "title": "Add a review",
+      "description": "Share your experience with this product",
+      "addReview": "Add a review",
+      "rating": "Rating",
+      "ratingRequired": "Please select a rating",
+      "comment": "Comment",
+      "commentPlaceholder": "Describe your experience (optional)",
+      "imageLabel": "Image (optional)",
+      "imagePreview": "Image preview",
+      "cancel": "Cancel",
+      "submit": "Submit",
+      "uploading": "Uploading...",
+      "submitting": "Submitting...",
+      "reviewAdded": "Review added successfully",
+      "errorAdding": "Error adding review",
+      "errorUploadingImage": "Error uploading image",
+      "alreadyReviewed": "You have already submitted a review"
+    }
   },
   "adminShop": {
     "cheats": {
@@ -1269,7 +1306,11 @@
       "noPrice": "No price",
       "pricesCount": "prices",
       "yes": "Yes",
-      "no": "No"
+      "no": "No",
+      "paypalInstructions": "PayPal Instructions",
+      "revolutInstructions": "Revolut Instructions",
+      "paypalInstructionsPlaceholder": "Text to display in the payment popup for PayPal",
+      "revolutInstructionsPlaceholder": "Text to display in the payment popup for Revolut"
     },
     "services": {
       "title": "Services Management",
@@ -1333,7 +1374,11 @@
       "noPrice": "No price",
       "minutes": "min",
       "yes": "Yes",
-      "no": "No"
+      "no": "No",
+      "paypalInstructions": "PayPal Instructions",
+      "revolutInstructions": "Revolut Instructions",
+      "paypalInstructionsPlaceholder": "Text to display in the payment popup for PayPal",
+      "revolutInstructionsPlaceholder": "Text to display in the payment popup for Revolut"
     },
     "accounts": {
       "title": "Accounts Management",
@@ -1390,7 +1435,58 @@
         "level": "Level",
         "actions": "Actions"
       },
-      "actions": "Actions"
+      "actions": "Actions",
+      "paypalInstructions": "PayPal Instructions",
+      "revolutInstructions": "Revolut Instructions",
+      "paypalInstructionsPlaceholder": "Text to display in the payment popup for PayPal",
+      "revolutInstructionsPlaceholder": "Text to display in the payment popup for Revolut"
+    },
+    "reviews": {
+      "title": "Shop Reviews Management",
+      "description": "Manage shop reviews",
+      "accessDenied": "Access Denied",
+      "accessDeniedDescription": "You don't have permission to access this section.",
+      "searchPlaceholder": "Search reviews...",
+      "editReviewTitle": "Edit Review",
+      "editReviewDescription": "Modify review information.",
+      "form": {
+        "userId": "User ID",
+        "productType": "Product Type",
+        "productId": "Product ID",
+        "comment": "Comment",
+        "rating": "Rating",
+        "isVisible": "Visible",
+        "imageLabel": "Image (optional)",
+        "imagePreview": "Image preview",
+        "currentImage": "Current image",
+        "uploading": "Uploading...",
+        "cheat": "Cheat",
+        "service": "Service",
+        "account": "Account",
+        "cancel": "Cancel",
+        "save": "Save"
+      },
+      "tableHeaders": {
+        "id": "ID",
+        "userId": "User ID",
+        "productType": "Type",
+        "productId": "Product ID",
+        "comment": "Comment",
+        "image": "Image",
+        "rating": "Rating",
+        "visible": "Visible",
+        "date": "Date",
+        "actions": "Actions"
+      },
+      "edit": "Edit",
+      "delete": "Delete",
+      "toasts": {
+        "reviewUpdated": "Review updated successfully",
+        "errorUpdating": "Error updating review",
+        "reviewDeleted": "Review deleted successfully",
+        "errorDeleting": "Error deleting review",
+        "errorUploadingImage": "Error uploading image"
+      }
     }
   },
   "languageDetection": {
