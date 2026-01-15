@@ -844,7 +844,8 @@
       "source": "Source",
       "reason": "Raison",
       "addedBy": "Ajouté par",
-      "created": "Créé"
+      "created": "Créé",
+      "actions": "Actions"
     },
     "status": {
       "black": "Noir",
@@ -869,8 +870,13 @@
       "noUsers": "Aucun utilisateur dans la liste noire/blanche",
       "errorRetrievingList": "Impossible de récupérer la liste : {{message}}",
       "userAdded": "Utilisateur ajouté/modifié",
-      "errorAdding": "Échec de l'ajout : {{message}}"
-    }
+      "errorAdding": "Échec de l'ajout : {{message}}",
+      "userDeleted": "Utilisateur supprimé avec succès",
+      "errorDeleting": "Échec de la suppression : {{message}}",
+      "deletionCancelled": "Suppression annulée",
+      "missingCsrfToken": "Token CSRF manquant"
+    },
+    "delete": "Supprimer"
   },
   "adminMessenger": {
     "title": "Messagerie",

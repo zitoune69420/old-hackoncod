@@ -45,6 +45,7 @@ export interface ShopCheat {
   is_active: boolean;
   revolut: string | null;
   paypal: string | null;
+  created_by: string | null; // ID Discord du créateur
   created_at: string;
   updated_at: string;
   prices?: CheatPrice[]; // Prix associés (optionnel, chargé séparément)
@@ -65,6 +66,7 @@ export interface ShopService {
   requires_chat: boolean;
   revolut: string | null;
   paypal: string | null;
+  created_by: string | null; // ID Discord du créateur
   created_at: string;
   updated_at: string;
   prices?: ServicePrice[]; // Prix associés (optionnel, chargé séparément)
@@ -91,6 +93,7 @@ export interface ShopAccount {
   requires_chat: boolean;
   revolut: string | null;
   paypal: string | null;
+  created_by: string | null; // ID Discord du créateur
   created_at: string;
   updated_at: string;
 }

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAdminOrPartner } from '@/lib/auth-utils';
 import { getAllShopCheats, createShopCheat, updateShopCheat, deleteShopCheat } from '@/lib/database-shop';
+import { auth } from '@/auth';
 
 export async function GET(request: NextRequest) {
   const authError = await requireAdminOrPartner(request);
@@ -22,8 +23,21 @@ export async function POST(request: NextRequest) {
   if (authError) return authError;
 
   try {
+    const session = await auth();
+    const userId = session?.user?.id;
+    
+    if (!userId) {
+      return NextResponse.json(
+        { error: 'Utilisateur non authentifié' },
+        { status: 401 }
+      );
+    }
+
     const body = await request.json();
-    const id = await createShopCheat(body);
+    const id = await createShopCheat({
+      ...body,
+      created_by: userId
+    });
     return NextResponse.json({ id, success: true });
   } catch (error: any) {
     return NextResponse.json(

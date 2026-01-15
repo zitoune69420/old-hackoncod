@@ -844,7 +844,8 @@
       "source": "Source",
       "reason": "Reason",
       "addedBy": "Added by",
-      "created": "Created"
+      "created": "Created",
+      "actions": "Actions"
     },
     "status": {
       "black": "Black",
@@ -869,8 +870,13 @@
       "noUsers": "No user in the blacklist/whitelist",
       "errorRetrievingList": "Impossible to retrieve the list: {{message}}",
       "userAdded": "User added/updated",
-      "errorAdding": "Failure to add: {{message}}"
-    }
+      "errorAdding": "Failure to add: {{message}}",
+      "userDeleted": "User deleted successfully",
+      "errorDeleting": "Failure to delete: {{message}}",
+      "deletionCancelled": "Deletion cancelled",
+      "missingCsrfToken": "Missing CSRF token"
+    },
+    "delete": "Delete"
   },
   "adminMessenger": {
     "title": "Messenger",

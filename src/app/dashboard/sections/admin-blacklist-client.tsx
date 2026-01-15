@@ -10,10 +10,12 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SmartPagination } from "@/components/ui/smart-pagination";
 import { Skeleton } from "@/components/ui/skeleton";
-import { PlusIcon } from "@heroicons/react/24/outline";
+import { PlusIcon, TrashIcon } from "@heroicons/react/24/outline";
 import { toast } from "sonner";
 import { SpecialUser } from "@/types/special-user";
 import { useTranslations } from "@/hooks/use-translations";
+import { useDeleteWithRollback } from "@/hooks/use-delete-with-rollback";
+import { useCsrfToken } from "@/hooks/use-csrf";
 
 // Cache persistant avec localStorage pour survivre aux refreshs
 const DISCORD_CACHE_KEY = 'FEGYIUfegbhdzFDegfyhfesHBYFUDESZGybuFEZDbsdhuicq';
@@ -47,6 +49,8 @@ interface AdminBlacklistClientProps {
 
 export const AdminBlacklistClient: React.FC<AdminBlacklistClientProps> = ({ session }) => {
   const t = useTranslations("adminBlacklist");
+  const { token: csrfToken, loading: csrfLoading } = useCsrfToken();
+  const { deleteWithRollback } = useDeleteWithRollback<SpecialUser>();
   const [items, setItems] = useState<SpecialUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [isInitialLoad, setIsInitialLoad] = useState(true);
@@ -203,6 +207,56 @@ export const AdminBlacklistClient: React.FC<AdminBlacklistClientProps> = ({ sess
     }
   };
 
+  const handleDelete = (discordId: string) => {
+    const userToDelete = items.find((u) => u.discord_id === discordId);
+    if (!userToDelete) return;
+
+    if (!csrfToken) {
+      toast.error(t("missingCsrfToken") || "Token CSRF manquant");
+      return;
+    }
+
+    deleteWithRollback({
+      item: userToDelete,
+      itemId: discordId,
+      onDelete: async (itemId) => {
+        const resp = await fetch(`/api/admin/blacklist?discord_id=${itemId}`, {
+          method: 'DELETE',
+          headers: {
+            'x-csrf-token': csrfToken,
+          },
+        });
+        if (!resp.ok) {
+          const errorText = await resp.text();
+          throw new Error(`HTTP ${resp.status}: ${errorText.substring(0, 200)}`);
+        }
+        // Retirer de la liste après suppression réussie
+        setItems((prev) => prev.filter((u) => u.discord_id !== itemId));
+      },
+      onRestore: (item) => {
+        // Restaurer l'utilisateur dans la liste si annulé
+        setItems((prev) => {
+          const exists = prev.some((u) => u.discord_id === item.discord_id);
+          if (!exists) {
+            // Réinsérer à la bonne position (garder l'ordre)
+            return [...prev, item].sort((a, b) => {
+              const dateA = a.created_at ? new Date(a.created_at).getTime() : 0;
+              const dateB = b.created_at ? new Date(b.created_at).getTime() : 0;
+              return dateB - dateA; // Plus récent en premier
+            });
+          }
+          return prev;
+        });
+      },
+      successMessage: t("toasts.userDeleted"),
+      cancelMessage: t("toasts.deletionCancelled") || "Suppression annulée",
+      countdownSeconds: 5,
+    });
+
+    // Retirer immédiatement de la liste (sera restauré si annulé)
+    setItems((prev) => prev.filter((u) => u.discord_id !== discordId));
+  };
+
   // Initialiser le cache et charger les données au montage
   useEffect(() => {
     // Initialiser le cache Discord avant de charger les données
@@ -274,6 +328,7 @@ export const AdminBlacklistClient: React.FC<AdminBlacklistClientProps> = ({ sess
                 <TableHead>{t("tableHeaders.reason")}</TableHead>
                 <TableHead>{t("tableHeaders.addedBy")}</TableHead>
                 <TableHead>{t("tableHeaders.created")}</TableHead>
+                <TableHead></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -288,11 +343,13 @@ export const AdminBlacklistClient: React.FC<AdminBlacklistClientProps> = ({ sess
                     <TableCell><Skeleton className="h-4 w-48" /></TableCell>
                     <TableCell><Skeleton className="h-4 w-24" /></TableCell>
                     <TableCell><Skeleton className="h-4 w-32" /></TableCell>
+                    <TableCell><Skeleton className="h-4 w-32" /></TableCell>
+                    <TableCell><Skeleton className="h-8 w-20" /></TableCell>
                   </TableRow>
                 ))
               ) : paginated.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
+                  <TableCell colSpan={9} className="text-center py-8 text-muted-foreground">
                     {t("loading")}
                   </TableCell>
                 </TableRow>
@@ -352,6 +409,20 @@ export const AdminBlacklistClient: React.FC<AdminBlacklistClientProps> = ({ sess
                       <TableCell className="truncate max-w-[260px]" title={u.reason || undefined}>{u.reason || '-'}</TableCell>
                       <TableCell className="font-mono text-xs">{u.added_by || '-'}</TableCell>
                       <TableCell className="whitespace-nowrap">{u.created_at ? new Date(u.created_at).toLocaleString('fr-FR') : '-'}</TableCell>
+                      <TableCell className="text-right items-end">
+                        {u.source === 'database' ? (
+                          <Button
+                            variant="destructive"
+                            size="icon"
+                            onClick={() => handleDelete(u.discord_id)}
+                            className="flex items-center gap-1"
+                          >
+                            <TrashIcon className="h-4 w-4" />
+                          </Button>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">-</span>
+                        )}
+                      </TableCell>
                     </TableRow>
                   ))
               )}

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireAdminOrPartner } from '@/lib/auth-utils';
 import { requireCsrfToken } from '@/lib/csrf';
 import { getAllShopAccounts, createShopAccount, updateShopAccount, deleteShopAccount } from '@/lib/database-shop';
+import { auth } from '@/auth';
 
 export async function GET(request: NextRequest) {
   const authError = await requireAdminOrPartner(request);
@@ -32,8 +33,21 @@ export async function POST(request: NextRequest) {
   }
 
   try {
+    const session = await auth();
+    const userId = session?.user?.id;
+    
+    if (!userId) {
+      return NextResponse.json(
+        { error: 'Utilisateur non authentifié' },
+        { status: 401 }
+      );
+    }
+
     const body = await request.json();
-    const id = await createShopAccount(body);
+    const id = await createShopAccount({
+      ...body,
+      created_by: userId
+    });
     return NextResponse.json({ id, success: true });
   } catch (error: any) {
     return NextResponse.json(

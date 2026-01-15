@@ -590,6 +590,72 @@ export async function createTicketMessage(
   }
 }
 
+/**
+ * Fonction utilitaire pour envoyer un MP Discord (sans vérification admin)
+ */
+async function sendDiscordDM(userId: string, content: string): Promise<void> {
+  try {
+    const botToken = process.env.DISCORD_BOT_TOKEN;
+    
+    if (!botToken) {
+      console.error('Discord bot token not configured');
+      return;
+    }
+
+    // Valider le format du Discord ID
+    const discordIdRegex = /^\d{17,19}$/;
+    if (!discordIdRegex.test(userId.trim())) {
+      console.error('Invalid Discord user ID format:', userId);
+      return;
+    }
+
+    const sanitizedUserId = userId.trim();
+    const DISCORD_API_BASE = 'https://discord.com/api/v10';
+
+    // Étape 1: Créer un DM channel avec l'utilisateur
+    const createDMResponse = await fetch(`${DISCORD_API_BASE}/users/@me/channels`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bot ${botToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        recipient_id: sanitizedUserId
+      }),
+    });
+
+    if (!createDMResponse.ok) {
+      const errorText = await createDMResponse.text();
+      console.error('Failed to create DM channel:', errorText);
+      return;
+    }
+
+    const dmChannel = await createDMResponse.json();
+    const channelId = dmChannel.id;
+
+    // Étape 2: Envoyer le message dans le DM channel
+    const sendMessageResponse = await fetch(`${DISCORD_API_BASE}/channels/${channelId}/messages`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bot ${botToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        content: content
+      }),
+    });
+
+    if (!sendMessageResponse.ok) {
+      const errorText = await sendMessageResponse.text();
+      console.error('Failed to send Discord DM:', errorText);
+      return;
+    }
+  } catch (error) {
+    console.error('Error sending Discord DM:', error);
+    // Ne pas faire échouer la fonction principale si l'envoi du MP échoue
+  }
+}
+
 export async function initializeTicket(orderId: string, preOrderData: PreOrderFormData): Promise<void> {
   try {
     // Récupérer les informations de la commande
@@ -600,8 +666,17 @@ export async function initializeTicket(orderId: string, preOrderData: PreOrderFo
 
     // Récupérer le produit
     let productName = 'Produit';
+    let productCreatedBy: string | null = null;
     if (order.product) {
       productName = order.product.name || 'Produit';
+      // Récupérer le created_by du produit selon son type
+      if (order.product_type === 'cheat' && 'created_by' in order.product) {
+        productCreatedBy = (order.product as ShopCheat).created_by;
+      } else if (order.product_type === 'service' && 'created_by' in order.product) {
+        productCreatedBy = (order.product as ShopService).created_by;
+      } else if (order.product_type === 'account' && 'created_by' in order.product) {
+        productCreatedBy = (order.product as ShopAccount).created_by;
+      }
     }
 
     // Construire le message système initial
@@ -643,6 +718,20 @@ export async function initializeTicket(orderId: string, preOrderData: PreOrderFo
     message += `**Rappel important :** Pour une communication respectueuse, veuillez inclure les mots de politesse suivants dans vos messages : **bonjour**, **svp**, **merci**, **au revoir**. Merci de votre compréhension !`;
     
     await createTicketMessage(orderId, 'system', message);
+
+    // Envoyer un MP Discord au créateur du produit si il existe
+    if (productCreatedBy) {
+      const dmMessage = `🔔 **Nouveau ticket créé**\n\n` +
+        `Un nouveau ticket a été créé pour le produit **${productName}**.\n\n` +
+        `**Informations du ticket :**\n` +
+        `- Numéro de ticket : #${order.ticket_number || 'N/A'}\n` +
+        `- Produit : ${productName}\n` +
+        `- Prix : ${order.price} ${preOrderData?.currency || 'EUR'}\n` +
+        `- Statut : En attente de traitement\n\n` +
+        `Veuillez traiter ce ticket dans les plus brefs délais.`;
+      
+      await sendDiscordDM(productCreatedBy, dmMessage);
+    }
   } catch (error) {
     throw error;
   }
@@ -768,6 +857,7 @@ export async function createShopCheat(cheat: Omit<ShopCheat, 'id' | 'created_at'
         requires_spoofer: cheat.requires_spoofer,
         requires_chat: cheat.requires_chat,
         is_active: cheat.is_active,
+        created_by: cheat.created_by || null,
       })
       .select('id')
       .single();
@@ -955,6 +1045,7 @@ export async function createShopService(service: Omit<ShopService, 'id' | 'creat
         delivery_type: service.delivery_type,
         estimated_delivery_minutes: service.estimated_delivery_minutes,
         requires_chat: service.requires_chat,
+        created_by: service.created_by || null,
       })
       .select('id')
       .single();
@@ -1149,6 +1240,7 @@ export async function createShopAccount(account: Omit<ShopAccount, 'id' | 'creat
         price: account.price,
         currency: account.currency,
         requires_chat: account.requires_chat,
+        created_by: account.created_by || null,
       })
       .select('id')
       .single();
