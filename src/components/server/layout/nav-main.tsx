@@ -25,7 +25,7 @@ import {
     Archive
 } from "lucide-react"
 import { useSearchParams, useRouter } from "next/navigation"
-import { useCallback, useRef } from "react"
+import { startTransition } from "react"
 
 import {
   Collapsible,
@@ -100,17 +100,13 @@ export function NavMain({
   const router = useRouter();
   const currentSection = searchParams.get('section') || '';
   const currentOrderId = searchParams.get('orderId') || '';
-  const lastClickTime = useRef<number>(0);
-  const DEBOUNCE_DELAY = 500; // 500ms de délai entre les clics
-
-  const handleNavigation = useCallback((section: string) => {
-    const now = Date.now();
-    if (now - lastClickTime.current < DEBOUNCE_DELAY) {
-      return; // Ignorer les clics trop rapides
-    }
-    lastClickTime.current = now;
-    router.push(`/dashboard?section=${section}`);
-  }, [router]);
+  
+  const handleSectionChange = (section: string) => {
+    playSound("click");
+    startTransition(() => {
+      router.replace(`/dashboard?section=${section}`, { scroll: false });
+    });
+  };
 
   return (
     <SidebarGroup className={className}>
@@ -186,16 +182,15 @@ export function NavMain({
                                       className="cursor-pointer"
                                       isActive={isSubActive}
                                       onClick={() => {
+                                        const url = orderId 
+                                          ? (isArchivedTicket 
+                                              ? `/dashboard?section=tickets-archived-${orderId}`
+                                              : `/dashboard?section=tickets&orderId=${orderId}`)
+                                          : `/dashboard?section=${subItem.section}`;
                                         playSound("click");
-                                        if (orderId) {
-                                          if (isArchivedTicket) {
-                                            router.push(`/dashboard?section=tickets-archived-${orderId}`);
-                                          } else {
-                                            router.push(`/dashboard?section=tickets&orderId=${orderId}`);
-                                          }
-                                        } else {
-                                          handleNavigation(subItem.section);
-                                        }
+                                        startTransition(() => {
+                                          router.replace(url, { scroll: false });
+                                        });
                                       }}
                                     >
                                       <span>{subItem.title}</span>
@@ -221,10 +216,7 @@ export function NavMain({
                 className="cursor-pointer"
                 tooltip={item.title}
                 isActive={isActive}
-                onClick={() => {
-                  playSound("click");
-                  handleNavigation(item.section);
-                }}
+                onClick={() => handleSectionChange(item.section)}
               >
                 {IconComponent && <IconComponent className="h-4 w-4" />}
                 <span>{item.title}</span>

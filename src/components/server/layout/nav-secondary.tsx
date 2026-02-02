@@ -3,6 +3,8 @@
 import * as React from "react"
 import { ChevronRight } from "lucide-react"
 import { useSound } from "@/hooks/use-sound"
+import { useRouter } from "next/navigation"
+import { startTransition } from "react"
 import {
     SidebarGroup,
     SidebarGroupContent,
@@ -44,6 +46,7 @@ export function NavSecondary({
     className?: string
 } & React.ComponentPropsWithoutRef<typeof SidebarGroup>) {
     const playSound = useSound();
+    const router = useRouter();
     const searchParams = useSearchParams();
     const currentSection = searchParams.get('section') || '';
 
@@ -83,13 +86,16 @@ export function NavSecondary({
                                                     return (
                                                         <SidebarMenuSubItem key={subItem.title}>
                                                             <SidebarMenuSubButton 
-                                                                asChild
                                                                 className="cursor-pointer"
                                                                 isActive={isSubActive}
+                                                                onClick={() => {
+                                                                    playSound("click");
+                                                                    startTransition(() => {
+                                                                        router.replace(`/dashboard?section=${subItem.section}`, { scroll: false });
+                                                                    });
+                                                                }}
                                                             >
-                                                                <Link href={`/dashboard?section=${subItem.section}`} onClick={() => playSound("click")}>
-                                                                    <span>{subItem.title}</span>
-                                                                </Link>
+                                                                <span>{subItem.title}</span>
                                                             </SidebarMenuSubButton>
                                                         </SidebarMenuSubItem>
                                                     );
@@ -105,13 +111,16 @@ export function NavSecondary({
                             <SidebarMenuItem key={item.title}>
                                 <SidebarMenuButton 
                                     className="cursor-pointer"
-                                    asChild
                                     isActive={isActive}
+                                    onClick={() => {
+                                        playSound("click");
+                                        startTransition(() => {
+                                            router.replace(`/dashboard?section=${item.section}`, { scroll: false });
+                                        });
+                                    }}
                                 >
-                                    <Link href={`/dashboard?section=${item.section}`} onClick={() => playSound("click")}>
-                                        {IconComponent && <IconComponent className="h-4 w-4" />}
-                                        <span>{item.title}</span>
-                                    </Link>
+                                    {IconComponent && <IconComponent className="h-4 w-4" />}
+                                    <span>{item.title}</span>
                                 </SidebarMenuButton>
                             </SidebarMenuItem>
                         );

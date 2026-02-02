@@ -5,16 +5,16 @@ import { SectionRouter } from "./components/section-router"
 import React from "react"
 
 interface DashboardProps {
-  searchParams: Promise<{
-    section?: string;
-    orderId?: string;
-  }>
+  searchParams: Promise<{ section?: string; orderId?: string }>;
 }
+
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
 
 export default async function Dashboard({ searchParams }: DashboardProps) {
     const params = await searchParams;
     const section = params.section || 'home';
-
+    
     return (
         <>
             <div className="h-screen w-screen bg-background fixed top-0 left-0 z-0 pointer-events-none"></div>
