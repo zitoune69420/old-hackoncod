@@ -1422,7 +1422,6 @@ export function TicketsClient({
     // Empêcher l'envoi si le ticket est archivé
     if (order.archived) {
       toast.error(t("ticketArchivedCannotSend"));
-      playSound("error");
       return;
     }
 
@@ -1430,7 +1429,6 @@ export function TicketsClient({
     const trimmedMessage = newMessage.trim();
     if (trimmedMessage.length > 10000) {
       toast.error('Le message est trop long (maximum 10000 caractères)');
-      playSound("error");
       return;
     }
 
@@ -1440,7 +1438,6 @@ export function TicketsClient({
     try {
       if (!csrfToken) {
         toast.error('Token CSRF manquant. Veuillez rafraîchir la page.');
-        playSound("error");
         setIsSending(false);
         return;
       }
@@ -1463,8 +1460,6 @@ export function TicketsClient({
         // Si la commande a été annulée à cause des mots de politesse manquants
         if (data.cancelled) {
           toast.error(data.error || "Commande annulée : Les mots de politesse sont requis");
-          playSound("error");
-          // Recharger la page pour mettre à jour le statut
           router.refresh();
           return;
         }
@@ -1499,7 +1494,6 @@ export function TicketsClient({
       });
     } catch (error: any) {
       toast.error(error.message || t("errorSending"));
-      playSound("error");
       // Le message reste dans l'input en cas d'erreur
     } finally {
       setIsSending(false);

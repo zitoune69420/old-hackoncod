@@ -94,7 +94,6 @@ export function TicketChatClient({ order, initialMessages, userId }: TicketChatC
       setMessages([...messages, data.message]);
     } catch (error: any) {
       toast.error(error.message || 'Erreur lors de l\'envoi du message');
-      playSound("error");
       setNewMessage(messageContent); // Restaurer le message en cas d'erreur
     } finally {
       setIsSending(false);
