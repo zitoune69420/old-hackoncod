@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useCallback, useEffect, useMemo } from "react";
+import React, { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import { Cheat } from "@/types/cheat";
 import {
   Table,
@@ -107,6 +107,39 @@ export function VipClient({ userRoles }: VipClientProps) {
   const itemsPerPage = 10;
   const debouncedSearchQuery = useDebounce(searchQuery, 300);
   const { getCachedCheats, setCachedCheats, clearCache } = useVipCheatsCache();
+
+  const successSoundRef = useRef<HTMLAudioElement | null>(null);
+  const errorSoundRef = useRef<HTMLAudioElement | null>(null);
+  const warningSoundRef = useRef<HTMLAudioElement | null>(null);
+  const clickSoundRef = useRef<HTMLAudioElement | null>(null);
+
+  useEffect(() => {
+    successSoundRef.current = new Audio("/audio/success_sound.mp3");
+    errorSoundRef.current = new Audio("/audio/fail_warning.mp3");
+    warningSoundRef.current = new Audio("/audio/warning_sound.mp3");
+    clickSoundRef.current = new Audio("/audio/click_button.mp3");
+    const audios = [
+      successSoundRef.current,
+      errorSoundRef.current,
+      warningSoundRef.current,
+      clickSoundRef.current,
+    ];
+    audios.forEach((a) => { if (a) a.volume = 0.7; });
+    return () => audios.forEach((a) => { if (a) a.pause(); });
+  }, []);
+
+  const playSound = useCallback((type: "success" | "error" | "warning" | "click") => {
+    const audio =
+      type === "success" ? successSoundRef.current
+      : type === "error" ? errorSoundRef.current
+      : type === "warning" ? warningSoundRef.current
+      : clickSoundRef.current;
+    if (!audio) return;
+    try {
+      audio.currentTime = 0;
+      audio.play().catch(() => {});
+    } catch {}
+  }, []);
 
   // Vérifier si l'utilisateur a accès aux cheats VIP
   const hasVipAccess = userRoles.isAdmin || userRoles.isVip || userRoles.isPartner;
@@ -245,10 +278,11 @@ export function VipClient({ userRoles }: VipClientProps) {
       setVipCheats([]);
       setIsInitialLoad(false);
       toast.error(t("toasts.errorLoading"));
+      playSound("error");
     } finally {
       setIsLoading(false);
     }
-  }, [hasVipAccess, getCachedCheats, setCachedCheats, t, loadGameTitles]);
+  }, [hasVipAccess, getCachedCheats, setCachedCheats, t, loadGameTitles, playSound]);
 
   useEffect(() => {
     loadVipCheats();
@@ -275,6 +309,7 @@ export function VipClient({ userRoles }: VipClientProps) {
       if (cheat.link.includes('supabase.co') || cheat.link.includes('supabase')) {
         window.open(cheat.link, "_blank", "noopener,noreferrer");
         toast.success(t("toasts.downloadStarted"));
+        playSound("success");
         return;
       }
       
@@ -289,6 +324,7 @@ export function VipClient({ userRoles }: VipClientProps) {
               if (data.url) {
                 window.open(data.url, "_blank", "noopener,noreferrer");
                 toast.success(t("toasts.downloadStarted"));
+                playSound("success");
                 return;
               }
             }
@@ -301,6 +337,7 @@ export function VipClient({ userRoles }: VipClientProps) {
       // Sinon URL externe normale
       window.open(cheat.link, "_blank", "noopener,noreferrer");
       toast.success(t("toasts.downloadStarted"));
+      playSound("success");
       return;
     }
 
@@ -309,6 +346,7 @@ export function VipClient({ userRoles }: VipClientProps) {
     if (!fileId) {
       window.open(cheat.link || '', "_blank", "noopener,noreferrer");
       toast.success(t("toasts.downloadStarted"));
+      playSound("success");
       return;
     }
 
@@ -323,12 +361,15 @@ export function VipClient({ userRoles }: VipClientProps) {
 
       window.open(finalUrl, "_blank", "noopener,noreferrer");
       toast.success(t("toasts.downloadStarted"));
+      playSound("success");
     } catch (error) {
       toast.error(t("toasts.errorLoading"));
+      playSound("error");
     }
-  }, [t]);
+  }, [t, playSound]);
 
   const handleSort = (field: SortField) => {
+    playSound("click");
     if (field === sortField) {
       setSortOrder(sortOrder === "asc" ? "desc" : "asc");
     } else {
@@ -372,13 +413,15 @@ export function VipClient({ userRoles }: VipClientProps) {
   const totalPages = Math.ceil(filteredAndSortedCheats.length / itemsPerPage);
 
   const handleRefresh = useCallback(() => {
+    playSound("click");
     clearCache();
     setVipCheats([]);
     setCurrentPage(1);
     setIsInitialLoad(true);
     loadVipCheats();
     toast.success(t("toasts.cacheCleared"));
-  }, [clearCache, loadVipCheats, t]);
+    playSound("success");
+  }, [clearCache, loadVipCheats, t, playSound]);
 
   // Afficher la structure statique immédiatement, même pendant le chargement
   const showSkeletons = isLoading && isInitialLoad;
@@ -547,7 +590,10 @@ export function VipClient({ userRoles }: VipClientProps) {
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => handleDownloadClick(cheat)}
+                      onClick={() => {
+                        playSound("click");
+                        handleDownloadClick(cheat);
+                      }}
                       className="flex items-center gap-2"
                     >
                       <ArrowDownTrayIcon className="h-4 w-4" />
@@ -567,9 +613,10 @@ export function VipClient({ userRoles }: VipClientProps) {
           <PaginationContent>
             <PaginationItem>
               <PaginationPrevious
-                onClick={() =>
-                  setCurrentPage((prev) => Math.max(prev - 1, 1))
-                }
+                onClick={() => {
+                  playSound("click");
+                  setCurrentPage((prev) => Math.max(prev - 1, 1));
+                }}
                 className={
                   currentPage === 1
                     ? "pointer-events-none opacity-50"
@@ -580,7 +627,10 @@ export function VipClient({ userRoles }: VipClientProps) {
             {[...Array(totalPages)].map((_, i) => (
               <PaginationItem key={i + 1}>
                 <PaginationLink
-                  onClick={() => setCurrentPage(i + 1)}
+                  onClick={() => {
+                    playSound("click");
+                    setCurrentPage(i + 1);
+                  }}
                   isActive={currentPage === i + 1}
                   className="cursor-pointer"
                 >
@@ -590,11 +640,12 @@ export function VipClient({ userRoles }: VipClientProps) {
             ))}
             <PaginationItem>
               <PaginationNext
-                onClick={() =>
+                onClick={() => {
+                  playSound("click");
                   setCurrentPage((prev) =>
                     Math.min(prev + 1, totalPages)
-                  )
-                }
+                  );
+                }}
                 className={
                   currentPage === totalPages
                     ? "pointer-events-none opacity-50"

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -17,6 +17,39 @@ export default function PartnersClient({ userRoles }: PartnersClientProps) {
     const [messageHistory, setMessageHistory] = useState<MessageHistory[]>([]);
     const [mentionEveryone, setMentionEveryone] = useState(false);
     const [selectedPartner, setSelectedPartner] = useState("infarcted");
+
+    const successSoundRef = useRef<HTMLAudioElement | null>(null);
+    const errorSoundRef = useRef<HTMLAudioElement | null>(null);
+    const warningSoundRef = useRef<HTMLAudioElement | null>(null);
+    const clickSoundRef = useRef<HTMLAudioElement | null>(null);
+
+    useEffect(() => {
+        successSoundRef.current = new Audio("/audio/success_sound.mp3");
+        errorSoundRef.current = new Audio("/audio/fail_warning.mp3");
+        warningSoundRef.current = new Audio("/audio/warning_sound.mp3");
+        clickSoundRef.current = new Audio("/audio/click_button.mp3");
+        const audios = [
+            successSoundRef.current,
+            errorSoundRef.current,
+            warningSoundRef.current,
+            clickSoundRef.current,
+        ];
+        audios.forEach((a) => { if (a) a.volume = 0.7; });
+        return () => audios.forEach((a) => { if (a) a.pause(); });
+    }, []);
+
+    const playSound = useCallback((type: "success" | "error" | "warning" | "click") => {
+        const audio =
+            type === "success" ? successSoundRef.current
+            : type === "error" ? errorSoundRef.current
+            : type === "warning" ? warningSoundRef.current
+            : clickSoundRef.current;
+        if (!audio) return;
+        try {
+            audio.currentTime = 0;
+            audio.play().catch(() => {});
+        } catch {}
+    }, []);
     
     // Charger l'historique depuis localStorage au démarrage
     useEffect(() => {
@@ -55,6 +88,7 @@ export default function PartnersClient({ userRoles }: PartnersClientProps) {
     });
 
     const handleAddField = () => {
+        playSound("click");
         setEmbed(prev => ({
             ...prev,
             fields: [...(prev.fields || []), { name: "", value: "", inline: false }]
@@ -71,6 +105,7 @@ export default function PartnersClient({ userRoles }: PartnersClientProps) {
     };
 
     const handleRemoveField = (index: number) => {
+        playSound("click");
         setEmbed(prev => ({
             ...prev,
             fields: prev.fields?.filter((_, i) => i !== index) || []
@@ -78,8 +113,10 @@ export default function PartnersClient({ userRoles }: PartnersClientProps) {
     };
 
     const handleSendEmbed = async () => {
+        playSound("click");
         if (!embed.title && !embed.description) {
             toast.error(t("toasts.titleOrDescriptionRequired"));
+            playSound("error");
             return;
         }
 
@@ -96,16 +133,19 @@ export default function PartnersClient({ userRoles }: PartnersClientProps) {
 
         if (embed.thumbnail && !validateUrl(embed.thumbnail)) {
             toast.error(t("toasts.invalidThumbnailUrl"));
+            playSound("error");
             return;
         }
 
         if (embed.image && !validateUrl(embed.image)) {
             toast.error(t("toasts.invalidImageUrl"));
+            playSound("error");
             return;
         }
 
         if (embed.author?.icon_url && !validateUrl(embed.author.icon_url)) {
             toast.error(t("toasts.invalidAvatarUrl"));
+            playSound("error");
             return;
         }
 
@@ -142,6 +182,7 @@ export default function PartnersClient({ userRoles }: PartnersClientProps) {
 
             if (response.ok) {
                 toast.success(t("toasts.messageSent"));
+                playSound("success");
                 
                 // Ajouter à l'historique
                 setMessageHistory(prev => [{
@@ -169,6 +210,7 @@ export default function PartnersClient({ userRoles }: PartnersClientProps) {
                 const error = await response.json();
                 const errorMessage = error.message || t("toasts.errorSending");
                 toast.error(`${t("toasts.errorSendingWithMessage").replace("{{message}}", errorMessage)}`);
+                playSound("error");
                 
                 // Ajouter à l'historique même en cas d'erreur
                 setMessageHistory(prev => [{
@@ -181,6 +223,7 @@ export default function PartnersClient({ userRoles }: PartnersClientProps) {
             }
         } catch (error) {
             toast.error(t("toasts.errorSending"));
+            playSound("error");
         } finally {
             setLoading(false);
         }
@@ -209,7 +252,13 @@ export default function PartnersClient({ userRoles }: PartnersClientProps) {
                         {userRoles.isAdmin && (
                             <div className="space-y-2">
                                 <Label htmlFor="partner">{t("partner")}</Label>
-                                <Select value={selectedPartner} onValueChange={setSelectedPartner}>
+                                <Select
+                                    value={selectedPartner}
+                                    onValueChange={(v) => {
+                                        playSound("click");
+                                        setSelectedPartner(v);
+                                    }}
+                                >
                                     <SelectTrigger className="w-full">
                                         <SelectValue />
                                     </SelectTrigger>
@@ -259,7 +308,10 @@ export default function PartnersClient({ userRoles }: PartnersClientProps) {
                                 <input
                                     type="checkbox"
                                     checked={mentionEveryone}
-                                    onChange={(e) => setMentionEveryone(e.target.checked)}
+                                    onChange={(e) => {
+                                        playSound("click");
+                                        setMentionEveryone(e.target.checked);
+                                    }}
                                 />
                                 <span className="text-sm">{t("mentionEveryone")}</span>
                             </label>
@@ -359,7 +411,10 @@ export default function PartnersClient({ userRoles }: PartnersClientProps) {
                                         <input
                                             type="checkbox"
                                             checked={field.inline || false}
-                                            onChange={(e) => handleFieldChange(index, 'inline', e.target.checked)}
+                                            onChange={(e) => {
+                                                playSound("click");
+                                                handleFieldChange(index, 'inline', e.target.checked);
+                                            }}
                                         />
                                         <span className="text-sm">{t("inline")}</span>
                                     </label>

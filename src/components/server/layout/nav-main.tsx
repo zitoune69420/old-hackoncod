@@ -1,6 +1,7 @@
 "use client"
 
 import { ChevronRight } from "lucide-react"
+import { useSound } from "@/hooks/use-sound"
 import { 
     Code, 
     Joystick, 
@@ -94,6 +95,7 @@ export function NavMain({
     ADMIN?: boolean
   }
 }) {
+  const playSound = useSound();
   const searchParams = useSearchParams();
   const router = useRouter();
   const currentSection = searchParams.get('section') || '';
@@ -151,6 +153,7 @@ export function NavMain({
                       tooltip={item.title}
                       className="cursor-pointer"
                       isActive={isActive}
+                      onClick={() => playSound("click")}
                     >
                       {IconComponent && <IconComponent className="h-4 w-4" />}
                       <span>{item.title}</span>
@@ -183,6 +186,7 @@ export function NavMain({
                                       className="cursor-pointer"
                                       isActive={isSubActive}
                                       onClick={() => {
+                                        playSound("click");
                                         if (orderId) {
                                           if (isArchivedTicket) {
                                             router.push(`/dashboard?section=tickets-archived-${orderId}`);
@@ -217,7 +221,10 @@ export function NavMain({
                 className="cursor-pointer"
                 tooltip={item.title}
                 isActive={isActive}
-                onClick={() => handleNavigation(item.section)}
+                onClick={() => {
+                  playSound("click");
+                  handleNavigation(item.section);
+                }}
               >
                 {IconComponent && <IconComponent className="h-4 w-4" />}
                 <span>{item.title}</span>

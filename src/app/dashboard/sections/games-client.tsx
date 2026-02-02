@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -212,6 +212,52 @@ export function GamesClient({ userRoles, session }: GamesClientProps) {
   const [showSuggestDialog, setShowSuggestDialog] = useState(false);
   const [showLoginDialog, setShowLoginDialog] = useState(false);
 
+  // Sons pour les toasts et clics
+  const successSoundRef = useRef<HTMLAudioElement | null>(null);
+  const errorSoundRef = useRef<HTMLAudioElement | null>(null);
+  const warningSoundRef = useRef<HTMLAudioElement | null>(null);
+  const clickSoundRef = useRef<HTMLAudioElement | null>(null);
+
+  useEffect(() => {
+    successSoundRef.current = new Audio("/audio/success_sound.mp3");
+    errorSoundRef.current = new Audio("/audio/fail_warning.mp3");
+    warningSoundRef.current = new Audio("/audio/warning_sound.mp3");
+    clickSoundRef.current = new Audio("/audio/click_button.mp3");
+
+    const audios = [
+      successSoundRef.current,
+      errorSoundRef.current,
+      warningSoundRef.current,
+      clickSoundRef.current,
+    ];
+
+    audios.forEach((audio) => {
+      if (audio) audio.volume = 0.7;
+    });
+
+    return () => {
+      audios.forEach((audio) => {
+        if (audio) audio.pause();
+      });
+    };
+  }, []);
+
+  const playSound = useCallback((type: "success" | "error" | "warning" | "click") => {
+    const audio =
+      type === "success"
+        ? successSoundRef.current
+        : type === "error"
+          ? errorSoundRef.current
+          : type === "warning"
+            ? warningSoundRef.current
+            : clickSoundRef.current;
+    if (!audio) return;
+    try {
+      audio.currentTime = 0;
+      audio.play().catch(() => {});
+    } catch {}
+  }, []);
+
   const { getCachedData, setCachedData, clearCache } = useGamesCache();
   const debouncedSearchQuery = useDebounce(searchQuery, 300);
 
@@ -290,19 +336,22 @@ export function GamesClient({ userRoles, session }: GamesClientProps) {
         setIsFromCache(false);
         const gamesLoadedText = t("toasts.gamesLoaded");
         toast.success(`${data.games.length} ${gamesLoadedText}`);
+        playSound("success");
       } else {
         setAllGames([]);
         setIsInitialLoad(false);
         toast.error(t("toasts.noGamesData"));
+        playSound("error");
       }
     } catch (error) {
       toast.error(t("toasts.errorLoading"));
+      playSound("error");
       setAllGames([]);
       setIsInitialLoad(false);
     } finally {
       setIsLoading(false);
     }
-  }, [getCachedData, setCachedData, t]);
+  }, [getCachedData, setCachedData, t, playSound]);
 
   useEffect(() => {
     loadGames();
@@ -346,6 +395,7 @@ export function GamesClient({ userRoles, session }: GamesClientProps) {
   }, [allGames, debouncedSearchQuery, sortField, sortOrder, currentPage, itemsPerPage]);
 
   const handleSort = (field: SortField) => {
+    playSound("click");
     if (sortField === field) {
       setSortOrder(sortOrder === "asc" ? "desc" : "asc");
     } else {
@@ -363,7 +413,9 @@ export function GamesClient({ userRoles, session }: GamesClientProps) {
     setIsFromCache(false);
     setIsInitialLoad(true);
     loadGames();
-  }, [clearCache, loadGames]);
+    toast.success(t("toasts.cacheCleared"));
+    playSound("success");
+  }, [clearCache, loadGames, t, playSound]);
 
   const handleSuggestClick = () => {
     if (!session?.user) {
@@ -388,8 +440,10 @@ export function GamesClient({ userRoles, session }: GamesClientProps) {
         throw new Error(error.error || t("toasts.suggestionError"));
       }
       toast.success(t("toasts.suggestionSubmitted"));
+      playSound("success");
     } catch (error) {
       toast.error(t("toasts.suggestionError"));
+      playSound("error");
       throw error;
     }
   };
@@ -404,11 +458,17 @@ export function GamesClient({ userRoles, session }: GamesClientProps) {
         <SearchAndFilters 
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
-          onRefresh={handleRefresh}
+          onRefresh={() => {
+            playSound("click");
+            handleRefresh();
+          }}
         />
         <Button
           variant="outline"
-          onClick={handleSuggestClick}
+          onClick={() => {
+            playSound("click");
+            handleSuggestClick();
+          }}
           className="flex items-center gap-2 whitespace-nowrap"
         >
           <Lightbulb className="h-4 w-4" />
@@ -421,6 +481,7 @@ export function GamesClient({ userRoles, session }: GamesClientProps) {
         onOpenChange={setShowSuggestDialog}
         type="game"
         onSubmit={handleSubmitSuggestion}
+        onPlayClick={() => playSound("click")}
       />
 
       <LoginDialog
@@ -490,7 +551,10 @@ export function GamesClient({ userRoles, session }: GamesClientProps) {
                       <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => window.open(game.steam ?? '', '_blank')}
+                        onClick={() => {
+                          playSound("click");
+                          window.open(game.steam ?? '', '_blank');
+                        }}
                         className="flex items-center gap-2"
                       >
                         <Download className="h-4 w-4" />
@@ -501,7 +565,10 @@ export function GamesClient({ userRoles, session }: GamesClientProps) {
                       <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => window.open(game.link ?? '', '_blank')}
+                        onClick={() => {
+                          playSound("click");
+                          window.open(game.link ?? '', '_blank');
+                        }}
                         className="flex items-center gap-2"
                       >
                         <Download className="h-4 w-4" />
@@ -512,7 +579,10 @@ export function GamesClient({ userRoles, session }: GamesClientProps) {
                       <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => window.open(game.client ?? '', '_blank')}
+                        onClick={() => {
+                          playSound("click");
+                          window.open(game.client ?? '', '_blank');
+                        }}
                         className="flex items-center gap-2"
                       >
                         <Download className="h-4 w-4" />
@@ -532,7 +602,10 @@ export function GamesClient({ userRoles, session }: GamesClientProps) {
         <GamesPagination 
           currentPage={currentPage}
           totalPages={processedGames.totalPages}
-          onPageChange={setCurrentPage}
+          onPageChange={(page) => {
+            playSound("click");
+            setCurrentPage(page);
+          }}
         />
       )}
     </div>

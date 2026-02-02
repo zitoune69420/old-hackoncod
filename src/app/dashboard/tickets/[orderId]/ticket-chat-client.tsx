@@ -1,7 +1,7 @@
 "use client";
 
 import { Order, TicketMessage } from "@/types/shop";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -27,13 +27,45 @@ export function TicketChatClient({ order, initialMessages, userId }: TicketChatC
   const [isSending, setIsSending] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
+  const successSoundRef = useRef<HTMLAudioElement | null>(null);
+  const errorSoundRef = useRef<HTMLAudioElement | null>(null);
+  const warningSoundRef = useRef<HTMLAudioElement | null>(null);
+  const clickSoundRef = useRef<HTMLAudioElement | null>(null);
+
+  useEffect(() => {
+    successSoundRef.current = new Audio("/audio/success_sound.mp3");
+    errorSoundRef.current = new Audio("/audio/fail_warning.mp3");
+    warningSoundRef.current = new Audio("/audio/warning_sound.mp3");
+    clickSoundRef.current = new Audio("/audio/click_button.mp3");
+    const audios = [
+      successSoundRef.current,
+      errorSoundRef.current,
+      warningSoundRef.current,
+      clickSoundRef.current,
+    ];
+    audios.forEach((a) => { if (a) a.volume = 0.7; });
+    return () => audios.forEach((a) => { if (a) a.pause(); });
+  }, []);
+
+  const playSound = useCallback((type: "success" | "error" | "warning" | "click") => {
+    const audio =
+      type === "success" ? successSoundRef.current
+      : type === "error" ? errorSoundRef.current
+      : type === "warning" ? warningSoundRef.current
+      : clickSoundRef.current;
+    if (!audio) return;
+    try {
+      audio.currentTime = 0;
+      audio.play().catch(() => {});
+    } catch {}
+  }, []);
+
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
-    
     if (!newMessage.trim()) return;
 
     setIsSending(true);
@@ -62,6 +94,7 @@ export function TicketChatClient({ order, initialMessages, userId }: TicketChatC
       setMessages([...messages, data.message]);
     } catch (error: any) {
       toast.error(error.message || 'Erreur lors de l\'envoi du message');
+      playSound("error");
       setNewMessage(messageContent); // Restaurer le message en cas d'erreur
     } finally {
       setIsSending(false);

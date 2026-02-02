@@ -253,6 +253,7 @@
       "gamesLoaded": "games loaded successfully",
       "noGamesData": "No games data received",
       "errorLoading": "Error loading games",
+      "cacheCleared": "Cache cleared and data refreshed",
       "suggestionSubmitted": "Suggestion submitted successfully",
       "suggestionError": "Error submitting suggestion"
     }

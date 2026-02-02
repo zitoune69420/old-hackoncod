@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useRef, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
@@ -34,17 +34,54 @@ export default function ReviewsForm({ session }: ReviewsFormProps) {
   const [uploadingImage, setUploadingImage] = useState(false);
   const isAuthenticated = !!session?.user;
 
+  const successSoundRef = useRef<HTMLAudioElement | null>(null);
+  const errorSoundRef = useRef<HTMLAudioElement | null>(null);
+  const warningSoundRef = useRef<HTMLAudioElement | null>(null);
+  const clickSoundRef = useRef<HTMLAudioElement | null>(null);
+
+  useEffect(() => {
+    successSoundRef.current = new Audio("/audio/success_sound.mp3");
+    errorSoundRef.current = new Audio("/audio/fail_warning.mp3");
+    warningSoundRef.current = new Audio("/audio/warning_sound.mp3");
+    clickSoundRef.current = new Audio("/audio/click_button.mp3");
+    const audios = [
+      successSoundRef.current,
+      errorSoundRef.current,
+      warningSoundRef.current,
+      clickSoundRef.current,
+    ];
+    audios.forEach((a) => { if (a) a.volume = 0.7; });
+    return () => audios.forEach((a) => { if (a) a.pause(); });
+  }, []);
+
+  const playSound = useCallback((type: "success" | "error" | "warning" | "click") => {
+    const audio =
+      type === "success" ? successSoundRef.current
+      : type === "error" ? errorSoundRef.current
+      : type === "warning" ? warningSoundRef.current
+      : clickSoundRef.current;
+    if (!audio) return;
+    try {
+      audio.currentTime = 0;
+      audio.play().catch(() => {});
+    } catch {}
+  }, []);
+
   const handleAddReview = () => {
+    playSound("click");
     if (isAuthenticated) {
       setShowReview(true);
     } else {
       toast.error(t("toasts.mustBeLoggedIn"));
+      playSound("error");
     }
   };
 
   const handleSubmitReview = async () => {
+    playSound("click");
     if (!csrfToken) {
       toast.error('CSRF token not available. Please refresh the page.');
+      playSound("error");
       return;
     }
 
@@ -102,6 +139,7 @@ export default function ReviewsForm({ session }: ReviewsFormProps) {
       setImageFile(null);
       setImagePreview(null);
       toast.success(t("toasts.reviewAdded"));
+      playSound("success");
       
       // Afficher un toast pour actualiser la page si un rôle a été ajouté
       if (roleAdded) {
@@ -109,6 +147,7 @@ export default function ReviewsForm({ session }: ReviewsFormProps) {
           toast.info(t("toasts.refreshPage"), {
             duration: 5000,
           });
+          playSound("warning");
         }, 1000);
       }
       
@@ -117,6 +156,7 @@ export default function ReviewsForm({ session }: ReviewsFormProps) {
     } catch (error) {
       setUploadingImage(false);
       toast.error(error instanceof Error ? error.message : t("toasts.errorAdding"));
+      playSound("error");
     }
   };
 
@@ -146,7 +186,11 @@ export default function ReviewsForm({ session }: ReviewsFormProps) {
                 {Array.from({ length: 5 }).map((_, index) => (
                   <button
                     key={index}
-                    onClick={() => setNote(index + 1)}
+                    type="button"
+                    onClick={() => {
+                      playSound("click");
+                      setNote(index + 1);
+                    }}
                     className="focus:outline-none hover:scale-110 transition-transform"
                   >
                     <StarIcon
@@ -168,6 +212,7 @@ export default function ReviewsForm({ session }: ReviewsFormProps) {
                 onChange={(e) => {
                   const file = e.target.files?.[0];
                   if (file) {
+                    playSound("click");
                     setImageFile(file);
                     const reader = new FileReader();
                     reader.onloadend = () => {
@@ -186,11 +231,15 @@ export default function ReviewsForm({ session }: ReviewsFormProps) {
             </div>
           </div>
           <div className="flex justify-end gap-2">
-            <Button variant="ghost" onClick={() => {
-              setShowReview(false);
-              setImageFile(null);
-              setImagePreview(null);
-            }}>
+            <Button
+              variant="ghost"
+              onClick={() => {
+                playSound("click");
+                setShowReview(false);
+                setImageFile(null);
+                setImagePreview(null);
+              }}
+            >
               {t("form.cancel")}
             </Button>
             <Button

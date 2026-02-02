@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo, useCallback, useEffect } from "react";
+import React, { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import {
   Select,
   SelectContent,
@@ -47,7 +47,6 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { SuggestDialog } from "@/components/client/forms/suggest-dialog";
@@ -257,7 +256,7 @@ function useDebounce<T>(value: T, delay: number): T {
 export default function CheatsClient({ games, userRoles, session }: CheatsClientProps) {
   const t = useTranslations("cheats");
   const tReport = useTranslations("cheats.reportDialog");
-  const [selectedGame, setSelectedGame] = useState<string>("");
+  const [selectedGame, setSelectedGame] = useState<string>("Call of Duty: Black Ops 3");
   const [searchQuery, setSearchQuery] = useState("");
   const [sortField, setSortField] = useState<SortField>("name");
   const [sortOrder, setSortOrder] = useState<SortOrder>("asc");
@@ -272,7 +271,67 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
   const [reportReason, setReportReason] = useState<string>("");
   const [reportComment, setReportComment] = useState<string>("");
   const [isReporting, setIsReporting] = useState(false);
-  
+
+  // Sons pour les toasts et clics
+  const successSoundRef = useRef<HTMLAudioElement | null>(null);
+  const errorSoundRef = useRef<HTMLAudioElement | null>(null);
+  const warningSoundRef = useRef<HTMLAudioElement | null>(null);
+  const clickSoundRef = useRef<HTMLAudioElement | null>(null);
+
+  useEffect(() => {
+    // Précharger les sons (fichiers dans public/audio)
+    successSoundRef.current = new Audio("/audio/success_sound.mp3");
+    errorSoundRef.current = new Audio("/audio/fail_warning.mp3");
+    warningSoundRef.current = new Audio("/audio/warning_sound.mp3");
+    clickSoundRef.current = new Audio("/audio/click_button.mp3");
+
+    const audios = [
+      successSoundRef.current,
+      errorSoundRef.current,
+      warningSoundRef.current,
+      clickSoundRef.current,
+    ];
+
+    audios.forEach((audio) => {
+      if (audio) {
+        audio.volume = 0.7;
+      }
+    });
+
+    return () => {
+      audios.forEach((audio) => {
+        if (audio) {
+          audio.pause();
+        }
+      });
+    };
+  }, []);
+
+  const playSound = useCallback((type: "success" | "error" | "warning" | "click") => {
+    let audio: HTMLAudioElement | null = null;
+
+    if (type === "success") {
+      audio = successSoundRef.current;
+    } else if (type === "error") {
+      audio = errorSoundRef.current;
+    } else if (type === "warning") {
+      audio = warningSoundRef.current;
+    } else if (type === "click") {
+      audio = clickSoundRef.current;
+    }
+
+    if (!audio) return;
+
+    try {
+      audio.currentTime = 0;
+      audio.play().catch(() => {
+        // Ignorer les erreurs de lecture (ex: autoplay bloqué)
+      });
+    } catch {
+      // Sécurité supplémentaire
+    }
+  }, []);
+
   const itemsPerPage = 10;
   const debouncedSearchQuery = useDebounce(searchQuery, 300);
   const { getCachedCheats, setCachedCheats, clearCache } = useCheatsCache();
@@ -347,10 +406,22 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
       setAllCheats([]);
       setIsInitialLoad(false);
       toast.error("Error loading cheats");
+      playSound("error");
     } finally {
       setIsLoading(false);
     }
-  }, [getCachedCheats, setCachedCheats]);
+  }, [getCachedCheats, setCachedCheats, playSound]);
+
+  // Initialiser le jeu sélectionné à "bo3" si disponible
+  useEffect(() => {
+    if (games.length > 0 && selectedGame === "bo3" && games.includes("bo3")) {
+      // "bo3" est déjà sélectionné et existe dans la liste, rien à faire
+      return;
+    } else if (games.length > 0 && games.includes("bo3")) {
+      // "bo3" existe dans la liste mais n'est pas sélectionné, le sélectionner
+      setSelectedGame("bo3");
+    }
+  }, [games]);
 
   useEffect(() => {
     // Réinitialiser l'état lors du changement de jeu
@@ -377,6 +448,7 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
 
     if (!cheat.link) {
       toast.error(t("toasts.noLinkAvailable"));
+      playSound("error");
       return;
     }
 
@@ -388,6 +460,7 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
         // C'est déjà une URL Supabase, on l'utilise directement
         window.open(finalUrl, "_blank", "noopener,noreferrer");
         toast.success(t("toasts.downloadStarted"));
+        playSound("success");
         return;
       }
       
@@ -403,6 +476,7 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
                 finalUrl = data.url;
                 window.open(finalUrl, "_blank", "noopener,noreferrer");
                 toast.success(t("toasts.downloadStarted"));
+                playSound("success");
                 return;
               }
             } else {
@@ -418,6 +492,7 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
       // Sinon c'est une URL externe normale, on l'utilise directement
       window.open(finalUrl, "_blank", "noopener,noreferrer");
       toast.success(t("toasts.downloadStarted"));
+      playSound("success");
       return;
     }
 
@@ -443,7 +518,8 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
 
     window.open(finalUrl, "_blank", "noopener,noreferrer");
     toast.success(t("toasts.downloadStarted"));
-  }, [t]);
+    playSound("success");
+  }, [t, playSound]);
 
   const handleSort = (field: SortField) => {
     if (field === sortField) {
@@ -488,7 +564,8 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
       loadCheats(selectedGame);
     }
     toast.success(t("toasts.cacheCleared"));
-  }, [clearCache, selectedGame, loadCheats, t]);
+    playSound("success");
+  }, [clearCache, selectedGame, loadCheats, t, playSound]);
 
   const handleSuggestClick = () => {
     if (!session?.user) {
@@ -513,8 +590,10 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
         throw new Error(error.error || t("toasts.suggestionError"));
       }
       toast.success(t("toasts.suggestionSubmitted"));
+      playSound("success");
     } catch (error) {
       toast.error(t("toasts.suggestionError"));
+      playSound("error");
       throw error;
     }
   };
@@ -541,6 +620,7 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
     if (!reportCheat) return;
     if (!reportReason) {
       toast.error(tReport("errorSelectReason"));
+      playSound("error");
       return;
     }
 
@@ -568,6 +648,7 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
           setShowReportDialog(false);
           setShowLoginDialog(true);
           toast.error(tReport("errorLogin"));
+          playSound("error");
           return;
         }
         
@@ -581,6 +662,7 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
       setReportComment("");
     } catch (error) {
       toast.error(tReport("error"));
+      playSound("error");
     } finally {
       setIsReporting(false);
     }
@@ -596,14 +678,23 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
         <SearchAndFilters 
           games={games}
           selectedGame={selectedGame}
-          onGameChange={setSelectedGame}
+          onGameChange={(game) => {
+            playSound("click");
+            setSelectedGame(game);
+          }}
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
-          onRefresh={handleRefresh}
+          onRefresh={() => {
+            playSound("click");
+            handleRefresh();
+          }}
         />
         <Button
           variant="outline"
-          onClick={handleSuggestClick}
+          onClick={() => {
+            playSound("click");
+            handleSuggestClick();
+          }}
           className="flex items-center gap-2 whitespace-nowrap"
         >
           <Lightbulb className="h-4 w-4" />
@@ -617,6 +708,7 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
         type="cheat"
         onSubmit={handleSubmitSuggestion}
         games={games}
+        onPlayClick={() => playSound("click")}
       />
 
       <LoginDialog
@@ -654,7 +746,10 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
               <Label htmlFor="reason">{tReport("reasonLabel")}</Label>
               <Select
                 value={reportReason}
-                onValueChange={setReportReason}
+                onValueChange={(v) => {
+                  playSound("click");
+                  setReportReason(v);
+                }}
                 disabled={isReporting}
               >
                 <SelectTrigger id="reason">
@@ -685,6 +780,7 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
             <Button
               variant="ghost"
               onClick={() => {
+                playSound("click");
                 if (!isReporting) {
                   setShowReportDialog(false);
                   setReportCheat(null);
@@ -697,7 +793,10 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
               {tReport("cancel")}
             </Button>
             <Button
-              onClick={handleSubmitReport}
+              onClick={() => {
+                playSound("click");
+                handleSubmitReport();
+              }}
               disabled={!reportReason || isReporting}
             >
               {isReporting ? tReport("sending") : tReport("send")}
@@ -712,7 +811,10 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
           <TableRow>
             <TableHead>
               <div
-                onClick={() => handleSort("name")}
+                onClick={() => {
+                  playSound("click");
+                  handleSort("name");
+                }}
                 className="flex items-center gap-1 cursor-pointer hover:text-primary"
               >
                 {t("tableHeaders.name")}
@@ -721,7 +823,10 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
             </TableHead>
             <TableHead>
               <div
-                onClick={() => handleSort("mode")}
+                onClick={() => {
+                  playSound("click");
+                  handleSort("mode");
+                }}
                 className="flex items-center gap-1 cursor-pointer hover:text-primary"
               >
                 {t("tableHeaders.mode")}
@@ -730,7 +835,10 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
             </TableHead>
             <TableHead>
               <div
-                onClick={() => handleSort("extension")}
+                onClick={() => {
+                  playSound("click");
+                  handleSort("extension");
+                }}
                 className="flex items-center gap-1 cursor-pointer hover:text-primary"
               >
                 {t("tableHeaders.extension")}
@@ -817,7 +925,10 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => handleDownloadClick(cheat)}
+                      onClick={() => {
+                        playSound("click");
+                        handleDownloadClick(cheat);
+                      }}
                       className="flex items-center gap-2"
                     >
                       <ArrowDownTrayIcon className="h-4 w-4" />
@@ -826,7 +937,10 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => handleReportClick(cheat)}
+                      onClick={() => {
+                        playSound("click");
+                        handleReportClick(cheat);
+                      }}
                       className="flex items-center gap-2"
                     >
                       <ExclamationTriangleIcon className="h-4 w-4" />
@@ -845,7 +959,10 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
         <CheatsPagination 
           currentPage={currentPage}
           totalPages={totalPages}
-          onPageChange={setCurrentPage}
+          onPageChange={(page) => {
+            playSound("click");
+            setCurrentPage(page);
+          }}
         />
       )}
     </div>

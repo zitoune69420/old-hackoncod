@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useSound } from "@/hooks/use-sound";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -31,6 +32,7 @@ interface SettingsClientProps {
 
 // Composant Theme Selector
 export function ThemeSelector() {
+  const playSound = useSound();
   const { theme, setTheme } = useTheme();
   const { colorTheme, setColorTheme, mounted: colorMounted } = useColorTheme();
   const { backgroundVariant, setBackgroundVariant, mounted: bgMounted } = useBackgroundVariant();
@@ -61,15 +63,19 @@ export function ThemeSelector() {
   ];
 
   const handleColorThemeChange = (value: string) => {
+    playSound("click");
     setColorTheme(value as ColorTheme);
     const colorThemeLabel = colorThemes.find(t => t.value === value)?.label;
     toast.success(`Color changed to ${colorThemeLabel}`);
+    playSound("success");
   };
 
   const handleBackgroundVariantChange = (value: string) => {
+    playSound("click");
     setBackgroundVariant(value as BackgroundVariant);
     const bgVariantLabel = backgroundVariants.find(t => t.value === value)?.label;
     toast.success(`Background color changed to ${bgVariantLabel}`);
+    playSound("success");
 
     // Forcer le mode clair/sombre selon la variante choisie
     if (value === "light" || value === "lighter") {
@@ -160,24 +166,29 @@ export function ThemeSelector() {
 
 // Composant Notification Settings
 export function NotificationSettings() {
+  const playSound = useSound();
   const t = useTranslations("settings.notifications");
   const [toastNotifications, setToastNotifications] = useState(true);
   const [emailNotifications, setEmailNotifications] = useState(false);
   const [updateNotifications, setUpdateNotifications] = useState(true);
 
   const handleNotificationChange = (type: string, value: boolean) => {
+    playSound("click");
     switch (type) {
       case 'toast':
         setToastNotifications(value);
         toast.success(value ? `${t("toastNotifications")} ${t("enabled")}` : `${t("toastNotifications")} ${t("disabled")}`);
+        playSound("success");
         break;
       case 'email':
         setEmailNotifications(value);
         toast.success(value ? `${t("emailNotifications")} ${t("enabled")}` : `${t("emailNotifications")} ${t("disabled")}`);
+        playSound("success");
         break;
       case 'update':
         setUpdateNotifications(value);
         toast.success(value ? `${t("updateNotifications")} ${t("enabled")}` : `${t("updateNotifications")} ${t("disabled")}`);
+        playSound("success");
         break;
     }
   };
@@ -239,6 +250,7 @@ export function AccountSettings({
   initialUsername?: string;
   initialEmail?: string;
 }) {
+  const playSound = useSound();
   const t = useTranslations("settings.account");
   const tCommon = useTranslations("common");
   const [accountInfo, setAccountInfo] = useState({
@@ -252,17 +264,21 @@ export function AccountSettings({
   });
 
   const handleSaveUsername = async () => {
+    playSound("click");
     setSaving(prev => ({ ...prev, username: true }));
     await new Promise(resolve => setTimeout(resolve, 1000));
     setSaving(prev => ({ ...prev, username: false }));
     toast.success(t("username") + " " + tCommon("success").toLowerCase() + "!");
+    playSound("success");
   };
 
   const handleSaveEmail = async () => {
+    playSound("click");
     setSaving(prev => ({ ...prev, email: true }));
     await new Promise(resolve => setTimeout(resolve, 1000));
     setSaving(prev => ({ ...prev, email: false }));
     toast.success(t("email") + " " + tCommon("success").toLowerCase() + "!");
+    playSound("success");
   };
 
   return (
@@ -331,6 +347,7 @@ export function AccountSettings({
 
 // Composant Security Settings
 export function SecuritySettings() {
+  const playSound = useSound();
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -342,12 +359,15 @@ export function SecuritySettings() {
   const [savingPassword, setSavingPassword] = useState(false);
 
   const handleUpdatePassword = async () => {
+    playSound("click");
     if (passwords.new !== passwords.confirm) {
       toast.error("Passwords don't match!");
+      playSound("error");
       return;
     }
     if (passwords.new.length < 6) {
       toast.error("Password must be at least 6 characters!");
+      playSound("error");
       return;
     }
 
@@ -356,6 +376,7 @@ export function SecuritySettings() {
     setSavingPassword(false);
     setPasswords({ current: "", new: "", confirm: "" });
     toast.success("Password updated successfully!");
+    playSound("success");
   };
 
   return (
@@ -374,7 +395,7 @@ export function SecuritySettings() {
             variant="ghost" 
             size="sm" 
             className="absolute right-0 top-0 h-full px-3"
-            onClick={() => setShowCurrentPassword(!showCurrentPassword)}
+            onClick={() => { playSound("click"); setShowCurrentPassword(!showCurrentPassword); }}
           >
             {showCurrentPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
           </Button>
@@ -395,7 +416,7 @@ export function SecuritySettings() {
             variant="ghost" 
             size="sm" 
             className="absolute right-0 top-0 h-full px-3"
-            onClick={() => setShowNewPassword(!showNewPassword)}
+            onClick={() => { playSound("click"); setShowNewPassword(!showNewPassword); }}
           >
             {showNewPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
           </Button>
@@ -416,7 +437,7 @@ export function SecuritySettings() {
             variant="ghost" 
             size="sm" 
             className="absolute right-0 top-0 h-full px-3"
-            onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+            onClick={() => { playSound("click"); setShowConfirmPassword(!showConfirmPassword); }}
           >
             {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
           </Button>

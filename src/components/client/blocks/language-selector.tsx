@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { Label } from "@/components/ui/label";
+import { useSound } from "@/hooks/use-sound";
 import {
   Select,
   SelectContent,
@@ -15,6 +16,7 @@ import { Languages } from "lucide-react";
 import { toast } from "sonner";
 
 export function LanguageSelector() {
+  const playSound = useSound();
   const { locale, setLocale, isPending } = useLocale();
   const t = useTranslations("settings.language");
   const [mounted, setMounted] = useState(false);
@@ -24,8 +26,10 @@ export function LanguageSelector() {
   }, []);
 
   const handleLanguageChange = (value: string) => {
+    playSound("click");
     setLocale(value);
     toast.success(t("changed"));
+    playSound("success");
   };
 
   if (!mounted) {

@@ -1,7 +1,7 @@
 "use client";
 
 import { ShopCheat } from "@/types/shop";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -83,6 +83,39 @@ export function ShopCheatsClient({ userId }: ShopCheatsClientProps) {
     sender_account: ''
   });
   const [confirmPaymentSent, setConfirmPaymentSent] = useState(false);
+
+  const successSoundRef = useRef<HTMLAudioElement | null>(null);
+  const errorSoundRef = useRef<HTMLAudioElement | null>(null);
+  const warningSoundRef = useRef<HTMLAudioElement | null>(null);
+  const clickSoundRef = useRef<HTMLAudioElement | null>(null);
+
+  useEffect(() => {
+    successSoundRef.current = new Audio("/audio/success_sound.mp3");
+    errorSoundRef.current = new Audio("/audio/fail_warning.mp3");
+    warningSoundRef.current = new Audio("/audio/warning_sound.mp3");
+    clickSoundRef.current = new Audio("/audio/click_button.mp3");
+    const audios = [
+      successSoundRef.current,
+      errorSoundRef.current,
+      warningSoundRef.current,
+      clickSoundRef.current,
+    ];
+    audios.forEach((a) => { if (a) a.volume = 0.7; });
+    return () => audios.forEach((a) => { if (a) a.pause(); });
+  }, []);
+
+  const playSound = useCallback((type: "success" | "error" | "warning" | "click") => {
+    const audio =
+      type === "success" ? successSoundRef.current
+      : type === "error" ? errorSoundRef.current
+      : type === "warning" ? warningSoundRef.current
+      : clickSoundRef.current;
+    if (!audio) return;
+    try {
+      audio.currentTime = 0;
+      audio.play().catch(() => {});
+    } catch {}
+  }, []);
 
   // Charger les produits de manière asynchrone
   useEffect(() => {
@@ -175,6 +208,7 @@ export function ShopCheatsClient({ userId }: ShopCheatsClientProps) {
   }, [products, loadImageForProduct]);
 
   const handleProductClick = (product: ShopCheat) => {
+    playSound("click");
     setSelectedProduct(product);
     setCurrentStep('preorder');
     setShowProductInfo(true);
@@ -201,9 +235,10 @@ export function ShopCheatsClient({ userId }: ShopCheatsClientProps) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+    playSound("click");
     if (!userId) {
       toast.error(t("mustBeLoggedIn"));
+      playSound("error");
       return;
     }
 
@@ -212,6 +247,7 @@ export function ShopCheatsClient({ userId }: ShopCheatsClientProps) {
     const selectedPrice = selectedProduct.prices?.find(p => p.id === formData.price_id);
     if (!selectedPrice) {
       toast.error(t("selectPrice"));
+      playSound("error");
       return;
     }
 
@@ -222,32 +258,36 @@ export function ShopCheatsClient({ userId }: ShopCheatsClientProps) {
 
   const handlePaymentSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+    playSound("click");
     // Passer à l'étape confirmation sans créer la commande
     setCurrentStep('confirmation');
   };
 
   const handleConfirmationSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+    playSound("click");
     if (!userId) {
       toast.error(t("mustBeLoggedIn"));
+      playSound("error");
       return;
     }
 
     if (!selectedProduct) {
       toast.error(t("productNotFound"));
+      playSound("error");
       return;
     }
 
     if (!confirmPaymentSent) {
       toast.error(t("confirmPaymentSent"));
+      playSound("error");
       return;
     }
 
     const selectedPrice = selectedProduct.prices?.find(p => p.id === formData.price_id);
     if (!selectedPrice) {
       toast.error(t("selectPrice"));
+      playSound("error");
       return;
     }
 
@@ -299,12 +339,14 @@ export function ShopCheatsClient({ userId }: ShopCheatsClientProps) {
       });
 
       toast.success(t("orderCreated"));
+      playSound("success");
       setIsDialogOpen(false);
       setCurrentStep('preorder');
       setConfirmPaymentSent(false);
       router.push(`/dashboard?section=tickets&orderId=${data.orderId}`);
     } catch (error: any) {
       toast.error(error.message || t("errorCreatingOrder"));
+      playSound("error");
     } finally {
       setIsSubmitting(false);
     }
@@ -399,7 +441,13 @@ export function ShopCheatsClient({ userId }: ShopCheatsClientProps) {
         })}
       </div>
 
-      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+      <Dialog
+        open={isDialogOpen}
+        onOpenChange={(open) => {
+          if (!open) playSound("click");
+          setIsDialogOpen(open);
+        }}
+      >
         <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto [&::-webkit-scrollbar]:hidden" style={{ scrollbarWidth: 'none' }}>
           <DialogHeader>
             <DialogTitle className="flex items-center gap-3">
@@ -421,7 +469,10 @@ export function ShopCheatsClient({ userId }: ShopCheatsClientProps) {
                   type="button"
                   variant="outline"
                   size="sm"
-                  onClick={() => setShowProductInfo(!showProductInfo)}
+                  onClick={() => {
+                    playSound("click");
+                    setShowProductInfo(!showProductInfo);
+                  }}
                   className={`flex items-center ${showProductInfo ? 'mb-4' : 'mb-0'}`}
                 >
                   {showProductInfo ? (
@@ -571,6 +622,7 @@ export function ShopCheatsClient({ userId }: ShopCheatsClientProps) {
                       <Select
                         value={formData.price_id}
                         onValueChange={(value) => {
+                          playSound("click");
                           const price = selectedProduct.prices?.find(p => p.id === value);
                           setFormData({ 
                             ...formData, 
@@ -679,7 +731,10 @@ export function ShopCheatsClient({ userId }: ShopCheatsClientProps) {
                             key={method.id}
                             type="button"
                             variant={isSelected ? 'default' : 'outline'}
-                            onClick={() => setPaymentData({ ...paymentData, payment_method: method.id })}
+                            onClick={() => {
+                              playSound("click");
+                              setPaymentData({ ...paymentData, payment_method: method.id });
+                            }}
                             className={`h-auto py-4 px-4 flex flex-col items-center transition-all ${
                               isSelected 
                                 ? method.color 
@@ -784,7 +839,10 @@ export function ShopCheatsClient({ userId }: ShopCheatsClientProps) {
                     <Button 
                       type="button"
                       variant="outline"
-                      onClick={() => setCurrentStep('preorder')}
+                      onClick={() => {
+                        playSound("click");
+                        setCurrentStep('preorder');
+                      }}
                       className="flex-1"
                     >
                       {t("back")}
@@ -844,7 +902,10 @@ export function ShopCheatsClient({ userId }: ShopCheatsClientProps) {
                       <Checkbox
                         id="confirm-payment-sent"
                         checked={confirmPaymentSent}
-                        onCheckedChange={(checked) => setConfirmPaymentSent(!!checked)}
+                        onCheckedChange={(checked) => {
+                          playSound("click");
+                          setConfirmPaymentSent(!!checked);
+                        }}
                         className="mt-0.5"
                       />
                       <Label htmlFor="confirm-payment-sent" className="text-sm cursor-pointer leading-relaxed">
@@ -857,7 +918,10 @@ export function ShopCheatsClient({ userId }: ShopCheatsClientProps) {
                     <Button 
                       type="button"
                       variant="outline"
-                      onClick={() => setCurrentStep('payment')}
+                      onClick={() => {
+                        playSound("click");
+                        setCurrentStep('payment');
+                      }}
                       className="flex-1"
                     >
                       {t("back")}

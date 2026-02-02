@@ -61,9 +61,11 @@ interface SuggestDialogProps {
   type: "game" | "cheat";
   onSubmit: (suggestion: string, game?: string, requestGameAddition?: boolean) => Promise<void>;
   games?: string[];
+  /** Appelé à chaque clic sur un bouton ou select dans le dialog (ex: son de clic) */
+  onPlayClick?: () => void;
 }
 
-export function SuggestDialog({ open, onOpenChange, type, onSubmit, games }: SuggestDialogProps) {
+export function SuggestDialog({ open, onOpenChange, type, onSubmit, games, onPlayClick }: SuggestDialogProps) {
   const t = useTranslations("cheats.suggestDialog");
   const [suggestion, setSuggestion] = useState("");
   const [selectedGame, setSelectedGame] = useState<string>("");
@@ -161,7 +163,14 @@ export function SuggestDialog({ open, onOpenChange, type, onSubmit, games }: Sug
           {type === "cheat" && (
             <div className="grid gap-2">
               <Label htmlFor="game">{t("gameLabel")}</Label>
-              <Select value={selectedGame} onValueChange={setSelectedGame} disabled={isSubmitting || isCheckingGame}>
+              <Select
+                value={selectedGame}
+                onValueChange={(v) => {
+                  onPlayClick?.();
+                  setSelectedGame(v);
+                }}
+                disabled={isSubmitting || isCheckingGame}
+              >
                 <SelectTrigger id="game" className="w-full">
                   <SelectValue placeholder={t("gamePlaceholder")} />
                 </SelectTrigger>
@@ -185,7 +194,10 @@ export function SuggestDialog({ open, onOpenChange, type, onSubmit, games }: Sug
                     <Checkbox
                       id="request-game"
                       checked={requestGameAddition}
-                      onCheckedChange={(checked) => setRequestGameAddition(checked === true)}
+                      onCheckedChange={(checked) => {
+                        onPlayClick?.();
+                        setRequestGameAddition(checked === true);
+                      }}
                       disabled={isSubmitting}
                     />
                     <Label
@@ -223,13 +235,19 @@ export function SuggestDialog({ open, onOpenChange, type, onSubmit, games }: Sug
         <DialogFooter>
           <Button
             variant="ghost"
-            onClick={handleClose}
+            onClick={() => {
+              onPlayClick?.();
+              handleClose();
+            }}
             disabled={isSubmitting}
           >
             {t("cancel")}
           </Button>
           <Button
-            onClick={handleSubmit}
+            onClick={() => {
+              onPlayClick?.();
+              handleSubmit();
+            }}
             disabled={!suggestion.trim() || (type === "cheat" && !selectedGame) || isSubmitting || isCheckingGame}
           >
             {isSubmitting ? (

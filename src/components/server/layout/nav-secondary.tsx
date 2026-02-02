@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import { ChevronRight } from "lucide-react"
+import { useSound } from "@/hooks/use-sound"
 import {
     SidebarGroup,
     SidebarGroupContent,
@@ -42,6 +43,7 @@ export function NavSecondary({
     }[]
     className?: string
 } & React.ComponentPropsWithoutRef<typeof SidebarGroup>) {
+    const playSound = useSound();
     const searchParams = useSearchParams();
     const currentSection = searchParams.get('section') || '';
 
@@ -67,6 +69,7 @@ export function NavSecondary({
                                                 tooltip={item.title}
                                                 className="cursor-pointer"
                                                 isActive={isActive}
+                                                onClick={() => playSound("click")}
                                             >
                                                 {IconComponent && <IconComponent className="h-4 w-4" />}
                                                 <span>{item.title}</span>
@@ -84,7 +87,7 @@ export function NavSecondary({
                                                                 className="cursor-pointer"
                                                                 isActive={isSubActive}
                                                             >
-                                                                <Link href={`/dashboard?section=${subItem.section}`}>
+                                                                <Link href={`/dashboard?section=${subItem.section}`} onClick={() => playSound("click")}>
                                                                     <span>{subItem.title}</span>
                                                                 </Link>
                                                             </SidebarMenuSubButton>
@@ -105,7 +108,7 @@ export function NavSecondary({
                                     asChild
                                     isActive={isActive}
                                 >
-                                    <Link href={`/dashboard?section=${item.section}`}>
+                                    <Link href={`/dashboard?section=${item.section}`} onClick={() => playSound("click")}>
                                         {IconComponent && <IconComponent className="h-4 w-4" />}
                                         <span>{item.title}</span>
                                     </Link>

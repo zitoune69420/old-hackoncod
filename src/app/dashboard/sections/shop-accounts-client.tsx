@@ -1,7 +1,7 @@
 "use client";
 
 import { ShopAccount } from "@/types/shop";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -77,6 +77,39 @@ export function ShopAccountsClient({ products, userId }: ShopAccountsClientProps
   const [confirmPaymentSent, setConfirmPaymentSent] = useState(false);
   const [confirmPriceMayVary, setConfirmPriceMayVary] = useState(false);
 
+  const successSoundRef = useRef<HTMLAudioElement | null>(null);
+  const errorSoundRef = useRef<HTMLAudioElement | null>(null);
+  const warningSoundRef = useRef<HTMLAudioElement | null>(null);
+  const clickSoundRef = useRef<HTMLAudioElement | null>(null);
+
+  useEffect(() => {
+    successSoundRef.current = new Audio("/audio/success_sound.mp3");
+    errorSoundRef.current = new Audio("/audio/fail_warning.mp3");
+    warningSoundRef.current = new Audio("/audio/warning_sound.mp3");
+    clickSoundRef.current = new Audio("/audio/click_button.mp3");
+    const audios = [
+      successSoundRef.current,
+      errorSoundRef.current,
+      warningSoundRef.current,
+      clickSoundRef.current,
+    ];
+    audios.forEach((a) => { if (a) a.volume = 0.7; });
+    return () => audios.forEach((a) => { if (a) a.pause(); });
+  }, []);
+
+  const playSound = useCallback((type: "success" | "error" | "warning" | "click") => {
+    const audio =
+      type === "success" ? successSoundRef.current
+      : type === "error" ? errorSoundRef.current
+      : type === "warning" ? warningSoundRef.current
+      : clickSoundRef.current;
+    if (!audio) return;
+    try {
+      audio.currentTime = 0;
+      audio.play().catch(() => {});
+    } catch {}
+  }, []);
+
   // Nettoyer le cache expiré au chargement
   useEffect(() => {
     cleanExpiredImageCache();
@@ -112,6 +145,7 @@ export function ShopAccountsClient({ products, userId }: ShopAccountsClientProps
   }
 
   const handleProductClick = (product: ShopAccount) => {
+    playSound("click");
     setSelectedProduct(product);
     setCurrentStep('preorder');
     setShowProductInfo(true);
@@ -131,9 +165,10 @@ export function ShopAccountsClient({ products, userId }: ShopAccountsClientProps
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
+    playSound("click");
     if (!userId) {
       toast.error(t("mustBeLoggedIn") || "Vous devez être connecté pour acheter");
+      playSound("error");
       return;
     }
 
@@ -145,29 +180,34 @@ export function ShopAccountsClient({ products, userId }: ShopAccountsClientProps
 
   const handlePaymentSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    playSound("click");
     setCurrentStep('confirmation');
   };
 
   const handleConfirmationSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
+    playSound("click");
     if (!userId) {
       toast.error(t("mustBeLoggedIn") || "Vous devez être connecté pour acheter");
+      playSound("error");
       return;
     }
 
     if (!selectedProduct) {
       toast.error(t("productNotFound") || "Produit introuvable");
+      playSound("error");
       return;
     }
 
     if (!confirmPaymentSent) {
       toast.error(t("confirmPaymentSent") || "Veuillez confirmer l'envoi du paiement");
+      playSound("error");
       return;
     }
 
     if (!confirmPriceMayVary) {
       toast.error(t("confirmPriceMayVary") || "Veuillez confirmer que vous comprenez que le prix peut varier");
+      playSound("error");
       return;
     }
 
@@ -218,6 +258,7 @@ export function ShopAccountsClient({ products, userId }: ShopAccountsClientProps
       });
 
       toast.success(t("orderCreated") || "Commande créée avec succès");
+      playSound("success");
       setIsDialogOpen(false);
       setCurrentStep('preorder');
       setConfirmPaymentSent(false);
@@ -225,6 +266,7 @@ export function ShopAccountsClient({ products, userId }: ShopAccountsClientProps
       router.push(`/dashboard?section=tickets&orderId=${data.orderId}`);
     } catch (error: any) {
       toast.error(error.message || t("errorCreatingOrder") || 'Erreur lors de la création de la commande');
+      playSound("error");
     } finally {
       setIsSubmitting(false);
     }
@@ -282,7 +324,13 @@ export function ShopAccountsClient({ products, userId }: ShopAccountsClientProps
         })}
       </div>
 
-      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+      <Dialog
+        open={isDialogOpen}
+        onOpenChange={(open) => {
+          if (!open) playSound("click");
+          setIsDialogOpen(open);
+        }}
+      >
         <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto [&::-webkit-scrollbar]:hidden" style={{ scrollbarWidth: 'none' }}>
           <DialogHeader>
             <DialogTitle className="flex items-center gap-3">
@@ -304,7 +352,10 @@ export function ShopAccountsClient({ products, userId }: ShopAccountsClientProps
                   type="button"
                   variant="outline"
                   size="sm"
-                  onClick={() => setShowProductInfo(!showProductInfo)}
+                  onClick={() => {
+                    playSound("click");
+                    setShowProductInfo(!showProductInfo);
+                  }}
                   className={`flex items-center ${showProductInfo ? 'mb-4' : 'mb-0'}`}
                 >
                   {showProductInfo ? (
@@ -494,7 +545,10 @@ export function ShopAccountsClient({ products, userId }: ShopAccountsClientProps
                             key={method.id}
                             type="button"
                             variant={isSelected ? 'default' : 'outline'}
-                            onClick={() => setPaymentData({ ...paymentData, payment_method: method.id })}
+                            onClick={() => {
+                              playSound("click");
+                              setPaymentData({ ...paymentData, payment_method: method.id });
+                            }}
                             className={`h-auto py-4 px-4 flex flex-col items-center transition-all ${
                               isSelected 
                                 ? method.color 
@@ -599,7 +653,10 @@ export function ShopAccountsClient({ products, userId }: ShopAccountsClientProps
                     <Button 
                       type="button"
                       variant="outline"
-                      onClick={() => setCurrentStep('preorder')}
+                      onClick={() => {
+                        playSound("click");
+                        setCurrentStep('preorder');
+                      }}
                       className="flex-1"
                     >
                       {t("back") || "Retour"}
@@ -660,7 +717,10 @@ export function ShopAccountsClient({ products, userId }: ShopAccountsClientProps
                         <Checkbox
                           id="confirm-payment-sent"
                           checked={confirmPaymentSent}
-                          onCheckedChange={(checked) => setConfirmPaymentSent(!!checked)}
+                          onCheckedChange={(checked) => {
+                            playSound("click");
+                            setConfirmPaymentSent(!!checked);
+                          }}
                           className="mt-0.5"
                         />
                         <Label htmlFor="confirm-payment-sent" className="text-sm cursor-pointer leading-relaxed">
@@ -673,7 +733,10 @@ export function ShopAccountsClient({ products, userId }: ShopAccountsClientProps
                         <Checkbox
                           id="confirm-price-may-vary"
                           checked={confirmPriceMayVary}
-                          onCheckedChange={(checked) => setConfirmPriceMayVary(!!checked)}
+                          onCheckedChange={(checked) => {
+                            playSound("click");
+                            setConfirmPriceMayVary(!!checked);
+                          }}
                           className="mt-0.5"
                         />
                         <Label htmlFor="confirm-price-may-vary" className="text-sm cursor-pointer leading-relaxed">
@@ -687,7 +750,10 @@ export function ShopAccountsClient({ products, userId }: ShopAccountsClientProps
                     <Button 
                       type="button"
                       variant="outline"
-                      onClick={() => setCurrentStep('payment')}
+                      onClick={() => {
+                        playSound("click");
+                        setCurrentStep('payment');
+                      }}
                       className="flex-1"
                     >
                       {t("back") || "Retour"}

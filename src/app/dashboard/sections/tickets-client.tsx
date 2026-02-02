@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, MessageCircle, SendIcon, Loader2, Pencil, Check, X, Archive, ArchiveRestore, Trash2, Sparkles, Copy, CheckCircle2, MessageCircleCodeIcon, Star } from "lucide-react";
@@ -137,6 +137,39 @@ export function TicketsClient({
   const [isConfirmingSale, setIsConfirmingSale] = useState(false);
   const deleteTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const deleteToastIdRef = useRef<string | number | null>(null);
+
+  const successSoundRef = useRef<HTMLAudioElement | null>(null);
+  const errorSoundRef = useRef<HTMLAudioElement | null>(null);
+  const warningSoundRef = useRef<HTMLAudioElement | null>(null);
+  const clickSoundRef = useRef<HTMLAudioElement | null>(null);
+
+  useEffect(() => {
+    successSoundRef.current = new Audio("/audio/success_sound.mp3");
+    errorSoundRef.current = new Audio("/audio/fail_warning.mp3");
+    warningSoundRef.current = new Audio("/audio/warning_sound.mp3");
+    clickSoundRef.current = new Audio("/audio/click_button.mp3");
+    const audios = [
+      successSoundRef.current,
+      errorSoundRef.current,
+      warningSoundRef.current,
+      clickSoundRef.current,
+    ];
+    audios.forEach((a) => { if (a) a.volume = 0.7; });
+    return () => audios.forEach((a) => { if (a) a.pause(); });
+  }, []);
+
+  const playSound = useCallback((type: "success" | "error" | "warning" | "click") => {
+    const audio =
+      type === "success" ? successSoundRef.current
+      : type === "error" ? errorSoundRef.current
+      : type === "warning" ? warningSoundRef.current
+      : clickSoundRef.current;
+    if (!audio) return;
+    try {
+      audio.currentTime = 0;
+      audio.play().catch(() => {});
+    } catch {}
+  }, []);
   
   // Vérifier si l'utilisateur actuel est le client (propriétaire du ticket)
   const isClient = order?.user_id === userId;
@@ -532,6 +565,7 @@ export function TicketsClient({
   }, [order?.product]);
 
   const handleOpenTicket = (orderId: string, isArchivedTicket: boolean = false) => {
+    playSound("click");
     if (isArchivedTicket) {
       router.push(`/dashboard?section=tickets-archived-${orderId}`);
     } else {
@@ -540,6 +574,7 @@ export function TicketsClient({
   };
 
   const handleBackToList = () => {
+    playSound("click");
     if (isArchived) {
       router.push('/dashboard?section=tickets-archived');
     } else {
@@ -550,11 +585,12 @@ export function TicketsClient({
   // Sauvegarder les informations utilisateur modifiées
   const handleSaveUserInfo = async () => {
     if (!order || !isClient) return;
-    
+    playSound("click");
     setIsSavingUserInfo(true);
     try {
       if (!csrfToken) {
         toast.error('Token CSRF manquant. Veuillez rafraîchir la page.');
+        playSound("error");
         setIsSavingUserInfo(false);
         return;
       }
@@ -574,6 +610,7 @@ export function TicketsClient({
       }
 
       toast.success(t("userInfoUpdated"));
+      playSound("success");
       setIsEditingUserInfo(false);
       // Mettre à jour les données localement
       if (order.pre_order_data) {
@@ -584,12 +621,14 @@ export function TicketsClient({
       }
     } catch (error: any) {
       toast.error(error.message || t("errorUpdating"));
+      playSound("error");
     } finally {
       setIsSavingUserInfo(false);
     }
   };
 
   const handleCancelEditUserInfo = () => {
+    playSound("click");
     setEditedUserInfo({
       payment_method: order?.pre_order_data?.payment?.payment_method || '',
       sender_first_name: order?.pre_order_data?.payment?.sender_first_name || '',
@@ -602,9 +641,10 @@ export function TicketsClient({
   // Gestion de l'archivage
   const handleArchive = async () => {
     if (!order || !canPerformActions) return;
-    
+    playSound("click");
     if (!csrfToken) {
       toast.error('Token CSRF manquant');
+      playSound("error");
       return;
     }
     
@@ -627,9 +667,11 @@ export function TicketsClient({
       }
 
       toast.success(order.archived ? 'Ticket désarchivé' : 'Ticket archivé');
+      playSound("success");
       router.refresh();
     } catch (error: any) {
       toast.error(error.message || 'Erreur lors de l\'archivage');
+      playSound("error");
     } finally {
       setIsArchiving(false);
     }
@@ -638,18 +680,21 @@ export function TicketsClient({
   // Gestion de l'ouverture de la popup de suppression
   const handleOpenDeleteDialog = () => {
     if (!order || !canPerformActions) return;
+    playSound("click");
     setIsDeleteDialogOpen(true);
     setDeleteUsername('');
   };
 
   // Gestion de la fermeture de la popup de suppression
   const handleCloseDeleteDialog = () => {
+    playSound("click");
     setIsDeleteDialogOpen(false);
     setDeleteUsername('');
   };
 
   // Annuler la suppression en cours
   const handleCancelDelete = () => {
+    playSound("click");
     if (deleteTimeoutRef.current) {
       clearTimeout(deleteTimeoutRef.current);
       deleteTimeoutRef.current = null;
@@ -659,6 +704,7 @@ export function TicketsClient({
       deleteToastIdRef.current = null;
     }
     toast.success('Suppression annulée');
+    playSound("success");
   };
 
   // Nettoyer les timeouts au démontage
@@ -676,9 +722,10 @@ export function TicketsClient({
   // Gestion de la confirmation de vente
   const handleConfirmSale = async () => {
     if (!order || !canPerformActions) return;
-    
+    playSound("click");
     if (!csrfToken) {
       toast.error('Token CSRF manquant');
+      playSound("error");
       return;
     }
     
@@ -701,15 +748,19 @@ export function TicketsClient({
       // Afficher un message différent si le membre n'est pas sur le serveur
       if (data.memberNotInGuild) {
         toast.error('Le membre n\'est pas présent sur le serveur, rôle client non attribué, mais la vente est confirmée.');
+        playSound("error");
       } else if (data.roleAdded) {
         toast.success('Vente confirmée avec succès');
+        playSound("success");
       } else {
         toast.warning('Vente confirmée, mais le rôle client n\'a pas pu être attribué');
+        playSound("warning");
       }
       
       router.refresh();
     } catch (error: any) {
       toast.error(error.message || 'Erreur lors de la confirmation de la vente');
+      playSound("error");
     } finally {
       setIsConfirmingSale(false);
     }
@@ -718,15 +769,17 @@ export function TicketsClient({
   // Gestion de la suppression
   const handleDelete = () => {
     if (!order || !canPerformActions) return;
-    
+    playSound("click");
     // Vérifier que le username correspond
     if (deleteUsername.trim() !== (username || '').trim()) {
       toast.error('Le nom d\'utilisateur ne correspond pas');
+      playSound("error");
       return;
     }
 
     if (!csrfToken) {
       toast.error('Token CSRF manquant');
+      playSound("error");
       return;
     }
 
@@ -796,12 +849,14 @@ export function TicketsClient({
 
         toast.dismiss(toastId);
         toast.success('Ticket supprimé avec succès');
+        playSound("success");
         deleteTimeoutRef.current = null;
         deleteToastIdRef.current = null;
         router.push('/dashboard?section=tickets');
       } catch (error: any) {
         toast.dismiss(toastId);
         toast.error(error.message || 'Erreur lors de la suppression');
+        playSound("error");
         deleteTimeoutRef.current = null;
         deleteToastIdRef.current = null;
       } finally {
@@ -845,17 +900,21 @@ export function TicketsClient({
   };
 
   const handleCopyToClipboard = async (text: string, fieldName: string) => {
+    playSound("click");
     try {
       await navigator.clipboard.writeText(text);
       setCopiedField(fieldName);
       setTimeout(() => setCopiedField(null), 2000);
       toast.success('Copié dans le presse-papiers');
+      playSound("success");
     } catch (error) {
       toast.error('Erreur lors de la copie');
+      playSound("error");
     }
   };
 
   const handleCopyInMessage = async (text: string, messageId: string, fieldName: string) => {
+    playSound("click");
     try {
       await navigator.clipboard.writeText(text);
       setCopiedFieldsInMessages({ ...copiedFieldsInMessages, [`${messageId}-${fieldName}`]: fieldName });
@@ -867,8 +926,10 @@ export function TicketsClient({
         });
       }, 2000);
       toast.success('Copié dans le presse-papiers');
+      playSound("success");
     } catch (error) {
       toast.error('Erreur lors de la copie');
+      playSound("error");
     }
   };
 
@@ -938,12 +999,13 @@ export function TicketsClient({
   // Fonction pour gérer le clic sur un bouton de langue
   const handleLanguageButtonClick = async (language: string, messageId: string) => {
     if (!order || !isClient || settingLanguageId !== null) return;
-    
+    playSound("click");
     setSettingLanguageId(language);
     
     try {
       if (!csrfToken) {
         toast.error('Token CSRF manquant. Veuillez rafraîchir la page.');
+        playSound("error");
         setSettingLanguageId(null);
         return;
       }
@@ -976,6 +1038,7 @@ export function TicketsClient({
       }
       
       toast.success(toastMessage);
+      playSound("success");
       
       // Recharger les messages pour afficher le message système automatique
       if (selectedOrderId) {
@@ -995,6 +1058,7 @@ export function TicketsClient({
       router.refresh();
     } catch (error: any) {
       toast.error(error.message || 'Erreur lors de la mise à jour de la langue');
+      playSound("error");
       setSettingLanguageId(null);
     }
   };
@@ -1177,10 +1241,12 @@ export function TicketsClient({
 
   const handleSendSpecialMessage = async () => {
     if (!specialMessageType || !order) return;
+    playSound("click");
 
     // Empêcher l'envoi si le ticket est archivé
     if (order.archived) {
       toast.error(t("ticketArchivedCannotSend"));
+      playSound("error");
       return;
     }
 
@@ -1189,6 +1255,7 @@ export function TicketsClient({
     // Pour le type 'language', le contenu est toujours généré, pas besoin de vérifier
     if (specialMessageType !== 'language' && !content.trim()) {
       toast.error('Veuillez remplir au moins un champ');
+      playSound("error");
       return;
     }
 
@@ -1197,6 +1264,7 @@ export function TicketsClient({
     try {
       if (!csrfToken) {
         toast.error('Token CSRF manquant. Veuillez rafraîchir la page.');
+        playSound("error");
         setIsSending(false);
         return;
       }
@@ -1247,21 +1315,26 @@ export function TicketsClient({
       });
       
       toast.success('Message spécial envoyé');
+      playSound("success");
     } catch (error: any) {
       toast.error(error.message || t("errorSending"));
+      playSound("error");
     } finally {
       setIsSending(false);
     }
   };
 
   const handleSubmitReview = async () => {
+    playSound("click");
     if (!order || !csrfToken) {
       toast.error('Token CSRF manquant. Veuillez rafraîchir la page.');
+      playSound("error");
       return;
     }
 
     if (reviewRating === 0) {
       toast.error(t("review.ratingRequired"));
+      playSound("error");
       return;
     }
 
@@ -1319,9 +1392,11 @@ export function TicketsClient({
       setReviewImagePreview(null);
       setHasReview(true); // Marquer qu'un avis a été envoyé
       toast.success(t("review.reviewAdded"));
+      playSound("success");
     } catch (error: any) {
       setUploadingReviewImage(false);
       toast.error(error instanceof Error ? error.message : t("review.errorAdding"));
+      playSound("error");
     } finally {
       setSubmittingReview(false);
     }
@@ -1335,6 +1410,7 @@ export function TicketsClient({
     // Empêcher l'envoi si le ticket est archivé
     if (order.archived) {
       toast.error(t("ticketArchivedCannotSend"));
+      playSound("error");
       return;
     }
 
@@ -1342,6 +1418,7 @@ export function TicketsClient({
     const trimmedMessage = newMessage.trim();
     if (trimmedMessage.length > 10000) {
       toast.error('Le message est trop long (maximum 10000 caractères)');
+      playSound("error");
       return;
     }
 
@@ -1351,6 +1428,7 @@ export function TicketsClient({
     try {
       if (!csrfToken) {
         toast.error('Token CSRF manquant. Veuillez rafraîchir la page.');
+        playSound("error");
         setIsSending(false);
         return;
       }
@@ -1373,6 +1451,7 @@ export function TicketsClient({
         // Si la commande a été annulée à cause des mots de politesse manquants
         if (data.cancelled) {
           toast.error(data.error || "Commande annulée : Les mots de politesse sont requis");
+          playSound("error");
           // Recharger la page pour mettre à jour le statut
           router.refresh();
           return;
@@ -1408,6 +1487,7 @@ export function TicketsClient({
       });
     } catch (error: any) {
       toast.error(error.message || t("errorSending"));
+      playSound("error");
       // Le message reste dans l'input en cas d'erreur
     } finally {
       setIsSending(false);
@@ -2103,7 +2183,7 @@ export function TicketsClient({
                           variant="outline"
                           size="icon"
                           className="flex-shrink-0"
-                          onClick={() => setIsReviewDialogOpen(true)}
+                          onClick={() => { playSound("click"); setIsReviewDialogOpen(true); }}
                           disabled={isSending || hasReview || checkingReview}
                         >
                           <Star className={`h-4 w-4 ${hasReview ? 'opacity-50' : ''}`} />
@@ -2118,6 +2198,7 @@ export function TicketsClient({
                     <Select
                       value={specialMessageType}
                       onValueChange={(value) => {
+                        playSound("click");
                         setSpecialMessageType(value as 'cheat' | 'account' | 'language' | '');
                         setIsSpecialMessageDialogOpen(true);
                       }}
@@ -2310,7 +2391,7 @@ export function TicketsClient({
                         variant="ghost"
                         size="icon"
                         className="h-6 w-6"
-                        onClick={() => setIsEditingUserInfo(true)}
+                        onClick={() => { playSound("click"); setIsEditingUserInfo(true); }}
                       >
                         <Pencil className="h-3 w-3" />
                       </Button>
@@ -2501,7 +2582,13 @@ export function TicketsClient({
 
         {/* Dialog pour les messages spéciaux (admin uniquement) */}
         {isAdmin && (
-          <Dialog open={isSpecialMessageDialogOpen} onOpenChange={setIsSpecialMessageDialogOpen}>
+          <Dialog
+            open={isSpecialMessageDialogOpen}
+            onOpenChange={(open) => {
+              if (!open) playSound("click");
+              setIsSpecialMessageDialogOpen(open);
+            }}
+          >
             <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle>Message spécial</DialogTitle>
@@ -2662,6 +2749,7 @@ export function TicketsClient({
                 <Button
                   variant="outline"
                   onClick={() => {
+                    playSound("click");
                     setIsSpecialMessageDialogOpen(false);
                     setSpecialMessageType('');
                     setSpecialMessageData({
