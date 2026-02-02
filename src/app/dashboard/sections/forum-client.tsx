@@ -75,9 +75,11 @@ export const ForumClient: React.FC<ForumClientProps> = ({ discussions }) => {
           {discussion.title}
         </h3>
         <p className="text-sm text-muted-foreground">
+          <ReactMarkdown components={markdownComponents}>
           {discussion.content && discussion.content?.length > 100
             ? discussion.content.slice(0, 100) + "..."
             : discussion.content || ""}
+          </ReactMarkdown>
         </p>
         {discussion.created_at && (
           <p className="text-xs text-muted-foreground mt-2">

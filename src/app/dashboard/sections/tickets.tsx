@@ -119,6 +119,29 @@ export async function Tickets({ searchParams }: TicketsProps) {
         // Ignorer l'erreur, on garde undefined
       }
     }
+
+    // Récupérer les infos Discord du client qui a fait la commande (order.user_id)
+    let orderClientUsername: string | undefined = undefined;
+    let orderClientAvatar: string | undefined = undefined;
+    if (order.user_id) {
+      try {
+        const res = await fetch(
+          `https://discord-lookup-api-beta-ten.vercel.app/v1/user/${order.user_id}`,
+          { next: { revalidate: 60 } }
+        );
+        if (res.ok) {
+          const data = await res.json();
+          orderClientUsername = data.username || data.global_name || undefined;
+          if (data.avatar) {
+            const hash = data.avatar;
+            const ext = hash.startsWith("a_") ? "gif" : "png";
+            orderClientAvatar = `https://cdn.discordapp.com/avatars/${order.user_id}/${hash}.${ext}`;
+          }
+        }
+      } catch (error) {
+        // Ignorer, on affichera N/A ou l'ID
+      }
+    }
     
     return (
       <TicketsClient 
@@ -133,6 +156,8 @@ export async function Tickets({ searchParams }: TicketsProps) {
         userEmail={session.user.email || undefined}
         gameName={gameName}
         userAvatar={session.user.image || undefined}
+        orderClientUsername={orderClientUsername}
+        orderClientAvatar={orderClientAvatar}
         isArchived={isOrderArchived}
       />
     );

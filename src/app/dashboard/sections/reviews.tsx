@@ -1,19 +1,23 @@
-import { getReviews } from '@/lib/database';
+import { getReviewsPaginated } from '@/lib/database';
 import ReviewsForm from '@/components/client/forms/reviews';
-import { ReviewCard } from '@/components/client/blocks/review-card';
+import { ReviewsClient } from './reviews-client';
 import { auth } from '@/auth';
 import { getTranslations } from "@/lib/i18n";
 
+const INITIAL_PAGE_SIZE = 12;
+
 export default async function Reviews() {
-  const reviews = await getReviews();
   const session = await auth();
   const t: (key: string) => string = await getTranslations("reviews");
-
-  const sortedReviews = reviews.sort(
-    (a, b) =>
-      new Date(b.date_created ?? b.created_at ?? 0).getTime() -
-      new Date(a.date_created ?? a.created_at ?? 0).getTime()
+  const { data: initialReviews, hasMore: initialHasMore } = await getReviewsPaginated(
+    INITIAL_PAGE_SIZE,
+    0
   );
+
+  const normalized = (initialReviews || []).map((r: any) => ({
+    ...r,
+    date_created: r.date_created ?? r.created_at,
+  }));
 
   return (
     <div className="grid grid-cols-1 gap-4">
@@ -28,11 +32,7 @@ export default async function Reviews() {
           <ReviewsForm session={session} />
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 mt-6">
-          {sortedReviews.map((review) => (
-            <ReviewCard key={review.id} review={review} />
-          ))}
-        </div>
+        <ReviewsClient initialReviews={normalized} initialHasMore={initialHasMore} />
       </div>
     </div>
   );

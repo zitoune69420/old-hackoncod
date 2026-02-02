@@ -229,6 +229,29 @@ export async function getReviews(): Promise<any[]> {
   }
 }
 
+// Fonction pour récupérer les avis avec pagination (load more)
+export async function getReviewsPaginated(limit: number, offset: number): Promise<{ data: any[]; hasMore: boolean }> {
+  try {
+    const supabase = getSupabaseClient();
+    
+    const { data, error } = await supabase
+      .from('review')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .range(offset, offset + limit - 1);
+
+    if (error) {
+      return { data: [], hasMore: false };
+    }
+
+    const list = data || [];
+    const hasMore = list.length === limit;
+    return { data: list, hasMore };
+  } catch (error) {
+    return { data: [], hasMore: false };
+  }
+}
+
 // Fonction pour ajouter un avis
 export async function addReview(review: { user_id: string | null; message: string; note: number }): Promise<void> {
   try {

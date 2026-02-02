@@ -264,7 +264,7 @@
     "selectTypePlaceholder": "Sélectionnez le type d'outil",
     "injectors": "Injecteurs",
     "tools": "Outils",
-    "clickToDownload": "Cliquez ici pour",
+    "clickToDownload": "Cliquez pour",
     "download": "télécharger",
     "toasts": {
       "downloadStarted": "Téléchargement démarré..."
@@ -280,6 +280,7 @@
   "reviews": {
     "title": "Nos Avis",
     "description": "Consultez nos avis sur différents cheats et jeux",
+    "loadMore": "Charger plus",
     "addReview": "Ajouter un avis",
     "form": {
       "title": "Ajouter un avis",

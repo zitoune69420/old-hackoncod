@@ -280,6 +280,7 @@
   "reviews": {
     "title": "Our Reviews",
     "description": "Check out our reviews of different cheats and games",
+    "loadMore": "Load more",
     "addReview": "Add a review",
     "form": {
       "title": "Add a review",

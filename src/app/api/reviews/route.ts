@@ -4,6 +4,29 @@ import { auth } from '@/auth';
 import { requireCsrfToken } from '@/lib/csrf';
 import { addDiscordRole, clearRoleCache } from '@/lib/roles';
 import { DISCORD_ROLES } from '@/lib/config/roles';
+import { getReviewsPaginated } from '@/lib/database';
+
+const DEFAULT_LIMIT = 12;
+const MAX_LIMIT = 48;
+
+export async function GET(request: NextRequest) {
+  try {
+    const { searchParams } = new URL(request.url);
+    const limit = Math.min(
+      Math.max(1, parseInt(searchParams.get('limit') || String(DEFAULT_LIMIT), 10)),
+      MAX_LIMIT
+    );
+    const offset = Math.max(0, parseInt(searchParams.get('offset') || '0', 10));
+
+    const { data, hasMore } = await getReviewsPaginated(limit, offset);
+    return NextResponse.json({ reviews: data, hasMore });
+  } catch (error: any) {
+    return NextResponse.json(
+      { error: error.message || 'Erreur lors de la récupération des avis' },
+      { status: 500 }
+    );
+  }
+}
 
 export async function POST(request: NextRequest) {
   try {

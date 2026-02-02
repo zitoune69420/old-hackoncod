@@ -35,10 +35,12 @@ interface TicketsClientProps {
   userId: string;
   isAdmin: boolean;
   isPartner: boolean;
-  username?: string; // Discord username
-  userEmail?: string; // User email
+  username?: string; // Discord username of connected user
+  userEmail?: string; // Connected user email
   gameName?: string; // Game name from game_id
   userAvatar?: string; // Current user Discord avatar
+  orderClientUsername?: string; // Discord username du client qui a fait la commande
+  orderClientAvatar?: string; // Avatar Discord du client qui a fait la commande
   isArchived?: boolean; // Si on affiche les tickets archivés
 }
 
@@ -63,6 +65,8 @@ export function TicketsClient({
   userEmail,
   gameName,
   userAvatar,
+  orderClientUsername,
+  orderClientAvatar,
   isArchived = false
 }: TicketsClientProps) {
   const router = useRouter();
@@ -445,6 +449,13 @@ export function TicketsClient({
     }
   }, [userAvatar, userId]);
 
+  // Initialiser l'avatar du client de la commande (order.user_id)
+  useEffect(() => {
+    if (order?.user_id && orderClientAvatar) {
+      setUserAvatars(prev => ({ ...prev, [order.user_id]: orderClientAvatar! }));
+    }
+  }, [order?.user_id, orderClientAvatar]);
+
   // Récupérer les avatars des autres utilisateurs
   useEffect(() => {
     const fetchAvatars = async () => {
@@ -770,8 +781,9 @@ export function TicketsClient({
   const handleDelete = () => {
     if (!order || !canPerformActions) return;
     playSound("click");
-    // Vérifier que le username correspond
-    if (deleteUsername.trim() !== (username || '').trim()) {
+    // Vérifier que le username correspond (celui du client qui a fait la commande)
+    const clientUsername = orderClientUsername ?? username ?? '';
+    if (deleteUsername.trim() !== clientUsername.trim()) {
       toast.error('Le nom d\'utilisateur ne correspond pas');
       playSound("error");
       return;
@@ -1577,7 +1589,7 @@ export function TicketsClient({
                   )}
                   <div>
                     <CardTitle className="text-base">
-                      Ticket {username || 'utilisateur'}{order.ticket_number ? `-${order.ticket_number}` : ''}
+                      Ticket {orderClientUsername ?? username ?? 'utilisateur'}{order.ticket_number ? `-${order.ticket_number}` : ''}
                     </CardTitle>
                     <CardDescription className="text-xs">
                       {order.product?.name || t("product")}
@@ -2435,23 +2447,23 @@ export function TicketsClient({
                   </div>
                 </div>
 
-                {/* Username - Non modifiable */}
+                {/* Username Discord du client qui a fait la commande */}
                 <div className="space-y-1">
                   <Label className="text-xs font-medium text-muted-foreground">Username</Label>
                   <div className="rounded-md border border-input bg-transparent px-3 py-1.5">
-                    <p className="text-xs">{username || 'N/A'}</p>
+                    <p className="text-xs">{orderClientUsername ?? username ?? 'N/A'}</p>
                   </div>
                 </div>
 
-                {/* Email - Non modifiable */}
-                {userEmail && (
-                  <div className="space-y-1">
-                    <Label className="text-xs font-medium text-muted-foreground">{t("email")}</Label>
-                    <div className="rounded-md border border-input bg-transparent px-3 py-1.5">
-                      <p className="text-xs font-mono break-all">{userEmail}</p>
-                    </div>
+                {/* Email : celui du client (visible seulement quand c'est son ticket) */}
+                <div className="space-y-1">
+                  <Label className="text-xs font-medium text-muted-foreground">{t("email")}</Label>
+                  <div className="rounded-md border border-input bg-transparent px-3 py-1.5">
+                    <p className="text-xs font-mono break-all">
+                      {isClient && userEmail ? userEmail : 'N/A'}
+                    </p>
                   </div>
-                )}
+                </div>
 
                 {/* Méthode de paiement - Modifiable par le client */}
                 <div className="space-y-1">
@@ -2551,9 +2563,9 @@ export function TicketsClient({
                 id="delete-username"
                 value={deleteUsername}
                 onChange={(e) => setDeleteUsername(e.target.value)}
-                placeholder={username || 'Entrez le nom d\'utilisateur'}
+                placeholder={orderClientUsername ?? username ?? 'Entrez le nom d\'utilisateur'}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter' && deleteUsername.trim() === (username || '').trim()) {
+                  if (e.key === 'Enter' && deleteUsername.trim() === (orderClientUsername ?? username ?? '').trim()) {
                     handleDelete();
                   }
                 }}
@@ -2572,7 +2584,7 @@ export function TicketsClient({
             <Button
               variant="destructive"
               onClick={handleDelete}
-              disabled={isDeleting || deleteUsername.trim() !== (username || '').trim()}
+              disabled={isDeleting || deleteUsername.trim() !== (orderClientUsername ?? username ?? '').trim()}
             >
               Confirmer
             </Button>

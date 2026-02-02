@@ -510,7 +510,7 @@ export function GamesClient({ userRoles, session }: GamesClientProps) {
                 <ArrowUpDownIcon className="h-4 w-4" />
               </div>
             </TableHead>
-            <TableHead className="px-20">{t("tableHeaders.action")}</TableHead>
+            <TableHead className="text-end">{t("tableHeaders.action")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -545,8 +545,8 @@ export function GamesClient({ userRoles, session }: GamesClientProps) {
                 <TableCell className="max-w-xs truncate text-sm text-muted-foreground">
                   {game.description || '-'}
                 </TableCell>
-                <TableCell className="justify-center">
-                  <div className="flex gap-2 justify-center">
+                <TableCell className="text-end">
+                  <div className="flex gap-2 justify-end">
                     {game.steam && (
                       <Button
                         variant="outline"

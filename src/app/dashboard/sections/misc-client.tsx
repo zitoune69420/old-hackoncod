@@ -152,13 +152,16 @@ export const MiscClient: React.FC = () => {
           {/* Injectors */}
           <div className={`contents ${selectedType === "injectors" ? "" : "hidden"}`}>
             {injectors.map((item, index) => (
-              <Card key={`injector-${index}`} className="flex flex-col mb-4 rounded-xl">
+              <Card key={`injector-${index}`} className="flex flex-col mb-4 rounded-xl hover:bg-accent transition-colors hover:cursor-pointer" onClick={() => {
+                playSound("click");
+                handleDownload(item.link, item.title);
+              }}>
                 <CardContent className="grow">
                   <h2 className="text-lg font-medium">{item.title}</h2>
                   <p className="text-sm text-muted-foreground">
                     {t("clickToDownload")}{" "}
                     <a
-                      className="underline text-primary cursor-pointer"
+                      className="text-primary cursor-pointer"
                       onClick={(e) => {
                         e.preventDefault();
                         playSound("click");

@@ -847,7 +847,7 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
             </TableHead>
             <TableHead>{t("tableHeaders.crack")}</TableHead>
             <TableHead>{t("tableHeaders.client")}</TableHead>
-            <TableHead>{t("tableHeaders.action")}</TableHead>
+            <TableHead className="text-end">{t("tableHeaders.action")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -921,7 +921,7 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
                   </Tooltip>
                 </TableCell>
                 <TableCell>
-                  <div className="flex gap-2">
+                  <div className="flex gap-2 justify-end">
                     <Button
                       variant="outline"
                       size="sm"
