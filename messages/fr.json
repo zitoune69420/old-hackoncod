@@ -1099,6 +1099,7 @@
       "noGame": "Aucun jeu",
       "selectGame": "Sélectionnez un jeu",
       "selectPlatform": "Sélectionnez une plateforme",
+      "paymentInstructions": "Instructions de paiement",
       "upload": "Upload...",
       "adding": "Ajout...",
       "saving": "Enregistrement...",
@@ -1521,12 +1522,17 @@
       "accessDenied": "Accès refusé",
       "accessDeniedDescription": "Vous n'avez pas la permission d'accéder à cette section.",
       "searchPlaceholder": "Rechercher des avis...",
+      "addReview": "Ajouter un avis",
+      "addReviewTitle": "Ajouter un avis",
+      "addReviewDescription": "Créer un nouvel avis pour la boutique.",
       "editReviewTitle": "Modifier un Avis",
       "editReviewDescription": "Modifier les informations de l'avis.",
       "form": {
         "userId": "ID Utilisateur",
         "productType": "Type de produit",
         "productId": "ID Produit",
+        "productIdRequired": "L'ID produit est requis",
+        "selectProduct": "Choisir un produit",
         "comment": "Commentaire",
         "rating": "Note",
         "isVisible": "Visible",
@@ -1538,7 +1544,8 @@
         "service": "Service",
         "account": "Compte",
         "cancel": "Annuler",
-        "save": "Enregistrer"
+        "save": "Enregistrer",
+        "add": "Ajouter"
       },
       "tableHeaders": {
         "id": "ID",
@@ -1555,6 +1562,8 @@
       "edit": "Modifier",
       "delete": "Supprimer",
       "toasts": {
+        "reviewAdded": "Avis ajouté avec succès",
+        "errorAdding": "Erreur lors de l'ajout de l'avis",
         "reviewUpdated": "Avis modifié avec succès",
         "errorUpdating": "Erreur lors de la modification de l'avis",
         "reviewDeleted": "Avis supprimé avec succès",

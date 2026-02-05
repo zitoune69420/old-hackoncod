@@ -1515,12 +1515,17 @@
       "accessDenied": "Access Denied",
       "accessDeniedDescription": "You don't have permission to access this section.",
       "searchPlaceholder": "Search reviews...",
+      "addReview": "Add review",
+      "addReviewTitle": "Add review",
+      "addReviewDescription": "Create a new shop review.",
       "editReviewTitle": "Edit Review",
       "editReviewDescription": "Modify review information.",
       "form": {
         "userId": "User ID",
         "productType": "Product Type",
         "productId": "Product ID",
+        "productIdRequired": "Product ID is required",
+        "selectProduct": "Select a product",
         "comment": "Comment",
         "rating": "Rating",
         "isVisible": "Visible",
@@ -1532,7 +1537,8 @@
         "service": "Service",
         "account": "Account",
         "cancel": "Cancel",
-        "save": "Save"
+        "save": "Save",
+        "add": "Add"
       },
       "tableHeaders": {
         "id": "ID",
@@ -1549,6 +1555,8 @@
       "edit": "Edit",
       "delete": "Delete",
       "toasts": {
+        "reviewAdded": "Review added successfully",
+        "errorAdding": "Error adding review",
         "reviewUpdated": "Review updated successfully",
         "errorUpdating": "Error updating review",
         "reviewDeleted": "Review deleted successfully",

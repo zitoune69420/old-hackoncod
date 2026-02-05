@@ -188,10 +188,15 @@ export const AdminBlacklistClient: React.FC<AdminBlacklistClientProps> = ({ sess
   }, [t]);
 
   const submitAdd = async () => {
+    if (!csrfToken) {
+      toast.error(t("missingCsrfToken") || "Token CSRF manquant");
+      return;
+    }
     try {
+      const headers: HeadersInit = { 'Content-Type': 'application/json', 'x-csrf-token': csrfToken };
       const resp = await fetch('/api/admin/blacklist', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify(form),
       });
       if (!resp.ok) {
@@ -481,7 +486,7 @@ export const AdminBlacklistClient: React.FC<AdminBlacklistClientProps> = ({ sess
 
             <div className="flex justify-end gap-2">
               <Button variant="outline" onClick={() => setOpenAdd(false)}>{t("form.cancel")}</Button>
-              <Button onClick={submitAdd} disabled={!form.discord_id}>{t("form.save")}</Button>
+              <Button onClick={submitAdd} disabled={!form.discord_id || !csrfToken}>{t("form.save")}</Button>
             </div>
           </div>
         </DialogContent>
