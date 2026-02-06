@@ -53,11 +53,6 @@ import { SuggestDialog } from "@/components/client/forms/suggest-dialog";
 import { LoginDialog } from "@/components/client/forms/login-dialog";
 import { Cheat } from "@/types/cheat";
 import { useTranslations } from "@/hooks/use-translations";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 
 type SortField = "id" | "name" | "mode" | "extension";
 type SortOrder = "asc" | "desc";
@@ -880,7 +875,6 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
               </TableCell>
             </TableRow>
           ) : (
-            // Données chargées progressivement
             processedCheats.paginated.map((cheat) => (
               <TableRow key={cheat.id}>
                 <TableCell className="font-medium">{cheat.name}</TableCell>
@@ -889,36 +883,22 @@ export default function CheatsClient({ games, userRoles, session }: CheatsClient
                 </TableCell>
                 <TableCell className="font-mono text-sm">{cheat.extension}</TableCell>
                 <TableCell>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <div>
-                        {cheat.crack ? (
-                          <CheckIcon className="h-4 w-4 text-green-500" />
-                        ) : (
-                          <XMarkIcon className="h-4 w-4 text-red-500" />
-                        )}
-                      </div>
-                    </TooltipTrigger>
-                    <TooltipContent>
-                      <p>{cheat.crack ? t("tableValues.yes") : t("tableValues.no")}</p>
-                    </TooltipContent>
-                  </Tooltip>
+                  <div>
+                    {cheat.crack ? (
+                      <CheckIcon className="h-4 w-4 text-green-500" />
+                    ) : (
+                      <XMarkIcon className="h-4 w-4 text-red-500" />
+                    )}
+                  </div>
                 </TableCell>
                 <TableCell>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <div>
-                        {cheat.client ? (
-                          <CheckIcon className="h-4 w-4 text-green-500" />
-                        ) : (
-                          <XMarkIcon className="h-4 w-4 text-red-500" />
-                        )}
-                      </div>
-                    </TooltipTrigger>
-                    <TooltipContent>
-                      <p>{cheat.client ? t("tableValues.yes") : t("tableValues.no")}</p>
-                    </TooltipContent>
-                  </Tooltip>
+                  <div>
+                    {cheat.client ? (
+                      <CheckIcon className="h-4 w-4 text-green-500" />
+                    ) : (
+                      <XMarkIcon className="h-4 w-4 text-red-500" />
+                    )}
+                  </div>
                 </TableCell>
                 <TableCell>
                   <div className="flex gap-2 justify-end">
