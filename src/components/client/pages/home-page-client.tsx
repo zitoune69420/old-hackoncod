@@ -354,13 +354,9 @@ export function HomePageClient() {
                       stiffness: 100,
                       damping: 15
                     }}
-                    whileHover={{ 
-                      transition: { type: "spring", stiffness: 300, damping: 20 }
-                    }}
                   >
                     <motion.div 
                       className="flex-1 flex flex-col gap-2 pb-12"
-                      whileHover={{ x: 5 }}
                       transition={{ type: "spring", stiffness: 300 }}
                     >
                       <motion.div
@@ -445,7 +441,6 @@ export function HomePageClient() {
                   initial={{ opacity: 0, scale: 0.8 }}
                   animate={statsInView ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.8 }}
                   transition={{ delay: 0.6, duration: 0.5, type: "spring", stiffness: 100 }}
-                  whileHover={{ y: -5 }}
                 >
                     <motion.span 
                       className="text-3xl font-bold text-foreground"
@@ -467,7 +462,6 @@ export function HomePageClient() {
                   initial={{ opacity: 0, scale: 0.8 }}
                   animate={statsInView ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.8 }}
                   transition={{ delay: 0.7, duration: 0.5, type: "spring", stiffness: 100 }}
-                  whileHover={{ y: -5 }}
                 >
                     <motion.span 
                       className="text-3xl font-bold text-foreground"
@@ -489,7 +483,6 @@ export function HomePageClient() {
                   initial={{ opacity: 0, scale: 0.8 }}
                   animate={statsInView ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.8 }}
                   transition={{ delay: 0.8, duration: 0.5, type: "spring", stiffness: 100 }}
-                  whileHover={{ y: -5 }}
                 >
                     <motion.span 
                       className="text-3xl font-bold text-foreground"
@@ -511,7 +504,6 @@ export function HomePageClient() {
                   initial={{ opacity: 0, scale: 0.8 }}
                   animate={statsInView ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.8 }}
                   transition={{ delay: 0.9, duration: 0.5, type: "spring", stiffness: 100 }}
-                  whileHover={{ y: -5 }}
                 >
                     <motion.span 
                       className="text-3xl font-bold text-foreground"
