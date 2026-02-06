@@ -177,11 +177,9 @@ export function HomePageClient() {
                 animate={heroInView ? { opacity: 1, x: 0, scale: 1 } : { opacity: 0, x: 50, scale: 0.9 }}
                 transition={{ delay: 0.4, duration: 0.6, ease: "easeOut" }}
               >
-                <video
-                  src="/videos/blackops3demo.mp4"
-                  autoPlay
-                  muted
-                  loop
+                <Image
+                  src="/images/blackops3demo.png"
+                  alt="Black Ops 3 Demo"
                   width={1000}
                   height={1000}
                   className={`rounded-[24px] object-cover h-[380px] transition-all duration-300 cursor-pointer ${imageHover === 1 || imageHover === 0 ? "w-[380px]" : "w-[150px]"}`}
@@ -191,7 +189,7 @@ export function HomePageClient() {
                 <AnimatePresence>
                   {(imageHover === 1 || imageHover === 0) && (
                     <motion.div 
-                      className="absolute bottom-0 left-0 w-full h-1/3 bg-gradient-to-t from-white/80 to-transparent rounded-bl-[32px] rounded-br-[32px] flex items-end p-6 pointer-events-none"
+                      className="absolute bottom-0 left-0 w-full h-1/3 bg-gradient-to-t from-white/80 to-transparent rounded-bl-[24px] rounded-br-[24px] flex items-end p-6 pointer-events-none"
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
                       exit={{ opacity: 0 }}
@@ -208,11 +206,11 @@ export function HomePageClient() {
                 animate={heroInView ? { opacity: 1, x: 0, scale: 1 } : { opacity: 0, x: 50, scale: 0.9 }}
                 transition={{ delay: 0.6, duration: 0.6, ease: "easeOut" }}
               >
-                <video
-                  src="/videos/blackops4demo.mp4"
-                  autoPlay
-                  muted
-                  loop
+                <Image
+                  src="/images/blackops4demo.png"
+                  alt="Black Ops 4 Demo"
+                  width={1000}
+                  height={1000}
                   className={`rounded-[24px] object-cover w-[150px] h-[380px] transition-all duration-300 cursor-pointer ${imageHover === 2 ? "w-[380px]" : "w-[150px]"}`}
                   onMouseEnter={() => setImageHover(2)}
                   onMouseLeave={() => setImageHover(0)}
@@ -220,7 +218,7 @@ export function HomePageClient() {
                 <AnimatePresence>
                   {imageHover === 2 && (
                     <motion.div 
-                      className="absolute bottom-0 left-0 w-full h-1/3 bg-gradient-to-t from-white/80 to-transparent rounded-bl-[32px] rounded-br-[32px] flex items-end p-6 pointer-events-none"
+                      className="absolute bottom-0 left-0 w-full h-1/3 bg-gradient-to-t from-white/80 to-transparent rounded-bl-[24px] rounded-br-[24px] flex items-end p-6 pointer-events-none"
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
                       exit={{ opacity: 0 }}
@@ -237,11 +235,9 @@ export function HomePageClient() {
                 animate={heroInView ? { opacity: 1, x: 0, scale: 1 } : { opacity: 0, x: 50, scale: 0.9 }}
                 transition={{ delay: 0.8, duration: 0.6, ease: "easeOut" }}
               >
-                <video
-                  src="/videos/modernwarfare2.mp4"
-                  autoPlay
-                  muted
-                  loop
+                <Image
+                  src="/images/modernwarfare2demo.png"
+                  alt="Modern Warfare 2 Demo"
                   width={1000}
                   height={1000}
                   className={`rounded-[24px] object-cover w-[150px] h-[380px] transition-all duration-300 cursor-pointer ${imageHover === 3 ? "w-[380px]" : "w-[150px]"}`}
@@ -251,7 +247,7 @@ export function HomePageClient() {
                 <AnimatePresence>
                   {imageHover === 3 && (
                     <motion.div 
-                      className="absolute bottom-0 left-0 w-full h-1/3 bg-gradient-to-t from-white/80 to-transparent rounded-bl-[32px] rounded-br-[32px] flex items-end p-6 pointer-events-none"
+                      className="absolute bottom-0 left-0 w-full h-1/3 bg-gradient-to-t from-white/80 to-transparent rounded-bl-[24px] rounded-br-[24px] flex items-end p-6 pointer-events-none"
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
                       exit={{ opacity: 0 }}
