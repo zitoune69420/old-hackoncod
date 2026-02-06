@@ -291,15 +291,15 @@ export function HomePageClient() {
         >
           {/* Rectangle noir horizontal au-dessus de la vidéo */}
           <div className="absolute left-0 z-50 w-[150px] h-[24px] sm:h-[24px] lg:h-[24px] bg-black" />
-          <video
-            src="/videos/blackops3unlock.mp4"
-            autoPlay
-            muted
-            loop
+          <Image
+            src="/images/blackops3unlock.png"
+            alt="Black Ops 3 Unlock"
+            width={1000}
+            height={1000}
             className="h-[240px] sm:h-[320px] lg:h-[480px] rounded-r-[16px] sm:rounded-r-[32px] lg:rounded-r-[56px] object-cover relative z-0"
           />
         </motion.div>
-        <div className="max-w-screen mx-auto w-full min-h-[50vh] sm:min-h-[60vh] lg:min-h-[70vh] px-4 sm:px-6 lg:px-8 lg:-mr-[360px] flex items-center">
+        <div className="max-w-screen mx-auto w-full min-h-[50vh] sm:min-h-[60vh] lg:min-h-[70vh] px-4 sm:px-6 lg:px-8 lg:-mr-[500px] flex items-center">
           <motion.div 
             className="ml-5 sm:ml-[160px] lg:ml-[480px] flex flex-col gap-6 text-center lg:text-left"
             initial={{ opacity: 0, x: 50 }}
