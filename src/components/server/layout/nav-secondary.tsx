@@ -23,10 +23,12 @@ import {
 import { Settings, BadgeInfo } from "lucide-react"
 import { useSearchParams } from "next/navigation"
 import Link from "next/link"
+import { Discord } from "@/components/ui/svgs/discord"
 
 const iconMap = {
     Settings,
     BadgeInfo,
+    Discord,
 }
 
 export function NavSecondary({
@@ -38,6 +40,7 @@ export function NavSecondary({
         title: string
         section: string
         icon: string
+        href?: string
         items?: {
             title: string
             section: string
@@ -107,6 +110,25 @@ export function NavSecondary({
                             );
                         }
                         
+                        if (item.href) {
+                            return (
+                                <SidebarMenuItem key={item.title}>
+                                    <SidebarMenuButton asChild className="cursor-pointer">
+                                        <a
+                                            href={item.href}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            onClick={() => playSound("click")}
+                                            className="flex items-center gap-2 w-full"
+                                        >
+                                            {IconComponent && <IconComponent className="h-4 w-4 shrink-0" />}
+                                            <span>{item.title}</span>
+                                        </a>
+                                    </SidebarMenuButton>
+                                </SidebarMenuItem>
+                            );
+                        }
+
                         return (
                             <SidebarMenuItem key={item.title}>
                                 <SidebarMenuButton 

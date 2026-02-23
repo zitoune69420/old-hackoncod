@@ -107,8 +107,9 @@ export async function AppSidebar({
             }
         ],
         navSecondary: [
-            { title: t("settings"), section: "settings", icon: "Settings" },
             { title: t("getHelp"), section: "help", icon: "BadgeInfo" },
+            { title: t("discord"), section: "discord", icon: "Discord", href: "https://discord.gg/cod-fr" },
+            { title: t("settings"), section: "settings", icon: "Settings" },
         ],
         navPremium: [
             { 
