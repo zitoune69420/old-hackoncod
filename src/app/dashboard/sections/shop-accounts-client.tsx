@@ -30,6 +30,7 @@ import { Paypal } from "@/components/ui/svgs/paypal";
 import Image from "next/image";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useTranslations } from "@/hooks/use-translations";
+import { useTheme } from "next-themes";
 
 interface ShopAccountsClientProps {
   products: ShopAccount[];
@@ -39,8 +40,8 @@ interface ShopAccountsClientProps {
 type Step = 'preorder' | 'payment' | 'confirmation' | 'chat';
 
 const PAYMENT_ACCOUNTS = {
-  PayPal: 'paypal@hackoncod.com',
-  Revolut: 'revolut@hackoncod.com'
+  PayPal: '@FabianTreck',
+  Revolut: '@omegazon'
 };
 
 const PAYMENT_METHODS = [
@@ -60,6 +61,7 @@ const PAYMENT_METHODS = [
 
 export function ShopAccountsClient({ products, userId }: ShopAccountsClientProps) {
   const router = useRouter();
+  const { theme } = useTheme();
   const t = useTranslations("shop.accounts");
   const [selectedProduct, setSelectedProduct] = useState<ShopAccount | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -258,12 +260,14 @@ export function ShopAccountsClient({ products, userId }: ShopAccountsClientProps
       });
 
       toast.success(t("orderCreated") || "Commande créée avec succès");
+      toast.loading(t("loadingTicket") || "Chargement du ticket...", { id: "ticket-loading" });
       playSound("success");
       setIsDialogOpen(false);
       setCurrentStep('preorder');
       setConfirmPaymentSent(false);
       setConfirmPriceMayVary(false);
       router.push(`/dashboard?section=tickets&orderId=${data.orderId}`);
+      if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('tickets-updated'));
     } catch (error: any) {
       toast.error(error.message || t("errorCreatingOrder") || 'Erreur lors de la création de la commande');
       playSound("error");
@@ -422,6 +426,10 @@ export function ShopAccountsClient({ products, userId }: ShopAccountsClientProps
                         <p className="text-sm pt-1">{selectedProduct.is_ranked ? t("yes") || 'Oui' : t("no") || 'Non'}</p>
                       </div>
                     )}
+                    <div className="bg-muted/30 p-4 rounded-md items-center border">
+                      <Label className="text-sm font-medium text-muted-foreground">{t("example") || "Example"}</Label>
+                      <p className="text-sm pt-1">{t('exampleText') || "These are examples of informations"}</p>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -559,12 +567,12 @@ export function ShopAccountsClient({ products, userId }: ShopAccountsClientProps
                               {method.icon === 'paypal' ? (
                                 <Paypal />
                               ) : (
-                                <Image 
-                                  src="/revolut.svg" 
-                                  className={isSelected ? '' : 'invert'} 
-                                  alt="Revolut" 
-                                  width={16} 
-                                  height={16} 
+                                <Image
+                                  src="/revolut.svg"
+                                  alt="Revolut"
+                                  width={16}
+                                  height={16}
+                                  className={theme === 'dark' ? 'invert' : undefined}
                                 />
                               )}
                             </span>
@@ -592,12 +600,12 @@ export function ShopAccountsClient({ products, userId }: ShopAccountsClientProps
                       {paymentData.payment_method === 'Revolut' && selectedProduct.revolut && (
                         <div className="space-y-2">
                           <div className="flex items-center gap-2 mb-2">
-                            <Image 
-                              src="/revolut.svg" 
-                              className="invert" 
-                              alt="Revolut" 
-                              width={16} 
-                              height={16} 
+                            <Image
+                              src="/revolut.svg"
+                              alt="Revolut"
+                              width={16}
+                              height={16}
+                              className={theme === 'dark' ? 'invert' : undefined}
                             />
                             <Label className="text-sm font-medium">{t("revolut") || "Instructions de paiement"}</Label>
                           </div>
@@ -697,12 +705,12 @@ export function ShopAccountsClient({ products, userId }: ShopAccountsClientProps
                       </div>
                       <div className="rounded-md">
                         <div className="flex items-center gap-2 mb-2">
-                          <Image 
-                            src="/revolut.svg" 
-                            className="invert" 
-                            alt="Revolut" 
-                            width={16} 
-                            height={16} 
+                          <Image
+                            src="/revolut.svg"
+                            alt="Revolut"
+                            width={16}
+                            height={16}
+                            className={theme === 'dark' ? 'invert' : undefined}
                           />
                           <Label className="text-sm font-medium">Revolut</Label>
                         </div>

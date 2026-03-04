@@ -409,38 +409,53 @@ export function TicketsClient({
     }
   }, [messages]);
 
+  // Fermer la notification "Chargement du ticket" quand le ticket s'affiche
+  useEffect(() => {
+    if (selectedOrderId && order) {
+      toast.dismiss("ticket-loading");
+    }
+  }, [selectedOrderId, order]);
+
   // Marquer le ticket comme lu quand on ouvre le chat (une seule fois par ticket)
   useEffect(() => {
-    if (selectedOrderId && order && !markedAsReadRef.current.has(selectedOrderId)) {
-      // Marquer ce ticket comme étant en cours de traitement
-      markedAsReadRef.current.add(selectedOrderId);
-      
-      // Appeler l'API pour marquer le ticket comme lu
-      if (csrfToken) {
-        fetch(`/api/shop/tickets/${selectedOrderId}/read`, {
-          method: 'POST',
-          headers: {
-            'x-csrf-token': csrfToken,
-          },
-        })
+    if (!selectedOrderId || !order || !csrfToken) return;
+    if (markedAsReadRef.current.has(selectedOrderId)) return;
+
+    markedAsReadRef.current.add(selectedOrderId);
+
+    fetch(`/api/shop/tickets/${selectedOrderId}/read`, {
+      method: 'POST',
+      headers: { 'x-csrf-token': csrfToken },
+    })
+      .then(() => {
+        if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('tickets-updated'));
+      })
+      .catch((error) => {
+        console.error('Erreur lors du marquage du ticket comme lu:', error);
+        markedAsReadRef.current.delete(selectedOrderId);
+      });
+  }, [selectedOrderId, order, csrfToken]);
+
+  // Re-marquer comme lu quand de nouveaux messages arrivent pendant qu'on regarde le ticket (ex: polling)
+  const markCurrentTicketReadRef = useRef<NodeJS.Timeout | null>(null);
+  useEffect(() => {
+    if (!selectedOrderId || !csrfToken || messages.length === 0) return;
+    if (markCurrentTicketReadRef.current) clearTimeout(markCurrentTicketReadRef.current);
+    markCurrentTicketReadRef.current = setTimeout(() => {
+      markCurrentTicketReadRef.current = null;
+      fetch(`/api/shop/tickets/${selectedOrderId}/read`, {
+        method: 'POST',
+        headers: { 'x-csrf-token': csrfToken },
+      })
         .then(() => {
-          // Rafraîchir la page pour mettre à jour le badge dans la sidebar
-          router.refresh();
+          if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('tickets-updated'));
         })
-        .catch(error => {
-          console.error('Erreur lors du marquage du ticket comme lu:', error);
-          // En cas d'erreur, retirer du Set pour permettre une nouvelle tentative
-          markedAsReadRef.current.delete(selectedOrderId);
-        });
-      }
-    }
-    
-    // Nettoyer le Set quand on quitte le chat (selectedOrderId devient undefined)
-    if (!selectedOrderId) {
-      // Ne pas nettoyer immédiatement, garder en mémoire pour éviter de re-marquer si on rouvre rapidement
-      // Le Set sera réinitialisé au prochain montage du composant
-    }
-  }, [selectedOrderId, order, router]);
+        .catch(() => {});
+    }, 800);
+    return () => {
+      if (markCurrentTicketReadRef.current) clearTimeout(markCurrentTicketReadRef.current);
+    };
+  }, [selectedOrderId, csrfToken, messages.length]);
 
   // Initialiser l'avatar de l'utilisateur actuel depuis la session
   useEffect(() => {

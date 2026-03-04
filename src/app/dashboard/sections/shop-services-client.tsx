@@ -293,11 +293,13 @@ export function ShopServicesClient({ products, userId }: ShopServicesClientProps
       });
 
       toast.success(t("orderCreated") || "Commande créée avec succès");
+      toast.loading(t("loadingTicket") || "Chargement du ticket...", { id: "ticket-loading" });
       playSound("success");
       setIsDialogOpen(false);
       setCurrentStep('preorder');
       setConfirmPaymentSent(false);
       router.push(`/dashboard?section=tickets&orderId=${data.orderId}`);
+      if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('tickets-updated'));
     } catch (error: any) {
       toast.error(error.message || t("errorCreatingOrder") || 'Erreur lors de la création de la commande');
       playSound("error");

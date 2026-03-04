@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState, useRef } from "react";
+import React, { useCallback, useEffect, useState, useRef } from "react";
 import { NavMain } from "@/components/server/layout/nav-main";
 
 interface SidebarContentProps {
@@ -55,95 +55,86 @@ export function SidebarContentClient({ userId, initialData }: SidebarContentProp
     loadPermissions();
   }, []);
 
-  // Charger les tickets de manière asynchrone (seulement si userId existe)
+  // Charger les tickets et refetch quand on crée une commande ou qu'on marque un ticket comme lu
+  const loadTickets = useCallback(async () => {
+    if (!userId) {
+      setIsLoadingTickets(false);
+      return;
+    }
+    setIsLoadingTickets(true);
+    try {
+      const response = await fetch('/api/shop/tickets/sidebar');
+      if (response.ok) {
+        const data = await response.json();
+        const tickets = data.tickets || [];
+        const initialTickets = tickets.map((ticketGroup: any) => {
+          if (ticketGroup.items) {
+            return {
+              ...ticketGroup,
+              items: ticketGroup.items.map((item: any) => ({
+                ...item,
+                title: item.title,
+                originalTitle: item.title,
+              }))
+            };
+          }
+          return ticketGroup;
+        });
+        setTicketItems(initialTickets);
+        const allTicketItems = tickets.flatMap((ticketGroup: any) => ticketGroup.items || []);
+        const uniqueUserIds = Array.from(new Set<string>(
+          allTicketItems
+            .filter((item: any) => item.userId && item.userId !== userId)
+            .map((item: any) => item.userId)
+        ));
+        uniqueUserIds.forEach((uid, index) => {
+          setTimeout(() => {
+            if (fetchingUsernames.current.has(uid)) return;
+            fetchingUsernames.current.add(uid);
+            fetch(`https://discord-lookup-api-beta-ten.vercel.app/v1/user/${uid}`)
+              .then(response => {
+                if (!response.ok) {
+                  fetchingUsernames.current.delete(uid);
+                  return null;
+                }
+                return response.json();
+              })
+              .then(data => {
+                if (!data) {
+                  fetchingUsernames.current.delete(uid);
+                  return;
+                }
+                const username = data.username || data.global_name || `user-${uid.slice(0, 8)}`;
+                setUsernames(prev => (prev[uid] ? prev : { ...prev, [uid]: username }));
+                fetchingUsernames.current.delete(uid);
+              })
+              .catch(() => fetchingUsernames.current.delete(uid));
+          }, index * 100);
+        });
+      }
+    } catch (error) {
+      console.error('Error loading tickets:', error);
+    } finally {
+      setIsLoadingTickets(false);
+    }
+  }, [userId]);
+
   useEffect(() => {
     if (!userId) {
       setIsLoadingTickets(false);
       return;
     }
 
-    const loadTickets = async () => {
-      try {
-        const response = await fetch('/api/shop/tickets/sidebar');
-        if (response.ok) {
-          const data = await response.json();
-          const tickets = data.tickets || [];
-          
-          // Initialiser les tickets avec les titres de base
-          const initialTickets = tickets.map((ticketGroup: any) => {
-            if (ticketGroup.items) {
-              return {
-                ...ticketGroup,
-                items: ticketGroup.items.map((item: any) => ({
-                  ...item,
-                  title: item.title, // Garder le titre initial (ticket-{number})
-                  originalTitle: item.title, // Sauvegarder le titre original
-                }))
-              };
-            }
-            return ticketGroup;
-          });
-          
-          setTicketItems(initialTickets);
-          setIsLoadingTickets(false);
-          
-          // Charger les usernames Discord progressivement
-          const allTicketItems = tickets.flatMap((ticketGroup: any) => ticketGroup.items || []);
-          const uniqueUserIds = Array.from(new Set<string>(
-            allTicketItems
-              .filter((item: any) => item.userId && item.userId !== userId)
-              .map((item: any) => item.userId)
-          ));
-          
-          // Charger les usernames progressivement
-          uniqueUserIds.forEach((uid, index) => {
-            setTimeout(() => {
-              // Vérifier si on est déjà en train de charger
-              if (fetchingUsernames.current.has(uid)) return;
-              
-              fetchingUsernames.current.add(uid);
-              
-              fetch(`https://discord-lookup-api-beta-ten.vercel.app/v1/user/${uid}`)
-                .then(response => {
-                  if (!response.ok) {
-                    fetchingUsernames.current.delete(uid);
-                    return null;
-                  }
-                  return response.json();
-                })
-                .then(data => {
-                  if (!data) {
-                    fetchingUsernames.current.delete(uid);
-                    return;
-                  }
-                  
-                  const username = data.username || data.global_name || `user-${uid.slice(0, 8)}`;
-                  setUsernames(prev => {
-                    // Vérifier si on a déjà le username pour éviter les doublons
-                    if (prev[uid]) return prev;
-                    return {
-                      ...prev,
-                      [uid]: username
-                    };
-                  });
-                  
-                  fetchingUsernames.current.delete(uid);
-                })
-                .catch(error => {
-                  console.error(`Error fetching username for ${uid}:`, error);
-                  fetchingUsernames.current.delete(uid);
-                });
-            }, index * 100); // Délai de 100ms entre chaque requête
-          });
-        }
-      } catch (error) {
-        console.error('Error loading tickets:', error);
-        setIsLoadingTickets(false);
-      }
-    };
-
     loadTickets();
-  }, [userId]);
+  }, [userId, loadTickets]);
+
+  useEffect(() => {
+    const onTicketsUpdated = () => {
+      if (userId) loadTickets();
+    };
+    window.addEventListener('tickets-updated', onTicketsUpdated);
+    return () => window.removeEventListener('tickets-updated', onTicketsUpdated);
+  }, [userId, loadTickets]);
 
   // Mettre à jour les titres des tickets quand les usernames sont chargés
   useEffect(() => {

@@ -1,15 +1,26 @@
 import { getDiscussions } from '@/lib/database';
 import { ForumClient } from './forum-client';
-
-interface Discussion {
-  id: string;
-  title: string;
-  content: string;
-  createdAt: Date;
-}
+import { auth } from "@/auth";
+import { hasRole } from "@/lib/roles";
 
 export default async function Forum() {
+  const session = await auth();
   const discussions = await getDiscussions();
 
-  return <ForumClient discussions={discussions} />;
+  const [isAdmin, isVip, isPartner] = await Promise.all([
+    hasRole("1182229673405599744"),
+    hasRole("1410028698136084571"),
+    hasRole("1315002620036775957"),
+  ]);
+
+  return (
+    <ForumClient
+      discussions={discussions}
+      user={session?.user}
+      currentUserId={session?.user?.id ?? null}
+      isAdmin={isAdmin}
+      isVip={isVip}
+      isPartner={isPartner}
+    />
+  );
 }

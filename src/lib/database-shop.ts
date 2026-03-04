@@ -719,6 +719,9 @@ export async function initializeTicket(orderId: string, preOrderData: PreOrderFo
     
     await createTicketMessage(orderId, 'system', message);
 
+    // Message "client" pour que les admins voient une notif (unread) à l'ouverture du ticket
+    await createTicketMessage(orderId, 'client', 'Commande passée - en attente de traitement.', order.user_id);
+
     // Envoyer un MP Discord au créateur du produit si il existe
     if (productCreatedBy) {
       const dmMessage = `🔔 **Nouveau ticket créé**\n\n` +

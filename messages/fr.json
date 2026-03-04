@@ -309,7 +309,30 @@
     "description": "Trouvez des discussions sur les projets, posez des questions ou partagez vos pensées avec la communauté",
     "toasts": {
       "discussionOpened": "Ouverture de la discussion..."
-    }
+    },
+    "selectDiscussion": "Sélectionne une discussion dans la liste pour afficher son contenu.",
+    "backToList": "Retour à la liste",
+    "commentsTitle": "Commentaires",
+    "noComments": "Aucun commentaire pour le moment.",
+    "loadingComments": "Chargement des commentaires...",
+    "addCommentPlaceholder": "Ajoute un commentaire...",
+    "postComment": "Publier le commentaire",
+    "postingComment": "Publication...",
+    "mustBeLoggedInToComment": "Tu dois être connecté pour ajouter un commentaire.",
+    "commentSuccess": "Commentaire ajouté avec succès.",
+    "commentError": "Erreur lors de l'ajout du commentaire.",
+    "reply": "Répondre",
+    "postReply": "Répondre",
+    "replyPlaceholder": "Écris ta réponse...",
+    "cancelReply": "Annuler",
+    "replySuccess": "Réponse ajoutée.",
+    "editThread": "Modifier le post",
+    "editPlaceholder": "Modifie le contenu de ta discussion...",
+    "cancelEdit": "Annuler",
+    "saveEdit": "Enregistrer",
+    "saving": "Enregistrement...",
+    "editSuccess": "Discussion mise à jour avec succès.",
+    "editError": "Erreur lors de la mise à jour de la discussion."
   },
   "purchases": {
     "title": "Mes Achats",
@@ -959,6 +982,7 @@
       "productNotFound": "Erreur: produit introuvable",
       "confirmPaymentSent": "Veuillez confirmer avoir envoyé l'argent",
       "orderCreated": "Commande créée avec succès",
+      "loadingTicket": "Chargement du ticket...",
       "errorCreatingOrder": "Erreur lors de la création de la commande",
       "preOrderInfo": "Informations",
       "paymentInfo": "Informations de paiement",
@@ -1041,6 +1065,7 @@
       "productNotFound": "Produit introuvable",
       "confirmPaymentSent": "Veuillez confirmer l'envoi du paiement",
       "orderCreated": "Commande créée avec succès",
+      "loadingTicket": "Chargement du ticket...",
       "errorCreatingOrder": "Erreur lors de la création de la commande",
       "preOrderInfo": "Informations",
       "paymentInfo": "Informations de paiement",
@@ -1139,6 +1164,7 @@
       "productNotFound": "Produit introuvable",
       "confirmPaymentSent": "Veuillez confirmer l'envoi du paiement",
       "orderCreated": "Commande créée avec succès",
+      "loadingTicket": "Chargement du ticket...",
       "errorCreatingOrder": "Erreur lors de la création de la commande",
       "preOrderInfo": "Informations",
       "paymentInfo": "Informations de paiement",
@@ -1221,7 +1247,9 @@
       "editAccountDescription": "Modifiez les informations du compte",
       "confirmDeleteOldFile": "Confirmer la suppression de l'ancien fichier",
       "password": "Mot de passe",
-      "isRanked": "Ranked"
+      "isRanked": "Ranked",
+      "example": "Exemple",
+      "exampleText": "Informations d'exemple"
     }
   },
   "tickets": {

@@ -309,7 +309,30 @@
     "description": "Find some discussions about projects, ask questions, or share your thoughts with the community",
     "toasts": {
       "discussionOpened": "Opening discussion..."
-    }
+    },
+    "selectDiscussion": "Select a discussion from the list to view its content.",
+    "backToList": "Back to list",
+    "commentsTitle": "Comments",
+    "noComments": "No comments yet.",
+    "loadingComments": "Loading comments...",
+    "addCommentPlaceholder": "Add a comment...",
+    "postComment": "Post comment",
+    "postingComment": "Posting...",
+    "mustBeLoggedInToComment": "You must be logged in to add a comment.",
+    "commentSuccess": "Comment added successfully.",
+    "commentError": "Error while adding comment.",
+    "reply": "Reply",
+    "postReply": "Reply",
+    "replyPlaceholder": "Write your reply...",
+    "cancelReply": "Cancel",
+    "replySuccess": "Reply added.",
+    "editThread": "Edit post",
+    "editPlaceholder": "Edit your discussion content...",
+    "cancelEdit": "Cancel",
+    "saveEdit": "Save",
+    "saving": "Saving...",
+    "editSuccess": "Discussion updated successfully.",
+    "editError": "Error while updating the discussion."
   },
   "purchases": {
     "title": "My Purchases",
@@ -959,6 +982,7 @@
       "productNotFound": "Error: product not found",
       "confirmPaymentSent": "Please confirm that you have sent the money",
       "orderCreated": "Order created successfully. Opening ticket...",
+      "loadingTicket": "Loading ticket...",
       "errorCreatingOrder": "Error creating order",
       "preOrderInfo": "Informations",
       "paymentInfo": "Payment information",
@@ -1041,6 +1065,7 @@
       "productNotFound": "Product not found",
       "confirmPaymentSent": "Please confirm payment sent",
       "orderCreated": "Order created successfully. Opening ticket...",
+      "loadingTicket": "Loading ticket...",
       "errorCreatingOrder": "Error creating order",
       "preOrderInfo": "Informations",
       "paymentInfo": "Payment information",
@@ -1139,6 +1164,7 @@
       "productNotFound": "Product not found",
       "confirmPaymentSent": "Please confirm payment sent",
       "orderCreated": "Order created successfully. Opening ticket...",
+      "loadingTicket": "Loading ticket...",
       "errorCreatingOrder": "Error creating order",
       "preOrderInfo": "Informations",
       "paymentInfo": "Payment information",
@@ -1214,7 +1240,9 @@
       "chatRequired": "Chat required",
       "price": "Price",
       "showInfo": "Show information",
-      "hideInfo": "Hide information"
+      "hideInfo": "Hide information",
+      "example": "Example",
+      "exampleText": "Example informations"
     }
   },
   "tickets": {
