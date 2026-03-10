@@ -104,11 +104,6 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
                   finalFingerprint = await generateFingerprint(headersForFingerprint);
                 }
                 
-                console.log('Banning user from Discord:', {
-                  userId: profile.id,
-                  fingerprint: finalFingerprint,
-                  ip: userIP
-                });
                 
                 // Ajouter l'utilisateur à la blacklist s'il est banni sur Discord (avec fingerprint et IP)
                 await addUserToBlacklist(
@@ -119,7 +114,6 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
                   userIP
                 );
                 
-                console.log('User successfully added to blacklist with fingerprint and IP');
                 
               } catch (error) {
                 // Si l'ajout à la blacklist échoue, on bloque quand même l'accès

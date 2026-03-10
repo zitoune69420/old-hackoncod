@@ -4,10 +4,9 @@ import { DISCORD_ROLES } from '@/lib/config/roles';
 import { AdminShopServicesClient } from './admin-shop-services-client';
 
 export default async function AdminShopServices() {
-  const session = await auth();
-  const [isAdmin, isPartner] = await Promise.all([
-    hasRole(DISCORD_ROLES.ADMIN),
-    hasRole(DISCORD_ROLES.PARTNER)
+  const [session, [isAdmin, isPartner]] = await Promise.all([
+    auth(),
+    Promise.all([hasRole(DISCORD_ROLES.ADMIN), hasRole(DISCORD_ROLES.PARTNER)]),
   ]);
 
   if (!session?.user || (!isAdmin && !isPartner)) {

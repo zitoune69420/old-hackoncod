@@ -41,7 +41,7 @@ const MembersManagementContent: React.FC<MembersManagementClientProps> = ({ user
     }
     
     try {
-      const response = await fetch(`https://discord-lookup-api-beta-ten.vercel.app/v1/user/${username}`);
+      const response = await fetch(`/api/discord/lookup/${username}`);
       if (!response.ok) {
         return null;
       }

@@ -46,7 +46,7 @@ export function ShopReviewCard({ review }: ShopReviewCardProps) {
   // Récupérer le nom d'utilisateur Discord
   useEffect(() => {
     if (review.user_id) {
-      fetch(`https://discord-lookup-api-beta-ten.vercel.app/v1/user/${review.user_id}`)
+      fetch(`/api/discord/lookup/${review.user_id}`)
         .then((res) => {
           if (!res.ok) return null;
           return res.json();

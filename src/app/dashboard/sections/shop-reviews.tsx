@@ -3,8 +3,7 @@ import { ShopReviewCard } from '@/components/client/blocks/shop-review-card';
 import { getTranslations } from "@/lib/i18n";
 
 export default async function ShopReviews() {
-  const reviews = await getAllShopReviews();
-  const t: (key: string) => string = await getTranslations("shop.reviews");
+  const [reviews, t] = await Promise.all([getAllShopReviews(), getTranslations("shop.reviews")]) as [Awaited<ReturnType<typeof getAllShopReviews>>, (key: string) => string];
 
   // Filtrer uniquement les reviews visibles
   const visibleReviews = reviews.filter(review => review.is_visible);

@@ -66,7 +66,7 @@ export const AdminBlacklistClient: React.FC<AdminBlacklistClientProps> = ({ sess
     }
     
     try {
-      const response = await fetch(`https://discord-lookup-api-beta-ten.vercel.app/v1/user/${discordId}`);
+      const response = await fetch(`/api/discord/lookup/${discordId}`);
       if (!response.ok) {
         return null;
       }

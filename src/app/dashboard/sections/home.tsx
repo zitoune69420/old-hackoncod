@@ -4,22 +4,22 @@ import { hasRole } from "@/lib/roles";
 import HomeClient from "./home-client";
 
 export async function Home() {
-  const session = await auth();
-  
-  const [isAdmin, isVip, isPartner] = await Promise.all([
-    hasRole('1182229673405599744'), 
-    hasRole('1410028698136084571'), 
-    hasRole('1315002620036775957') 
-  ]);
-
-  const [countCheats, countGames, countVideos, countReviews, lastCheatAdded, lastGameAdded, lastVideoAdded] = await Promise.all([
-    getCountCheats(),
-    getCountGames(),
-    getCountVideos(),
-    getCountReviews(),
-    getLastCheatAdded(),
-    getLastGameAdded(),
-    getLastVideoAdded()
+  const [session, [isAdmin, isVip, isPartner], [countCheats, countGames, countVideos, countReviews, lastCheatAdded, lastGameAdded, lastVideoAdded]] = await Promise.all([
+    auth(),
+    Promise.all([
+      hasRole('1182229673405599744'),
+      hasRole('1410028698136084571'),
+      hasRole('1315002620036775957'),
+    ]),
+    Promise.all([
+      getCountCheats(),
+      getCountGames(),
+      getCountVideos(),
+      getCountReviews(),
+      getLastCheatAdded(),
+      getLastGameAdded(),
+      getLastVideoAdded(),
+    ]),
   ]);
 
   // Générer trois dates différentes

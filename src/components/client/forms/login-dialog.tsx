@@ -11,7 +11,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { signIn } from "next-auth/react";
-import { DiscordLogo } from "@/components/server/layout/discord-logo";
+import { DiscordLogo } from "@/components/client/layout/discord-logo";
 
 interface LoginDialogProps {
   open: boolean;

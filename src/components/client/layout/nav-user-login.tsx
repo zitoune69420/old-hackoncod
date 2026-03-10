@@ -8,7 +8,7 @@ import {
 } from "@/components/ui/sidebar";
 import Image from "next/image";
 import { EllipsisVerticalIcon } from "@heroicons/react/24/outline";
-import { DiscordLogo } from "@/components/server/layout/discord-logo";
+import { DiscordLogo } from "@/components/client/layout/discord-logo";
 import { useSound } from "@/hooks/use-sound";
 
 interface NavUserLoginProps {

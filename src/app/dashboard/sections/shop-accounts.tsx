@@ -3,8 +3,7 @@ import { ShopAccountsClient } from "./shop-accounts-client";
 import { auth } from "@/auth";
 
 export async function ShopAccounts() {
-  const products = await getActiveAccounts();
-  const session = await auth();
+  const [products, session] = await Promise.all([getActiveAccounts(), auth()]);
   
   return (
     <div className="space-y-6">

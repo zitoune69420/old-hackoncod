@@ -6,12 +6,11 @@ import { getTranslations } from '@/lib/i18n';
 import { AdminShopCheatsClient } from './admin-shop-cheats-client';
 
 export default async function AdminShopCheats() {
-  const session = await auth();
-  const [isAdmin, isPartner] = await Promise.all([
-    hasRole(DISCORD_ROLES.ADMIN),
-    hasRole(DISCORD_ROLES.PARTNER)
-  ]);
-  const t: (key: string) => string = await getTranslations("adminShopCheats");
+  const [session, [isAdmin, isPartner], t] = await Promise.all([
+    auth(),
+    Promise.all([hasRole(DISCORD_ROLES.ADMIN), hasRole(DISCORD_ROLES.PARTNER)]),
+    getTranslations("adminShopCheats"),
+  ]) as [any, [boolean, boolean], (key: string) => string];
 
   if (!session?.user || (!isAdmin && !isPartner)) {
     return (

@@ -40,10 +40,14 @@ export async function GET() {
     const isAdminOnly = userIsAdmin && !userIsPartner;
 
     return NextResponse.json({
-      isAdmin: isAdminOnly, // Retourner false si l'utilisateur est partenaire
+      isAdmin: isAdminOnly,
       isVip: userIsVip,
       isPartner: userIsPartner,
       isSemiVip: userIsSemiVip,
+    }, {
+      headers: {
+        "Cache-Control": "private, s-maxage=120, stale-while-revalidate=300",
+      },
     });
   } catch (error) {
     console.error('Error fetching permissions:', error);

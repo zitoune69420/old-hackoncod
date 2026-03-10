@@ -136,7 +136,7 @@ export function TicketsArchivedClient({
         
         fetchingAvatars.current.add(uid);
         
-        fetch(`https://discord-lookup-api-beta-ten.vercel.app/v1/user/${uid}`)
+        fetch(`/api/discord/lookup/${uid}`)
           .then(response => {
             if (!response.ok) {
               fetchingAvatars.current.delete(uid);

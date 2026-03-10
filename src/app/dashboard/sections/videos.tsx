@@ -12,8 +12,7 @@ import { getTranslations } from "@/lib/i18n";
 import { VideosClient } from "./videos-client";
 
 export default async function Videos() {
-  const videos = await getVideos();
-  const t: (key: string) => string = await getTranslations("videos");
+  const [videos, t] = await Promise.all([getVideos(), getTranslations("videos")]) as [any, (key: string) => string];
 
   return (
     <div className="grid grid-cols-1 gap-4">

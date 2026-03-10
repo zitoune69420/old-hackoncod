@@ -33,8 +33,8 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
-import { AdminVideosHeader } from "@/components/server/blocks/admin-videos-header";
-import { VideosTable } from "@/components/server/blocks/videos-table";
+import { AdminVideosHeader } from "@/components/client/blocks/admin-videos-header";
+import { VideosTable } from "@/components/client/blocks/videos-table";
 import { useCsrfToken } from "@/hooks/use-csrf";
 import { useDeleteWithRollback } from "@/hooks/use-delete-with-rollback";
 

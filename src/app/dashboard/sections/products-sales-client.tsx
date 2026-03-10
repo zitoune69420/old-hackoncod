@@ -18,7 +18,7 @@ import {
 import { ViewVenteDialog } from "@/components/client/blocks/view-vente-dialog";
 import { AddVenteDialog } from "@/components/client/forms/add-vente-dialog";
 import { EditVenteDialog } from "@/components/client/forms/edit-vente-dialog";
-import { StatsSection } from "@/components/client/blocks/stats-section";
+import { StatsSection } from "@/components/server/blocks/stats-section";
 import { useTranslations } from "@/hooks/use-translations";
 
 
@@ -231,7 +231,7 @@ const ProductsSalesContent: React.FC<ProductsSalesClientProps> = ({ userRoles })
     }
 
     try {
-      const response = await fetch(`https://discord-lookup-api-beta-ten.vercel.app/v1/user/${userId}`);
+      const response = await fetch(`/api/discord/lookup/${userId}`);
       if (!response.ok) return null;
       const discordData = await response.json();
 

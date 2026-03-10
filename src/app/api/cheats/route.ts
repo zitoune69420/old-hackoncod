@@ -193,7 +193,9 @@ export async function GET(request: NextRequest) {
       entries.slice(0, 100).forEach(([key, value]) => cache.set(key, value));
     }
 
-    return NextResponse.json(responseData);
+    const response = NextResponse.json(responseData);
+    response.headers.set("Cache-Control", "public, s-maxage=120, stale-while-revalidate=300");
+    return response;
 
   } catch (error) {
     return NextResponse.json(

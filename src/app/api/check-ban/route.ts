@@ -16,28 +16,17 @@ export async function POST(request: NextRequest) {
     }
 
     // Vérifier le fingerprint (PRIORITÉ 1 - fonctionne même sans session)
-    console.log('🔍 [CHECK-BAN] Checking fingerprint:', fingerprint.substring(0, 8) + '...');
     const isFingerprintBlocked = await isFingerprintBanned(fingerprint);
-    console.log('🔍 [CHECK-BAN] Fingerprint check result:', { 
-      fingerprint: fingerprint.substring(0, 8) + '...', 
-      banned: isFingerprintBlocked 
-    });
     if (isFingerprintBlocked) {
-      console.log('🚫 [CHECK-BAN] BLOCKED by fingerprint:', fingerprint.substring(0, 8) + '...');
       return NextResponse.json({ banned: true, reason: 'fingerprint' });
     }
 
     // Vérifier l'IP (PRIORITÉ 2 - fonctionne même sans session)
     if (ip !== 'unknown') {
-      console.log('🔍 [CHECK-BAN] Checking IP:', ip);
       const isIPBlocked = await isIPBanned(ip);
-      console.log('🔍 [CHECK-BAN] IP check result:', { ip, banned: isIPBlocked });
       if (isIPBlocked) {
-        console.log('🚫 [CHECK-BAN] BLOCKED by IP:', ip);
         return NextResponse.json({ banned: true, reason: 'ip' });
       }
-    } else {
-      console.log('⚠️ [CHECK-BAN] IP is unknown, skipping IP check');
     }
 
     // Vérifier la session et la blacklist Discord ID si connecté

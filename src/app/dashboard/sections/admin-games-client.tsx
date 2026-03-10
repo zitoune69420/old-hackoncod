@@ -34,8 +34,8 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
-import { AdminGamesHeader } from "@/components/server/blocks/admin-games-header";
-import { GamesTable } from "@/components/server/blocks/games-table";
+import { AdminGamesHeader } from "@/components/client/blocks/admin-games-header";
+import { GamesTable } from "@/components/client/blocks/games-table";
 import { useCsrfToken } from "@/hooks/use-csrf";
 import { useDeleteWithRollback } from "@/hooks/use-delete-with-rollback";
 

@@ -498,7 +498,7 @@ export function TicketsClient({
         (async () => {
           const avatarPromises = missingUserIds.map(async (uid) => {
             try {
-              const response = await fetch(`https://discord-lookup-api-beta-ten.vercel.app/v1/user/${uid}`);
+              const response = await fetch(`/api/discord/lookup/${uid}`);
 
               if (!response.ok) {
                 fetchingAvatars.current.delete(uid);

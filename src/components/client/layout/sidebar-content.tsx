@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState, useRef } from "react";
-import { NavMain } from "@/components/server/layout/nav-main";
+import { NavMain } from "@/components/client/layout/nav-main";
 
 interface SidebarContentProps {
   userId: string | null;
@@ -91,7 +91,7 @@ export function SidebarContentClient({ userId, initialData }: SidebarContentProp
           setTimeout(() => {
             if (fetchingUsernames.current.has(uid)) return;
             fetchingUsernames.current.add(uid);
-            fetch(`https://discord-lookup-api-beta-ten.vercel.app/v1/user/${uid}`)
+            fetch(`/api/discord/lookup/${uid}`)
               .then(response => {
                 if (!response.ok) {
                   fetchingUsernames.current.delete(uid);

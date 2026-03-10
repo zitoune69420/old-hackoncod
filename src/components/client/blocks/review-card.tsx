@@ -49,7 +49,7 @@ export function ReviewCard({ review }: ReviewCardProps) {
       
       // Délai pour éviter les rate limits
       setTimeout(() => {
-        fetch(`https://discord-lookup-api-beta-ten.vercel.app/v1/user/${review.user_id}`)
+        fetch(`/api/discord/lookup/${review.user_id}`)
           .then((res) => {
             if (!res.ok) return null;
             return res.json();

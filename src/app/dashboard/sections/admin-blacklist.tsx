@@ -6,9 +6,7 @@ import { AdminBlacklistClient } from './admin-blacklist-client';
 const ADMIN_ROLE_ID = '1182229673405599744';
 
 export default async function AdminBlacklist() {
-  const session = await auth();
-  const isAdmin = await hasRole(ADMIN_ROLE_ID);
-  const t: (key: string) => string = await getTranslations("adminBlacklist");
+  const [session, isAdmin, t] = await Promise.all([auth(), hasRole(ADMIN_ROLE_ID), getTranslations("adminBlacklist")]) as [any, boolean, (key: string) => string];
 
   if (!session?.user || !isAdmin) {
     return (

@@ -9,8 +9,7 @@ async function signOutAction() {
 }
 
 export async function NavUser() {
-  const session = await auth();
-  const t = await getTranslations("sidebar");
+  const [session, t] = await Promise.all([auth(), getTranslations("sidebar")]);
 
   if (!session?.user) {
     return (

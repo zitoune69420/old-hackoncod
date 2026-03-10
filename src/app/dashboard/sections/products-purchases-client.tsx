@@ -111,7 +111,7 @@ export function ProductsPurchasesClient({ session }: ProductsPurchasesClientProp
 
 	const populateDiscordInfo = async (userId: string): Promise<DiscordUser | null> => {
 		try {
-			const response = await fetch(`https://discord-lookup-api-beta-ten.vercel.app/v1/user/${userId}`);
+			const response = await fetch(`/api/discord/lookup/${userId}`);
 			if (!response.ok) {
 				return null;
 			}

@@ -33,38 +33,19 @@ export default auth(async (req) => {
   try {
     const fingerprint = await generateFingerprint(req.headers);
     const ip = extractIP(req.headers);
-    
-    console.log('🔍 Middleware ban check:', { 
-      path: req.nextUrl.pathname,
-      fingerprint: fingerprint.substring(0, 8) + '...',
-      ip,
-      hasAuth: !!req.auth?.user?.id,
-      userId: req.auth?.user?.id
-    });
+  
 
-    // PRIORITÉ 1 : Vérifier le fingerprint (fonctionne même sans session)
-    console.log('🔍 [MIDDLEWARE] Checking fingerprint:', fingerprint.substring(0, 8) + '...');
     const isFingerprintBlocked = await isFingerprintBanned(fingerprint);
-    console.log('🔍 [MIDDLEWARE] Fingerprint check result:', { 
-      fingerprint: fingerprint.substring(0, 8) + '...', 
-      banned: isFingerprintBlocked 
-    });
     if (isFingerprintBlocked) {
-      console.log('🚫 [MIDDLEWARE] BLOCKED by fingerprint:', fingerprint.substring(0, 8) + '...');
       return NextResponse.redirect(new URL('/blocked', req.url));
     }
 
     // PRIORITÉ 2 : Vérifier l'IP (fonctionne même sans session)
     if (ip !== 'unknown') {
-      console.log('🔍 [MIDDLEWARE] Checking IP:', ip);
       const isIPBlocked = await isIPBanned(ip);
-      console.log('🔍 [MIDDLEWARE] IP check result:', { ip, banned: isIPBlocked });
       if (isIPBlocked) {
-        console.log('🚫 [MIDDLEWARE] BLOCKED by IP:', ip);
         return NextResponse.redirect(new URL('/blocked', req.url));
       }
-    } else {
-      console.log('⚠️ [MIDDLEWARE] IP is unknown, skipping IP check');
     }
 
     // PRIORITÉ 3 : Vérifier l'utilisateur connecté (Discord ID, blacklist DB)
@@ -82,21 +63,18 @@ export default auth(async (req) => {
 
       // Vérification ultra-rapide en mémoire
       if (isUserBannedInMemory(userId)) {
-        console.log('🚫 [MIDDLEWARE] BLOCKED by memory cache:', userId);
         return NextResponse.redirect(new URL('/blocked', req.url));
       }
 
       // Vérifier la blacklist en base de données
       const isBlacklisted = await getUserFromBlacklist(userId);
       if (isBlacklisted) {
-        console.log('🚫 [MIDDLEWARE] BLOCKED by database blacklist:', userId);
         return NextResponse.redirect(new URL('/blocked', req.url));
       }
 
       // Vérifier le ban Discord
       const isBannedOnDiscord = await isUserBannedOnDiscord(userId);
       if (isBannedOnDiscord) {
-        console.log('🚫 [MIDDLEWARE] BLOCKED by Discord ban:', userId);
         // Ajouter à la blacklist automatiquement (avec fingerprint et IP)
         try {
           const { addUserToBlacklist } = await import('@/lib/database');

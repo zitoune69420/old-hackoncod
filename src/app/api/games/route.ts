@@ -149,7 +149,9 @@ export async function GET(request: NextRequest) {
       entries.slice(0, 50).forEach(([key, value]) => cache.set(key, value));
     }
 
-    return NextResponse.json(responseData);
+    const response = NextResponse.json(responseData);
+    response.headers.set("Cache-Control", "public, s-maxage=300, stale-while-revalidate=600");
+    return response;
 
   } catch (error) {
     // Ne pas logger la stack trace en production

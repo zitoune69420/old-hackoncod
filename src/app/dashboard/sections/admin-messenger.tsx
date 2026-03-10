@@ -6,9 +6,7 @@ import { getTranslations } from '@/lib/i18n';
 import { AdminMessengerClient } from './admin-messenger-client';
 
 export default async function AdminMessenger() {
-  const session = await auth();
-  const isAdmin = await hasRole(DISCORD_ROLES.ADMIN);
-  const t: (key: string) => string = await getTranslations("adminMessenger");
+  const [session, isAdmin, t] = await Promise.all([auth(), hasRole(DISCORD_ROLES.ADMIN), getTranslations("adminMessenger")]) as [any, boolean, (key: string) => string];
   
   if (!session?.user || !isAdmin) {
     return (

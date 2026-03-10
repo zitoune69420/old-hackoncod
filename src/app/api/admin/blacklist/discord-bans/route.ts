@@ -35,6 +35,7 @@ export async function GET(request: NextRequest) {
         headers: {
           Authorization: `Bot ${botToken.trim()}`,
         },
+        next: { revalidate: 120 },
       });
 
       if (!response.ok) {

@@ -19,7 +19,11 @@ export async function GET(request: NextRequest) {
     const offset = Math.max(0, parseInt(searchParams.get('offset') || '0', 10));
 
     const { data, hasMore } = await getReviewsPaginated(limit, offset);
-    return NextResponse.json({ reviews: data, hasMore });
+    return NextResponse.json({ reviews: data, hasMore }, {
+      headers: {
+        "Cache-Control": "public, s-maxage=120, stale-while-revalidate=300",
+      },
+    });
   } catch (error: any) {
     return NextResponse.json(
       { error: error.message || 'Erreur lors de la récupération des avis' },

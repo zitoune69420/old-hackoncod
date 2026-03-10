@@ -108,6 +108,15 @@ export function NavMain({
     });
   };
 
+  const handlePrefetch = (section: string, orderId?: string | null, isArchivedTicket?: boolean) => {
+    const url = orderId
+      ? isArchivedTicket
+        ? `/dashboard?section=tickets-archived-${orderId}`
+        : `/dashboard?section=tickets&orderId=${orderId}`
+      : `/dashboard?section=${section}`;
+    router.prefetch(url);
+  };
+
   return (
     <SidebarGroup className={className}>
       {title && <SidebarGroupLabel>{title}</SidebarGroupLabel>}
@@ -181,6 +190,7 @@ export function NavMain({
                                     <SidebarMenuSubButton
                                       className="cursor-pointer"
                                       isActive={isSubActive}
+                                      onMouseEnter={() => handlePrefetch(subItem.section, orderId, isArchivedTicket)}
                                       onClick={() => {
                                         const url = orderId 
                                           ? (isArchivedTicket 
@@ -216,6 +226,7 @@ export function NavMain({
                 className="cursor-pointer"
                 tooltip={item.title}
                 isActive={isActive}
+                onMouseEnter={() => handlePrefetch(item.section)}
                 onClick={() => handleSectionChange(item.section)}
               >
                 {IconComponent && <IconComponent className="h-4 w-4" />}

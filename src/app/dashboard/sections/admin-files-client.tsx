@@ -30,8 +30,8 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
-import { AdminFilesHeader } from "@/components/server/blocks/admin-files-header";
-import { FilesTable } from "@/components/server/blocks/files-table";
+import { AdminFilesHeader } from "@/components/client/blocks/admin-files-header";
+import { FilesTable } from "@/components/client/blocks/files-table";
 import { useDeleteWithRollback } from "@/hooks/use-delete-with-rollback";
 
 // Fonctions d'API pour l'administration des files

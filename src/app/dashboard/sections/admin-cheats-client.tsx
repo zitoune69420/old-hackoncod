@@ -136,8 +136,8 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
-import { AdminCheatsHeader } from "@/components/server/blocks/admin-cheats-header";
-import { CheatsTable } from "@/components/server/blocks/cheats-table";
+import { AdminCheatsHeader } from "@/components/client/blocks/admin-cheats-header";
+import { CheatsTable } from "@/components/client/blocks/cheats-table";
 
 
 interface AdminCheatsClientProps {

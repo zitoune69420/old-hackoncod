@@ -58,7 +58,7 @@ export function ReviewsTable({
         
         fetchingUsernames.current.add(uid);
         
-        fetch(`https://discord-lookup-api-beta-ten.vercel.app/v1/user/${uid}`)
+        fetch(`/api/discord/lookup/${uid}`)
           .then(response => {
             if (!response.ok) {
               fetchingUsernames.current.delete(uid);

@@ -32,8 +32,8 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
-import { AdminReviewsHeader } from "@/components/server/blocks/admin-reviews-header";
-import { ReviewsTable } from "@/components/server/blocks/reviews-table";
+import { AdminReviewsHeader } from "@/components/client/blocks/admin-reviews-header";
+import { ReviewsTable } from "@/components/client/blocks/reviews-table";
 import { StarIcon } from "@heroicons/react/24/outline";
 import { useCsrfToken } from "@/hooks/use-csrf";
 import { useDeleteWithRollback } from "@/hooks/use-delete-with-rollback";

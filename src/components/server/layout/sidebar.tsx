@@ -8,8 +8,8 @@ import {
     SidebarMenuItem,
 } from "@/components/ui/sidebar"
 import React from "react";
-import { NavMain } from "@/components/server/layout/nav-main"
-import { NavSecondary } from "@/components/server/layout/nav-secondary"
+import { NavMain } from "@/components/client/layout/nav-main"
+import { NavSecondary } from "@/components/client/layout/nav-secondary"
 import { NavUser } from "@/components/server/layout/nav-user"
 import { getTranslations } from "@/lib/i18n";
 import { auth } from "@/auth";
@@ -20,11 +20,8 @@ export async function AppSidebar({
     ...props
 }: React.ComponentProps<typeof Sidebar>) {
     
-    const session = await auth();
+    const [session, t] = await Promise.all([auth(), getTranslations("sidebar")]);
     const userId = session?.user?.id;
-    
-    // Charger uniquement les traductions pour la structure statique
-    const t = await getTranslations("sidebar");
     
     // Structure statique de navigation - affichée immédiatement
     const staticData = {

@@ -91,6 +91,10 @@ export async function GET(
       isPartner,
       isVip,
       isSemiVip,
+    }, {
+      headers: {
+        "Cache-Control": "public, s-maxage=120, stale-while-revalidate=300",
+      },
     });
   } catch {
     // En cas d'erreur générale, renvoyer un profil minimal mais ne pas casser l'UI
