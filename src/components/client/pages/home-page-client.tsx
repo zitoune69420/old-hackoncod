@@ -183,6 +183,8 @@ export function HomePageClient() {
                   width={1000}
                   height={1000}
                   priority
+                  decoding="sync"
+                  fetchPriority="high"
                   className={`rounded-[24px] object-cover h-[380px] transition-all duration-300 cursor-pointer ${imageHover === 1 || imageHover === 0 ? "w-[380px]" : "w-[150px]"}`}
                   onMouseEnter={() => setImageHover(1)}
                   onMouseLeave={() => setImageHover(0)}

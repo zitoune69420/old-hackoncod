@@ -1,12 +1,8 @@
 import { Suspense } from "react";
-import dynamic from "next/dynamic";
 import Navigation from "@/components/server/layout/navigation";
+import { HomePageClient } from "@/components/client/pages/home-page-client";
 
 export const revalidate = 3600;
-
-const HomePageClient = dynamic(
-  () => import("@/components/client/pages/home-page-client").then((m) => m.HomePageClient)
-);
 
 export default function HomePage() {
   return (
@@ -14,9 +10,7 @@ export default function HomePage() {
       <Suspense fallback={<div className="h-20" />}>
         <Navigation />
       </Suspense>
-      <Suspense>
-        <HomePageClient />
-      </Suspense>
+      <HomePageClient />
     </>
   );
 }
