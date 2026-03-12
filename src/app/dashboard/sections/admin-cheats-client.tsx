@@ -10,11 +10,9 @@ const getAllCheats = async () => {
   return data.cheats;
 };
 
-const addCheat = async (cheat: Omit<Cheat, 'id'>, file: File | null, csrfToken: string | null, gameId: string) => {
+const addCheat = async (cheat: Omit<Cheat, 'id'>, file: File | null, link: string | null, csrfToken: string | null, gameId: string) => {
   const formData = new FormData();
   
-  // Ajouter les champs du cheat (les champs requis sont déjà validés côté client)
-  // S'assurer que les valeurs sont des strings non vides
   const name = cheat.name ? String(cheat.name).trim() : '';
   const mode = cheat.mode ? String(cheat.mode).trim() : '';
   const extension = cheat.extension ? String(cheat.extension).trim() : '';
@@ -40,9 +38,11 @@ const addCheat = async (cheat: Omit<Cheat, 'id'>, file: File | null, csrfToken: 
   formData.append('semi_vip', String((cheat as any).semi_vip ?? false));
   formData.append('statut', cheat.statut ? String(cheat.statut) : 'Working');
   
-  // Ajouter le fichier si présent
   if (file) {
     formData.append('file', file);
+  }
+  if (link && link.trim()) {
+    formData.append('link', link.trim());
   }
   
   const headers: HeadersInit = {};
@@ -358,8 +358,8 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session })
       if (isLoadingAdd) return; // Empêcher les clics multiples
       
       try {
-        if (!selectedFile) {
-          toast.error('Veuillez sélectionner un fichier');
+        if (!selectedFile && (!cheat.link || !cheat.link.trim())) {
+          toast.error('Veuillez fournir un fichier ou un lien');
           return;
         }
 
@@ -407,11 +407,11 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session })
           client: cheat.client,
           vip: cheat.vip ?? false,
           semi_vip: cheat.semi_vip ?? false,
-          link: null,
+          link: cheat.link?.trim() || null,
           statut: cheat.statut || "Working",
         };
         
-        await addCheat(cheatToAdd as unknown as Cheat, selectedFile, csrfToken, cheat.game_id!);
+        await addCheat(cheatToAdd as unknown as Cheat, selectedFile, cheat.link?.trim() || null, csrfToken, cheat.game_id!);
         toast.success(t("toasts.cheatAdded"));
         handleClose();
         
@@ -726,7 +726,7 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session })
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="file">Fichier du cheat *</Label>
+                  <Label htmlFor="file">{t("form.file") || "Fichier du cheat"}</Label>
                   <Input
                     id="file"
                     type="file"
@@ -735,7 +735,6 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session })
                       const file = e.target.files?.[0];
                       if (file) {
                         setSelectedFile(file);
-                        // Mettre à jour l'extension automatiquement si possible
                         const fileExt = file.name.split('.').pop()?.toUpperCase();
                         if (fileExt && ['DLL', 'EXE', 'ZIP', 'RAR'].includes(fileExt)) {
                           updateCheatPopup({ extension: fileExt });
@@ -748,6 +747,18 @@ export const AdminCheatsClient: React.FC<AdminCheatsClientProps> = ({ session })
                       Fichier sélectionné: {selectedFile.name} ({(selectedFile.size / 1024 / 1024).toFixed(2)} MB)
                     </p>
                   )}
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="add-link">{t("form.link") || "Lien (alternative au fichier)"}</Label>
+                  <Input
+                    id="add-link"
+                    placeholder={t("form.linkPlaceholder") || "https://... ou chemin du fichier"}
+                    value={cheat.link ?? ''}
+                    onChange={(e) => updateCheatPopup({ link: e.target.value || null })}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Fournissez un fichier ou un lien (au moins un des deux)
+                  </p>
                 </div>
               </div>
               <div className="flex justify-end gap-2 mt-6">

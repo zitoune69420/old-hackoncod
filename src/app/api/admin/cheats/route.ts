@@ -44,6 +44,8 @@ export async function POST(request: NextRequest) {
 
     const formData = await request.formData();
     const file = formData.get('file') as File | null;
+    const linkValue = formData.get('link');
+    const link = linkValue && typeof linkValue === 'string' ? linkValue.trim() : (linkValue ? String(linkValue).trim() : '');
     
     // Extraire les valeurs du FormData en gérant correctement les types
     const nameValue = formData.get('name');
@@ -122,59 +124,50 @@ export async function POST(request: NextRequest) {
       return addSecurityHeaders(response);
     }
 
-    if (!file) {
-      return NextResponse.json(
-        { error: 'No file provided' },
-        { status: 400 }
-      );
-    }
+    // Fichier ou lien requis (au moins un des deux)
+    let fileLink: string | null = null;
 
-    if (file.size === 0) {
-      return NextResponse.json({ error: 'File is empty' }, { status: 400 });
-    }
+    if (file && file.size > 0) {
+      // Upload du fichier dans Supabase Storage
+      const bytes = await file.arrayBuffer();
+      const buffer = Buffer.from(bytes);
 
-    // Upload du fichier dans Supabase Storage
-    const bytes = await file.arrayBuffer();
-    const buffer = Buffer.from(bytes);
-
-    // Sanitizer le nom du fichier
-    const originalFileName = file.name || 'unnamed';
-    const sanitizedFileName = basename(originalFileName).replace(/[^a-zA-Z0-9._-]/g, '_');
-    
-    if (!sanitizedFileName || sanitizedFileName.length === 0) {
-      return NextResponse.json({ error: 'Invalid file name' }, { status: 400 });
-    }
-
-    // Générer un nom de fichier unique (à la racine du bucket)
-    const timestamp = Date.now();
-    const fileName = `${timestamp}-${sanitizedFileName}`;
-    
-    const supabase = getSupabaseClient();
-    const { error: uploadError, data: uploadData } = await supabase.storage
-      .from(SUPABASE_FILES_BUCKET)
-      .upload(fileName, buffer, {
-        contentType: file.type || 'application/octet-stream',
-        upsert: false,
-      });
-    
-    if (uploadError) {
-      if (process.env.NODE_ENV === 'development') {
+      const originalFileName = file.name || 'unnamed';
+      const sanitizedFileName = basename(originalFileName).replace(/[^a-zA-Z0-9._-]/g, '_');
+      
+      if (!sanitizedFileName || sanitizedFileName.length === 0) {
+        return NextResponse.json({ error: 'Invalid file name' }, { status: 400 });
       }
-      return NextResponse.json(
-        { error: 'Failed to upload file to storage' },
-        { status: 500 }
-      );
-    }
 
-    if (!uploadData) {
-      return NextResponse.json(
-        { error: 'Failed to upload file' },
-        { status: 500 }
-      );
-    }
+      const timestamp = Date.now();
+      const fileName = `${timestamp}-${sanitizedFileName}`;
+      
+      const supabase = getSupabaseClient();
+      const { error: uploadError, data: uploadData } = await supabase.storage
+        .from(SUPABASE_FILES_BUCKET)
+        .upload(fileName, buffer, {
+          contentType: file.type || 'application/octet-stream',
+          upsert: false,
+        });
+      
+      if (uploadError) {
+        return NextResponse.json(
+          { error: 'Failed to upload file to storage' },
+          { status: 500 }
+        );
+      }
 
-    // Utiliser le chemin du fichier uploadé comme lien
-    const fileLink = uploadData.path;
+      if (!uploadData) {
+        return NextResponse.json(
+          { error: 'Failed to upload file' },
+          { status: 500 }
+        );
+      }
+
+      fileLink = uploadData.path;
+    } else if (link && link.length > 0) {
+      fileLink = link;
+    }
 
     await addCheat({
       name,
@@ -194,7 +187,7 @@ export async function POST(request: NextRequest) {
     await logSecurityEventAPI({
       action_type: SecurityActions.CHEAT_ADD,
       discord_id: session.user.id,
-      extra: { cheat_name: name, game_id: finalGameId, file_name: sanitizedFileName }
+      extra: { cheat_name: name, game_id: finalGameId, has_file: !!file }
     }, request);
 
     return NextResponse.json({ success: true, message: 'Cheat added successfully' });
