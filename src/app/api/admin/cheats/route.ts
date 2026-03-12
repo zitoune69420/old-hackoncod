@@ -129,15 +129,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Vérifier la taille du fichier (50 MB max)
-    const MAX_FILE_SIZE = 50 * 1024 * 1024;
-    if (file.size > MAX_FILE_SIZE) {
-      return NextResponse.json(
-        { error: `File size exceeds maximum allowed size of ${MAX_FILE_SIZE / 1024 / 1024}MB` },
-        { status: 400 }
-      );
-    }
-
     if (file.size === 0) {
       return NextResponse.json({ error: 'File is empty' }, { status: 400 });
     }

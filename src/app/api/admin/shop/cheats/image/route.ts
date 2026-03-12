@@ -3,7 +3,6 @@ import { requireAdminOrPartner } from '@/lib/auth-utils';
 import { getSupabaseClient, SUPABASE_FILES_BUCKET } from '@/lib/supabase';
 import { basename } from 'path';
 
-const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB max pour les images
 const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif'];
 
 function validateImageType(buffer: Buffer, fileName: string): boolean {
@@ -41,13 +40,6 @@ export async function POST(request: NextRequest) {
     
     if (!file) {
       return NextResponse.json({ error: 'Aucun fichier fourni' }, { status: 400 });
-    }
-
-    // Vérifier la taille du fichier
-    if (file.size > MAX_FILE_SIZE) {
-      return NextResponse.json({ 
-        error: `La taille du fichier dépasse la limite autorisée de ${MAX_FILE_SIZE / 1024 / 1024}MB` 
-      }, { status: 400 });
     }
 
     if (file.size === 0) {
